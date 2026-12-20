@@ -1,7 +1,7 @@
 # 0003 — SQLite plutôt que MySQL
 
 - **Statut** : Acceptée (écart au cahier des charges, § 10)
-- **Date** : 2026-12-18
+- **Date** : 2026-12-17 (validée en séance de travail, 19 h 30 – 20 h 30)
 
 ## Contexte
 
@@ -9,7 +9,7 @@ Le cahier des charges prévoit « serveur PHP et base MySQL ». Les contraintes 
 
 ## Décision
 
-**SQLite**, un seul fichier (`server/var/relais.sqlite`), en mode WAL avec clés étrangères activées. Le schéma évolue par migrations SQL numérotées (`server/migrations/NNN_*.sql`), appliquées automatiquement et jamais modifiées après publication. Cet écart a été présenté au président du foyer et à un autre membre du CA ; le président a validé les « briques de base » (PHP, SQLite, PWA, API Peps'up) le 18 décembre 2026.
+**SQLite**, un seul fichier (`server/var/relais.sqlite`), en mode WAL avec clés étrangères activées. Le schéma évolue par migrations SQL numérotées (`server/migrations/NNN_*.sql`), appliquées automatiquement et jamais modifiées après publication. Cet écart a été **validé lors de la séance de travail du jeudi 17 décembre 2026 (19 h 30 – 20 h 30)**. Le président l'a confirmé par écrit le 18 décembre en acceptant les « briques de base » (PHP, SQLite, PWA, API Peps'up), et en précisant que PHP 8.5.14 est disponible sur son serveur.
 
 ## Conséquences
 
