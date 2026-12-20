@@ -6,5 +6,5 @@ Source unique de vérité pour Claude Code, Copilot, etc. Ne pas dupliquer aille
 - `app/` : Vue 3 + Vite + TS + Pinia + Dexie. Tests : `npm test`. Build : `npm run build`.
 - `server/` : PHP 8.5 **pur** (pas de framework), SQLite/PDO, PSR-4 (`RelaisAsso\`). Tests : `vendor/bin/phpunit`.
 - Connecteur Peps'up : `server/connectors/pepsup/` (lecture seule ; ne garder que id, nom, prénom, e-mail).
-- Cahier des charges : `docs/cahier-des-charges/`. Architecture : `docs/specifications/architecture.md`. Authentification : `docs/specifications/authentification.md`. Décisions : `docs/decisions/`.
+- Cahier des charges : `docs/cahier-des-charges/`. Architecture : `docs/technique/architecture.md`. Authentification : `docs/technique/authentification.md`. Décisions : `docs/technique/decisions/`.
 - Règles : français partout (code en anglais, docs/commits en français) ; Conventional Commits ; migrations SQL append-only ; aucune donnée personnelle ni secret dans le dépôt.

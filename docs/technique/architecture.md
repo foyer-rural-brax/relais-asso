@@ -1,6 +1,6 @@
 # Architecture
 
-Point de départ : le [cahier des charges](../cahier-des-charges/README.md). Les choix et leurs raisons sont dans les [décisions d'architecture](../decisions/README.md) ; cette page en donne la vue d'ensemble.
+Point de départ : le [cahier des charges](../cahier-des-charges/README.md). Les choix et leurs raisons sont dans les [décisions d'architecture](decisions/README.md) ; cette page en donne la vue d'ensemble.
 
 ```mermaid
 flowchart TB
@@ -38,7 +38,7 @@ flowchart TB
 - **PHP pur.** Pas de framework : peu de code, reprise facile par des bénévoles. Autoload PSR-4 via Composer, un seul paquet de dev (PHPUnit).
 - **SQLite.** Un fichier, sauvegarde par simple copie. Migrations SQL numérotées appliquées automatiquement.
 
-Raisons et alternatives : [0002](../decisions/0002-php-pur.md) à [0007](../decisions/0007-donnees-minimales.md).
+Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/0007-donnees-minimales.md).
 
 ## Modèle de données
 

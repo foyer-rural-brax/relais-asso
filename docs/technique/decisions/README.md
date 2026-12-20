@@ -34,7 +34,7 @@ Une décision peut être prise avant d'être écrite (réunion, échange de mail
 
 - **Une décision acceptée ne se réécrit pas.** Pour changer d'avis, on écrit une nouvelle décision qui explique pourquoi, et on passe l'ancienne à `Remplacée par NNNN` (c'est la seule modification permise sur l'ancienne, avec la correction de fautes ou de liens).
 - **Statuts** : `Proposée` · `Acceptée` · `Remplacée par NNNN` · `Non retenue` (étudiée puis refusée, on la garde pour ne pas la rediscuter) · `Abandonnée` (devenue sans objet).
-- **Écarts au cahier des charges** : toute décision qui s'en écarte le dit dans son statut et est signalée dans le [cahier](../cahier-des-charges/README.md) à l'endroit concerné.
+- **Écarts au cahier des charges** : toute décision qui s'en écarte le dit dans son statut et est signalée dans le [cahier](../../cahier-des-charges/README.md) à l'endroit concerné.
 - **Honnêteté sur l'incertitude** : ce qui reste à vérifier ou à trancher figure dans *Conséquences*, pas passé sous silence.
 - **Pas de secrets ni de données personnelles** : ces fichiers sont publics.
 - **Court et daté** : une décision décrit l'état des connaissances à sa date ; les évolutions du code ne la mettent pas à jour.

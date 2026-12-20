@@ -14,5 +14,5 @@ Le build de la PWA (`app/dist`) est copié dans `server/public/` et servi par le
 ## Conséquences
 
 - Pas de CORS, pas de jeton accessible au JavaScript, un seul domaine et un seul certificat HTTPS.
-- En développement, Vite proxifie `/api` vers le serveur PHP ; sur une tablette Android, `adb reverse` expose le serveur sur `localhost`, contexte sécurisé où le service worker fonctionne sans HTTPS (voir [développement](../developpement.md)).
-- Le déploiement est un dossier à copier ; une publication = une archive (voir [publication](../publication.md)).
+- En développement, Vite proxifie `/api` vers le serveur PHP ; sur une tablette Android, `adb reverse` expose le serveur sur `localhost`, contexte sécurisé où le service worker fonctionne sans HTTPS (voir [développement](../../developpement.md)).
+- Le déploiement est un dossier à copier ; une publication = une archive (voir [publication](../../publication.md)).

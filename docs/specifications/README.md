@@ -1,11 +1,31 @@
 # Spécifications
 
-Description technique de ce que fait Relais Asso et de la façon dont il le fait. Elle découle du [cahier des charges](../cahier-des-charges/README.md) ; les raisons des choix sont dans les [décisions d'architecture](../decisions/README.md).
+> **À écrire.** Ce dossier recevra les spécifications fonctionnelles détaillées : le comportement attendu de chaque fonction (écrans, règles métier, cas limites, critères d'acceptation), précis assez pour développer et tester.
 
-| Document | Contenu |
-|---|---|
-| [architecture.md](architecture.md) | Vue d'ensemble, modèle de données, flux de synchronisation, conception de la présence, hébergement visé |
-| [authentification.md](authentification.md) | Connexion par code e-mail, appareils de confiance, protections |
-| [pepsup.md](pepsup.md) | Connecteur Peps'up : API, minimisation des données, points à valider |
+Elles découlent du [cahier des charges](../cahier-des-charges/README.md) (le *quoi*, à haut niveau) et s'appuient sur la [documentation technique](../technique/README.md) (le *comment*). Les écrans définitifs seront validés avec les animateurs.
 
-Pour développer, déployer ou publier : [développement](../developpement.md), [déploiement](../deploiement.md), [publication](../publication.md).
+## Spécifications prévues
+
+Une page par fonction, dans l'ordre où on les développe, chacune liée au paragraphe du cahier qu'elle détaille :
+
+| Spécification | Cahier | Points à préciser |
+|---|---|---|
+| Pointage d'une séance | § 3, annexe A | « tous présents » puis absents, date proposée, validation, hors-ligne, deux animateurs en parallèle |
+| Correction et annulation d'une séance | § 3, § 7 | délai de correction, trace des modifications, séance annulée |
+| Non-inscrits présents | § 3, § 11 | saisie, commentaire, destinataires |
+| Export de la liste des adhérents | § 3 | champs (e-mail, téléphone), droits, données personnelles |
+| Synchronisation Peps'up | § 8 | périodicité, activités suivies, adhérents partis, échec |
+| Tableau de bord administrateur | § 4, annexe B | indicateurs, états d'une activité, filtres, exports |
+| Relances automatiques | § 5 | calendrier, vacances, fréquence par activité, historique |
+| Configuration | § 6, annexe C | activités suivies, affectations, planning, modèles de messages |
+| Archivage et conservation | § 7 | durée, règles de correction, RGPD |
+
+## Gabarit d'une spécification
+
+1. **Objectif** et utilisateurs concernés (rôle).
+2. **Cahier des charges** : paragraphes détaillés.
+3. **Comportement** : scénario nominal, puis cas particuliers et erreurs (hors-ligne, droits, données absentes).
+4. **Écrans** : maquette ou capture, états (vide, chargement, erreur).
+5. **Données** : tables et champs utilisés, validations.
+6. **Critères d'acceptation** : liste de vérifications testables.
+7. **Décisions liées** : renvoi vers les [décisions d'architecture](../technique/decisions/README.md).
