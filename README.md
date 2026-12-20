@@ -18,7 +18,7 @@ Conçue pour le Foyer Rural de Brax, mais **réutilisable par toute association*
 | `app/` | PWA : Vue 3, Vite, TypeScript, Pinia, Dexie (IndexedDB) |
 | `server/` | Backend PHP 8.5 pur : API REST, SQLite, administration |
 | `server/connectors/pepsup/` | Connecteur Peps'up (lecture seule) |
-| `docs/` | [cahier des charges](docs/cahier-des-charges/README.md), [documentation technique](docs/technique/README.md) (architecture, authentification, Peps'up, décisions), [spécifications](docs/specifications/README.md) (à écrire), développement, déploiement |
+| `docs/` | [index](docs/README.md) : [cahier des charges](docs/cahier-des-charges/README.md), [documentation technique](docs/technique/README.md) (architecture, authentification, Peps'up, décisions), [spécifications](docs/specifications/README.md) (à écrire), développement, déploiement |
 
 ## Démarrer
 
