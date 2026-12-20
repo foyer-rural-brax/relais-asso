@@ -1,0 +1,29 @@
+name: Epic
+description: Une grande fonction du cahier des charges, qui regroupe plusieurs user stories.
+title: "[Epic] "
+labels: ["epic"]
+body:
+  - type: textarea
+    id: objectif
+    attributes:
+      label: Objectif
+      description: Ce que cette fonction apporte, pour qui.
+    validations:
+      required: true
+  - type: input
+    id: cahier
+    attributes:
+      label: Paragraphes du cahier des charges
+      placeholder: "§ 3, annexe A"
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Spécification
+      description: Lien vers la page de docs/specifications/ (ou « à écrire »).
+  - type: textarea
+    id: stories
+    attributes:
+      label: Stories
+      description: Ajouter les stories en sous-tickets (sub-issues) ; lister ici les idées pas encore créées.

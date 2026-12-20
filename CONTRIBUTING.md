@@ -67,6 +67,18 @@ Les versions suivent **`AAAA.M.MICRO`** (ex. `2026.12.0`, puis `2026.12.1`, puis
 année et mois de publication (mois sans zéro initial, compatible semver), puis un compteur de publications du mois.
 Voir [docs/publication.md](docs/publication.md).
 
+## Planifier le travail
+
+Le travail est suivi dans les **Issues** GitHub et le **Project** de l'organisation, à trois niveaux :
+
+| Niveau | Ticket | Exemple |
+|---|---|---|
+| Epic | modèle *Epic*, label `epic` | « Pointage d'une séance » (une fonction du cahier des charges) |
+| User story | modèle *User story*, sous-ticket de l'epic | « En tant qu'animateur, je … afin de … », avec critères d'acceptation |
+| Tâche | modèle *Tâche*, sous-ticket de la story | « Écran `AppelView` », « endpoint push des présences » |
+
+Une story ou une tâche donne une branche et une pull request dont la description contient `Closes #n` : le ticket se ferme à la fusion. Les stories renvoient vers le cahier des charges et vers la page de `docs/specifications/` qui les détaille. Labels : type (`epic`, `story`, `tâche`, `bug`), zone (`app`, `server`, `pepsup`, `admin`, `docs`, `ci`), priorité, et `bloqué` quand on attend un tiers.
+
 ## Avant toute PR
 
 - `cd app && npm test && npm run build` et `cd server && vendor/bin/phpunit`.
