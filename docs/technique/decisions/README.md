@@ -52,3 +52,4 @@ Une décision peut être prise avant d'être écrite (réunion, échange de mail
 | [0007](0007-donnees-minimales.md) | Peps'up maître, lecture seule, données minimales | Acceptée |
 | [0008](0008-depot-unique-et-conventions.md) | Dépôt unique, CI, hooks, Conventional Commits, CalVer | Acceptée |
 | [0009](0009-pas-d-apps-script.md) | Pas de v1 sur Google Apps Script | Non retenue |
+| [0010](0010-envoi-des-e-mails-brevo.md) | Envoi des e-mails par Brevo | Acceptée |

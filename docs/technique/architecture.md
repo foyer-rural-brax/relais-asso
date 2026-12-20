@@ -23,7 +23,9 @@ flowchart TB
         ui["Écrans Vue"] <--> idb[("IndexedDB<br/>Dexie")]
         idb --> outbox["File d'envoi<br/>(outbox)"]
     end
+    brevo["Brevo<br/>envoi des e-mails"]
     pepsup -- "contacts, groupes" --> cron
+    auth -- "codes de connexion, relances" --> brevo
     outbox -- "POST /api/sync/push" --> kernel
     kernel -- "GET /api/sync/pull" --> idb
 ```
@@ -148,7 +150,7 @@ En cas d'échec de la synchronisation avec Peps'up, les données précédentes r
 
 ## Hébergement visé
 
-VPS du foyer géré par le président : PHP **8.5.14** disponible par site (le défaut du serveur reste 8.2 pour les autres sites). Reste à confirmer : extension `pdo_sqlite`, cron, envoi d'e-mails, sous-domaine et HTTPS. Voir [deploiement.md](../deploiement.md).
+VPS du foyer géré par le président : PHP **8.5.14** disponible par site (le défaut du serveur reste 8.2 pour les autres sites). Les e-mails partent par Brevo ([0010](decisions/0010-envoi-des-e-mails-brevo.md)). Reste à confirmer : extension `pdo_sqlite`, cron, sous-domaine et HTTPS, ajout des enregistrements DNS du domaine d'envoi. Voir [deploiement.md](../deploiement.md).
 
 ## À venir
 

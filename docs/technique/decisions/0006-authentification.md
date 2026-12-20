@@ -20,5 +20,5 @@ Détail : [authentification.md](../authentification.md).
 ## Conséquences
 
 - Aucun mot de passe à stocker, oublier ou réinitialiser ; le support se réduit à « as-tu reçu le courriel ? ».
-- La sécurité dépend de la messagerie de l'animateur et de la délivrabilité des e-mails du serveur (à surveiller : SPF/DKIM, ou SMTP du foyer).
+- La sécurité dépend de la messagerie de l'animateur et de la délivrabilité des e-mails du serveur (envoi par Brevo, voir [0010](0010-envoi-des-e-mails-brevo.md) ; à surveiller : SPF et DKIM du domaine d'envoi).
 - Un appareil volé donne accès aux données pendant 90 jours au plus, ou jusqu'à révocation.
