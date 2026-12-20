@@ -4,6 +4,29 @@ on:
   pull_request:
 
 jobs:
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: Messages de commit (Conventional Commits)
+        run: |
+          git log --format=%s "origin/${{ github.base_ref }}..HEAD" | while IFS= read -r subject; do
+            scripts/check-commit-msg.sh --subject "$subject"
+          done
+
+  hooks:
+    # Mêmes contrôles que les hooks locaux (secrets, SAST) : filet si un hook a été contourné.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - run: pip install pre-commit
+      - run: pre-commit run --all-files --hook-stage pre-commit
+
   app:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: app } }

@@ -1,0 +1,40 @@
+name: Release
+# Publication manuelle : Actions > Release > Run workflow (sur main).
+# Version CalVer vAAAA.M.MICRO calculée depuis les tags (scripts/next-version.sh).
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - id: version
+        run: echo "tag=$(scripts/next-version.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.5', extensions: pdo_sqlite, tools: composer }
+      - name: Construire l'application et le serveur
+        run: |
+          (cd app && npm ci && npm run build)
+          (cd server && composer install --no-dev --optimize-autoloader --no-interaction)
+      - name: Assembler l'archive de déploiement
+        run: |
+          v="${{ steps.version.outputs.tag }}"
+          out="relais-asso-${v}"
+          mkdir -p "$out/var"
+          cp -r server/src server/connectors server/migrations server/bin server/vendor server/composer.json server/.env.example "$out/"
+          cp -r server/public "$out/public"
+          cp -r app/dist/. "$out/public/"
+          echo "$v" > "$out/VERSION"
+          zip -qr "${out}.zip" "$out"
+      - name: Publier la release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v="${{ steps.version.outputs.tag }}"
+          gh release create "$v" "relais-asso-${v}.zip" --target "$GITHUB_SHA" --title "$v" --generate-notes
