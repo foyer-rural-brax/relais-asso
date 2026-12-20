@@ -1,6 +1,45 @@
 # Décisions d'architecture
 
-Une décision = un fichier court : contexte, décision, conséquences. On ne réécrit pas une décision acceptée : on en ajoute une nouvelle qui la remplace (statut *Remplacée par …*).
+Ce dossier garde la mémoire des choix techniques et de conception : **pourquoi** le projet est fait ainsi, pas seulement comment. Une personne qui reprend le projet doit pouvoir comprendre un choix sans avoir assisté aux discussions, et savoir ce qu'il faudrait rouvrir pour le changer.
+
+Format : *Architecture Decision Record* (ADR), une décision par fichier, court (une page).
+
+## Quand écrire une décision
+
+Écrire une décision quand le choix remplit au moins l'un de ces critères :
+
+- il est **coûteux à défaire** (base de données, authentification, format de données, hébergement) ;
+- il **s'écarte du cahier des charges** ou d'une décision précédente ;
+- il **touche plusieurs parties** du projet (application, serveur, déploiement) ;
+- il a donné lieu à **plusieurs options sérieuses**, et quelqu'un se demandera plus tard « pourquoi pas l'autre ? » ;
+- il engage le **budget, les données personnelles ou la licence**.
+
+Ne pas en écrire pour un détail local qu'un commentaire de code ou un message de commit explique, ni pour un choix qu'on change d'un commit à l'autre.
+
+## Comment procéder
+
+1. **Copier le gabarit** [0000-gabarit.md](0000-gabarit.md) en `NNNN-sujet-en-minuscules.md`, avec le numéro suivant (jamais réutilisé).
+2. **Remplir** les rubriques :
+   - *Contexte* : le problème, les contraintes (coût, bénévoles, RGPD, hébergement), les faits connus. Pas de solution ici ;
+   - *Décision* : ce qu'on fait, à l'indicatif présent (« Le serveur utilise… ») ;
+   - *Conséquences* : ce que ça apporte, ce que ça coûte, ce qui reste à faire ou à surveiller ;
+   - *Alternatives écartées* : les autres options et la raison du refus, en une ligne chacune.
+3. **Statut** `Proposée` et ouvrir une **pull request** : la discussion et la revue se font dans la PR, avec les personnes concernées (CA, développeurs). Le préfixe de commit est `docs(decisions): …`.
+4. **Fusionner** quand l'accord est obtenu : le statut passe à `Acceptée`, la date est celle de l'accord. L'ajouter au tableau ci-dessous dans la même PR.
+5. **Faire référence** à la décision depuis la documentation, le code ou la PR qui l'applique (`voir ADR 0003`), pour qu'on retrouve la raison depuis l'endroit où le choix se voit.
+
+Une décision peut être prise avant d'être écrite (réunion, échange de mails) : on l'écrit alors dès que possible, avec sa vraie date et la source (« validé par mail le … »).
+
+## Règles
+
+- **Une décision acceptée ne se réécrit pas.** Pour changer d'avis, on écrit une nouvelle décision qui explique pourquoi, et on passe l'ancienne à `Remplacée par NNNN` (c'est la seule modification permise sur l'ancienne, avec la correction de fautes ou de liens).
+- **Statuts** : `Proposée` · `Acceptée` · `Remplacée par NNNN` · `Non retenue` (étudiée puis refusée, on la garde pour ne pas la rediscuter) · `Abandonnée` (devenue sans objet).
+- **Écarts au cahier des charges** : toute décision qui s'en écarte le dit dans son statut et est signalée dans le [cahier](../cahier-des-charges.md) à l'endroit concerné.
+- **Honnêteté sur l'incertitude** : ce qui reste à vérifier ou à trancher figure dans *Conséquences*, pas passé sous silence.
+- **Pas de secrets ni de données personnelles** : ces fichiers sont publics.
+- **Court et daté** : une décision décrit l'état des connaissances à sa date ; les évolutions du code ne la mettent pas à jour.
+
+## Liste des décisions
 
 | N° | Décision | Statut |
 |---|---|---|
@@ -13,5 +52,3 @@ Une décision = un fichier court : contexte, décision, conséquences. On ne ré
 | [0007](0007-donnees-minimales.md) | Peps'up maître, lecture seule, données minimales | Acceptée |
 | [0008](0008-depot-unique-et-conventions.md) | Dépôt unique, CI, hooks, Conventional Commits, CalVer | Acceptée |
 | [0009](0009-pas-d-apps-script.md) | Pas de v1 sur Google Apps Script | Non retenue |
-
-Gabarit : copier [0000-gabarit.md](0000-gabarit.md).
