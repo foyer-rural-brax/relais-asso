@@ -1,0 +1,42 @@
+# Hooks locaux : `pre-commit install --install-hooks` (voir CONTRIBUTING.md).
+# Les mêmes contrôles de messages tournent en CI (job « commits »).
+minimum_pre_commit_version: "4.0.0"
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  # Hygiène générale
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-json
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  # Secrets : clés d'API, jetons, mots de passe dans les fichiers indexés
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # SAST rapide : uniquement les fichiers modifiés, règles PHP / JS / TS / secrets
+  - repo: https://github.com/semgrep/pre-commit
+    rev: v1.190.0
+    hooks:
+      - id: semgrep
+        args: [--config, p/php, --config, p/javascript, --config, p/typescript, --config, p/secrets, --metrics=off, --error, --quiet]
+        files: \.(php|js|ts|vue)$
+        exclude: ^(server/vendor|app/node_modules|app/dist)/
+
+  - repo: local
+    hooks:
+      # Conventional Commits (même script qu'en CI)
+      - id: conventional-commit
+        name: message de commit (Conventional Commits)
+        entry: scripts/check-commit-msg.sh
+        language: script
+        stages: [commit-msg]
