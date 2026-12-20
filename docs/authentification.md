@@ -2,6 +2,27 @@
 
 Connexion **sans mot de passe**, adaptée à des bénévoles et au mode hors-ligne.
 
+```mermaid
+sequenceDiagram
+    autonumber
+    actor N as Animateur
+    participant A as PWA
+    participant S as Serveur PHP
+    participant M as Messagerie
+
+    N->>A: saisit son e-mail
+    A->>S: POST /api/auth/request
+    S->>S: contrôle le débit (5 par heure et par e-mail, 20 par IP)
+    S-->>A: 204, toujours la même réponse
+    S--)M: code à 6 chiffres (10 min, usage unique)
+    N->>M: lit le code
+    N->>A: saisit le code
+    A->>S: POST /api/auth/verify
+    S->>S: compare le HMAC du code (5 essais maximum)
+    S-->>A: cookie ra_device (HttpOnly, Secure, SameSite=Strict)
+    Note over A,S: ensuite, session de 90 jours renouvelée à chaque usage
+```
+
 1. **Demande de code** `POST /api/auth/request {email}` : si l'e-mail correspond à un utilisateur actif, un code à 6 chiffres (valable 10 min, usage unique) est envoyé. La réponse est toujours `204`, que l'e-mail soit connu ou non (pas d'énumération).
 2. **Vérification** `POST /api/auth/verify {email, code}` : 5 essais maximum par code. En cas de succès, le serveur crée un **appareil** et pose un cookie `ra_device` (`HttpOnly; Secure; SameSite=Strict`).
 3. **Session longue** : jeton aléatoire de 256 bits ; seul son HMAC est stocké. Validité 90 jours, **prolongée à chaque usage**. Hors-ligne, l'app continue de fonctionner avec les données locales ; le jeton est revalidé à la prochaine synchro.

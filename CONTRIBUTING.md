@@ -35,6 +35,20 @@ Les hooks s'exécutent à chaque `git commit` et bloquent :
 La CI refait les mêmes contrôles : un hook contourné (`--no-verify`) ne passera pas la pull request.
 Faux positif légitime : `# nosemgrep: <règle>` sur la ligne, ou `# gitleaks:allow`, avec une justification en commentaire.
 
+## Parcours d'une contribution
+
+```mermaid
+flowchart LR
+    br["Branche<br/>feat/..., fix/..., docs/..."] --> co["git commit"]
+    co --> hk{"Hooks pre-commit<br/>secrets, SAST, message"}
+    hk -- "refus" --> co
+    hk -- "ok" --> pr["Pull request"]
+    pr --> ci{"CI : app, server,<br/>hooks, commits"}
+    ci -- "échec" --> co
+    ci -- "vert" --> mg["Fusion par rebase<br/>historique linéaire"]
+    mg --> rl["Publication CalVer<br/>(workflow Release)"]
+```
+
 ## Messages de commit — Conventional Commits
 
 ```
