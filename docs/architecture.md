@@ -2,19 +2,33 @@
 
 Point de départ : le [cahier des charges](cahier-des-charges.md). Les choix et leurs raisons sont dans les [décisions d'architecture](decisions/README.md) ; cette page en donne la vue d'ensemble.
 
+```mermaid
+flowchart TB
+    pepsup["Peps'up<br/>API en lecture seule"]
+    subgraph serveur["Serveur du foyer — PHP 8.5"]
+        direction TB
+        cron["Cron nocturne<br/>bin/pepsup-sync.php"]
+        index["public/index.php"] --> kernel["Kernel<br/>routes /api/*"]
+        kernel --> auth["AuthService"]
+        kernel --> sync["SyncService"]
+        admin["Administration PHP<br/>(à venir)"]
+        db[("SQLite<br/>var/relais.sqlite")]
+        cron --> db
+        auth --> db
+        sync --> db
+        admin --> db
+    end
+    subgraph appareil["Appareil de l'animateur — PWA Vue 3"]
+        direction TB
+        ui["Écrans Vue"] <--> idb[("IndexedDB<br/>Dexie")]
+        idb --> outbox["File d'envoi<br/>(outbox)"]
+    end
+    pepsup -- "contacts, groupes" --> cron
+    outbox -- "POST /api/sync/push" --> kernel
+    kernel -- "GET /api/sync/pull" --> idb
 ```
- Peps'up (API, lecture seule)
-        │  cron nocturne : server/bin/pepsup-sync.php
-        ▼
- ┌──────────────────────── Serveur PHP 8.5 (hébergement du foyer) ───────────────────────┐
- │  public/index.php  →  Kernel (routes /api/*)  →  AuthService · SyncService            │
- │  SQLite (server/var/relais.sqlite, mode WAL)         admin PHP (à venir)             │
- └────────────────────────────────────────────▲──────────────────────────────────────────┘
-                                              │  JSON + cookie HttpOnly (même origine)
- ┌────────────────────────────────────────────┴──────────────────────────────────────────┐
- │  PWA Vue 3 : Dexie (IndexedDB) ← lecture/écriture locale ; file d'envoi (outbox)      │
- └───────────────────────────────────────────────────────────────────────────────────────┘
-```
+
+*Même origine* : la PWA est servie par le serveur PHP, le cookie de session est `HttpOnly`. *Un seul sens* depuis Peps'up : les présences ne remontent jamais vers lui.
 
 ## Choix structurants (résumé)
 
@@ -28,7 +42,69 @@ Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/
 
 ## Modèle de données
 
-`users` · `activities` · `activity_users` (qui anime quoi) · `members` (inscrits : nom, prénom) · `meetings` (séances, exposées comme `sessions` dans l'API) · `attendances` (une ligne par inscrit et par séance). Auth : `login_codes`, `devices`, `auth_throttle`. Détail : `server/migrations/`.
+```mermaid
+erDiagram
+    users ||--o{ devices : "possède"
+    users ||--o{ login_codes : "reçoit"
+    users ||--o{ activity_users : "anime ou suit"
+    activities ||--o{ activity_users : "est animée par"
+    activities ||--o{ members : "compte"
+    activities ||--o{ meetings : "tient"
+    meetings ||--o{ attendances : "contient"
+    members ||--o{ attendances : "est pointé"
+
+    users {
+        text id PK
+        text email UK
+        text first_name
+        text last_name
+        text role "animateur, correspondant, admin"
+        text pepsup_id
+        int active
+    }
+    activities {
+        text id PK
+        text name
+        text category
+        text pepsup_ref
+    }
+    members {
+        text id PK
+        text activity_id FK
+        text first_name
+        text last_name
+        text pepsup_id
+    }
+    meetings {
+        text id PK
+        text activity_id FK
+        text date "unique par activité"
+        text created_by FK
+    }
+    attendances {
+        text id PK
+        text meeting_id FK
+        text member_id FK
+        int present "unique par séance et inscrit"
+        text updated_at
+    }
+    devices {
+        int id PK
+        text user_id FK
+        text token_hash UK
+        text expires_at
+        text revoked_at
+    }
+    login_codes {
+        int id PK
+        text user_id FK
+        text code_hash
+        text expires_at
+        int attempts
+    }
+```
+
+`auth_throttle` (limitation de débit, clé = e-mail ou IP) n'a pas de relation. Les identifiants des tables métier sont des UUID. Détail : `server/migrations/`.
 
 ## Rôles
 
@@ -36,11 +112,31 @@ Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/
 
 ## Flux de données
 
-1. **Peps'up → serveur** (nuit, ou à la demande) : `PepsupClient` lit les contacts, `ContactMapper` ne garde que identifiant, nom, prénom, e-mail ; activités, inscrits et animateurs sont mis à jour. En cas d'échec, les données précédentes restent.
-2. **Serveur → appareil** (`GET /api/sync/pull`) : l'utilisateur reçoit **uniquement** ses activités (l'administrateur : toutes), avec inscrits, séances et présences, stockés dans IndexedDB.
-3. **Pointage** : l'animateur ouvre sa séance (date proposée), coche, valide. L'application écrit dans IndexedDB, met l'action dans la file d'envoi, et l'interface se met à jour sans attendre le réseau.
-4. **Appareil → serveur** (`POST /api/sync/push`) : la file est rejouée ; le serveur vérifie le périmètre de chaque élément, applique (idempotent) et renvoie les rejets. Séances : `session.upsert` ; présences : `attendance.upsert`.
-5. **Serveur → animateurs** (à venir) : un cron hebdomadaire repère les séances prévues sans appel et envoie la relance.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Peps'up
+    participant S as Serveur PHP
+    participant A as PWA (IndexedDB)
+    actor N as Animateur
+
+    Note over P,S: chaque nuit, ou à la demande
+    S->>P: lit contacts et groupes
+    P-->>S: données de référence
+    S->>S: ne garde que id, nom, prénom, e-mail
+
+    A->>S: GET /api/sync/pull
+    S-->>A: ses activités, inscrits, séances, présences
+    N->>A: coche les absents, valide l'appel
+    A->>A: écrit en local et ajoute à la file d'envoi
+    Note over N,A: fonctionne sans réseau
+    A->>S: POST /api/sync/push (file rejouée)
+    S->>S: vérifie le périmètre, applique, idempotent
+    S-->>A: éléments appliqués et rejetés
+    A->>A: retire de la file ce qui est traité
+```
+
+En cas d'échec de la synchronisation avec Peps'up, les données précédentes restent. Les relances aux animateurs (cron hebdomadaire sur les séances sans appel) sont à venir.
 
 ## Conception de la présence
 

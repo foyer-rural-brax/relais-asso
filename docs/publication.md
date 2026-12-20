@@ -14,6 +14,17 @@ et ne cassent jamais l'existant (voir CONTRIBUTING.md).
 
 ## Procédure
 
+```mermaid
+flowchart LR
+    main["main vert"] --> run["Actions > Release<br/>Run workflow"]
+    run --> tag["scripts/next-version.sh<br/>calcule vAAAA.M.MICRO"]
+    tag --> build["Build de la PWA<br/>et du serveur"]
+    build --> zip["relais-asso-VERSION.zip<br/>avec fichier VERSION"]
+    zip --> rel["Release GitHub<br/>et notes générées"]
+    rel --> dep["Déploiement<br/>voir deploiement.md"]
+```
+
+
 1. Vérifier que `main` est vert (CI).
 2. GitHub > Actions > **Release** > *Run workflow* sur `main`.
 3. Le workflow calcule la version à partir des tags (`scripts/next-version.sh`), construit l'app et le serveur,
