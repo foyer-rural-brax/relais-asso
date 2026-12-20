@@ -12,15 +12,17 @@ sync.start()
   <header class="bar">
     <strong>Relais Asso</strong>
     <span v-if="session.isAuthenticated" class="status">
-      {{ sync.online ? 'En ligne' : 'Hors ligne' }} · {{ sync.pending }} en attente
+      {{ sync.online ? 'En ligne' : 'Hors ligne' }} · {{ sync.pending }} en attente<template v-if="sync.lastSync"> · synchro {{ sync.lastSync }}</template>
     </span>
   </header>
+  <p v-if="sync.error" class="error" role="alert">Synchronisation impossible : {{ sync.error }}</p>
   <main><RouterView /></main>
 </template>
 
 <style>
 body { margin: 0; font-family: system-ui, sans-serif; color: #1c1c1c; }
 .bar { display: flex; justify-content: space-between; padding: .75rem 1rem; background: #1f6f5c; color: #fff; }
+.error { margin: 0; padding: .5rem 1rem; background: #fde8e8; color: #8a1c1c; font-size: .85rem; }
 .status { font-size: .85rem; opacity: .9; }
 main { padding: 1rem; max-width: 40rem; margin: 0 auto; }
 </style>

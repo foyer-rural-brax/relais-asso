@@ -3,7 +3,7 @@ import { db } from '../db/schema'
 import { flush, pull } from '../sync/outbox'
 
 export const useSync = defineStore('sync', {
-  state: () => ({ online: navigator.onLine, pending: 0 }),
+  state: () => ({ online: navigator.onLine, pending: 0, error: '', lastSync: '' }),
   actions: {
     async refresh() {
       this.pending = await db.outbox.count()
@@ -12,9 +12,12 @@ export const useSync = defineStore('sync', {
       if (!this.online) return
       try {
         await flush()
-        await pull()
-      } catch {
-        /* réseau ou session expirée : on réessaiera au prochain déclenchement */
+        const n = await pull()
+        this.lastSync = `${new Date().toLocaleTimeString('fr-FR')} (${n} activité${n > 1 ? 's' : ''})`
+        this.error = ''
+      } catch (e) {
+        // réseau ou session expirée : on réessaiera au prochain déclenchement
+        this.error = e instanceof Error ? e.message : String(e)
       }
       await this.refresh()
     },

@@ -2,8 +2,10 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSession } from '../stores/session'
+import { useSync } from '../stores/sync'
 
 const session = useSession()
+const sync = useSync()
 const router = useRouter()
 const email = ref('')
 const code = ref('')
@@ -19,6 +21,7 @@ async function verify() {
   error.value = ''
   try {
     await session.verifyCode(email.value, code.value)
+    void sync.run() // premier chargement du référentiel dès la connexion
     await router.push({ name: 'activities' })
   } catch {
     error.value = 'Code invalide ou expiré.'

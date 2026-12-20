@@ -18,7 +18,7 @@ export async function flush(): Promise<number> {
 }
 
 /** Récupère le référentiel (activités, inscrits, séances) depuis le serveur. */
-export async function pull(): Promise<void> {
+export async function pull(): Promise<number> {
   const data = await api<{ activities: Activity[]; members: Member[]; sessions: Session[]; attendances: Attendance[] }>('/sync/pull')
   await db.transaction('rw', db.activities, db.members, db.sessions, db.attendances, async () => {
     await db.activities.bulkPut(data.activities)
@@ -26,4 +26,5 @@ export async function pull(): Promise<void> {
     await db.sessions.bulkPut(data.sessions)
     await db.attendances.bulkPut(data.attendances)
   })
+  return data.activities.length
 }
