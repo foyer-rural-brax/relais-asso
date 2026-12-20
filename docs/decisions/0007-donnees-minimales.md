@@ -5,7 +5,7 @@
 
 ## Contexte
 
-Peps'up est le référentiel des adhérents ; il contient des données sensibles (mineurs, santé, allergies). Son API est en **lecture seule**, limitée à 10 appels par minute, sans webhook ; la clé s'obtient auprès du support, par un gestionnaire de l'association. Il n'existe pas de route « activités » : les inscrits se déduisent des groupes des contacts (à valider, voir [pepsup.md](../pepsup.md)).
+Peps'up est le référentiel des adhérents ; il contient des données sensibles (mineurs, santé, allergies). Son API est en **lecture seule**, limitée à 10 appels par minute, sans webhook ; la clé s'obtient auprès du support, par un gestionnaire de l'association. Il n'existe pas de route « activités » : les inscrits se déduisent des groupes des contacts (à valider, voir [pepsup.md](../specifications/pepsup.md)).
 
 ## Décision
 

@@ -1,8 +1,8 @@
 # Cahier des charges — Feuille de présence
 
 > Source : *FRB Présences — Cahier des charges, version 1.2, 11 décembre 2026*, rédigé par le président du Foyer Rural de Brax.
-> Le projet porte désormais le nom **Relais Asso** (voir [ADR 0001](decisions/0001-nom-et-licence.md)) ; « FRB Présences » désigne le déploiement du foyer.
-> Les maquettes (annexes A à C) sont décrites en texte ; les noms et effectifs y sont fictifs.
+> Le projet porte désormais le nom **Relais Asso** (voir [ADR 0001](../decisions/0001-nom-et-licence.md)) ; « FRB Présences » désigne le déploiement du foyer.
+> Les maquettes (annexes A à C) sont reproduites en images dans [`images/`](images/), extraites du document d'origine ([PDF](FRB_Presences_Cahier_des_charges_V1.2.pdf)) ; elles sont décrites en texte et leurs noms et effectifs sont fictifs.
 > Ce document est la référence fonctionnelle. Les écarts avec le cahier d'origine et l'état d'avancement sont en fin de page (§ 11 et § 12).
 
 ## 1. Objectif
@@ -61,11 +61,13 @@ Accès individuel sécurisé et droits adaptés à la fonction. Chaque animateur
 
 Application web installable sur Android et iPhone (PWA), administration sur navigateur, serveur PHP et base MySQL. API officielle Peps'up en lecture seule ; synchronisation, relances et sauvegardes automatisées. Aucun appel à Peps'up n'est nécessaire pendant le pointage. Une connexion au serveur reste nécessaire.
 
-> **Prérequis à valider** : accès à l'API Peps'up et récupération effective des relations entre adhérents et activités via les groupes dynamiques. Voir [pepsup.md](pepsup.md).
+> **Prérequis à valider** : accès à l'API Peps'up et récupération effective des relations entre adhérents et activités via les groupes dynamiques. Voir [pepsup.md](../specifications/pepsup.md).
 
-La base MySQL du cahier est remplacée par SQLite : voir [ADR 0003](decisions/0003-sqlite.md). La mention « une connexion au serveur reste nécessaire » est assouplie par le mode hors-ligne : voir [ADR 0004](decisions/0004-pwa-hors-ligne.md).
+La base MySQL du cahier est remplacée par SQLite : voir [ADR 0003](../decisions/0003-sqlite.md). La mention « une connexion au serveur reste nécessaire » est assouplie par le mode hors-ligne : voir [ADR 0004](../decisions/0004-pwa-hors-ligne.md).
 
 ## Annexe A — IHM animateur (smartphone)
+
+![Maquette de l'annexe A : écrans « Mes activités » et « Appel des adhérents »](images/annexe-a-ihm-animateur.png)
 
 **Écran 1, « Mes activités »** : en-tête *Foyer Rural de Brax*, message « Bonjour *prénom* » avec la date du jour, liste des activités de l'animateur (nom, nombre d'adhérents, accès « Faire l'appel »), puis les entrées *Historique des appels*, *Déclarer une annulation* et *Mon compte*.
 
@@ -75,11 +77,15 @@ Principe : toucher une ligne pour changer la présence. **Vert** = présent, **r
 
 ## Annexe B — IHM administrateur (ordinateur)
 
+![Maquette de l'annexe B : tableau de bord hebdomadaire de l'administrateur](images/annexe-b-ihm-administrateur.png)
+
 Menu : *Tableau de bord · Historique · Statistiques · Relances · Configuration*.
 
 Le tableau de bord hebdomadaire affiche : le nombre d'activités, le nombre « à jour », le nombre d'appels manquants, le nombre d'activités suspendues ; un filtre (*Toutes · À jour · À relancer / relancées*) ; un tableau *Activité · Animateur · Inscrits · Dernier appel · État* (états : *À jour*, *Relance envoyée*, *Suspendue*) ; la fréquentation moyenne par activité en pourcentage ; l'état de la synchronisation Peps'up avec la date de dernière mise à jour. Un clic sur une activité ouvre son détail, ses séances et son historique.
 
 ## Annexe C — IHM configuration
+
+![Maquette de l'annexe C : menu de configuration et fiche d'activité](images/annexe-c-ihm-configuration.png)
 
 Rubriques réservées aux administrateurs habilités : *Activités* (sélection des activités Peps'up à suivre), *Animateurs* (affectation), *Administrateurs* (utilisateurs habilités), *Planning et vacances*, *Relances automatiques* (fréquence, destinataires, modèles), *Synchronisation Peps'up* (fréquence et suivi), *Archivage et sécurité* (conservation, règles de correction).
 
@@ -99,19 +105,19 @@ Points ajoutés après lecture du cahier et des formulaires Google actuels, prop
 
 | Exigence du cahier | État | Où |
 |---|---|---|
-| Accès individuel, activités affectées (§ 3, 9) | **Fait** | [authentification.md](authentification.md), `AuthService`, périmètre dans `SyncService` |
-| PWA installable, hors-ligne (§ 10) | **Fait** (socle) | `app/`, [ADR 0004](decisions/0004-pwa-hors-ligne.md) |
+| Accès individuel, activités affectées (§ 3, 9) | **Fait** | [authentification.md](../specifications/authentification.md), `AuthService`, périmètre dans `SyncService` |
+| PWA installable, hors-ligne (§ 10) | **Fait** (socle) | `app/`, [ADR 0004](../decisions/0004-pwa-hors-ligne.md) |
 | Liste des activités de l'animateur (§ 3, écran 1) | **Fait** | `ActivitiesView` |
 | Pointage « tous présents puis absents » (§ 3, écran 2) | À faire | modèle `meetings` / `attendances` prêt |
 | Correction d'appels précédents, séance annulée (§ 3) | À faire | |
 | Commentaire pour les non-inscrits (§ 3, § 11) | À faire | |
-| Export de la liste des adhérents du cours (§ 3) | À faire | ⚠ demande l'e-mail et le téléphone, voir [ADR 0007](decisions/0007-donnees-minimales.md) |
-| Synchronisation Peps'up (§ 8) | Client et mapping faits | [pepsup.md](pepsup.md) ; **bloqué par la clé d'API** |
+| Export de la liste des adhérents du cours (§ 3) | À faire | ⚠ demande l'e-mail et le téléphone, voir [ADR 0007](../decisions/0007-donnees-minimales.md) |
+| Synchronisation Peps'up (§ 8) | Client et mapping faits | [pepsup.md](../specifications/pepsup.md) ; **bloqué par la clé d'API** |
 | Tableau de bord administrateur (§ 4) | À faire | administration PHP |
 | Relances automatiques (§ 5) | À faire | cron |
 | Configuration par les administrateurs (§ 6) | À faire | administration PHP |
 | Archivage et traçabilité des corrections (§ 7) | Partiel | `attendances.updated_at` ; pas d'historique des corrections |
-| Sauvegardes automatisées (§ 9, 10) | À faire | [deploiement.md](deploiement.md) |
+| Sauvegardes automatisées (§ 9, 10) | À faire | [deploiement.md](../deploiement.md) |
 | Rôle correspondant (§ 11) | Modèle prêt | `users.role` |
 
-Prérequis ouverts : clé d'API Peps'up et contenu de `groups` (voir [pepsup.md](pepsup.md)).
+Prérequis ouverts : clé d'API Peps'up et contenu de `groups` (voir [pepsup.md](../specifications/pepsup.md)).
