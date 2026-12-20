@@ -39,5 +39,5 @@ sequenceDiagram
 - **Admin** : TOTP obligatoire (non implémenté).
 - **Code et clavier iOS** : le code (et non un lien) évite que le lien s'ouvre dans Safari plutôt que dans la PWA installée.
 - **Utilisateurs sans e-mail dans Peps'up** : ajout manuel par l'admin.
-- **Délivrabilité des e-mails** : `mail()` de l'hébergeur, ou SMTP / compte du foyer.
+- **Délivrabilité des e-mails** : envoi par Brevo ([décision 0010](decisions/0010-envoi-des-e-mails-brevo.md)) ; reste à authentifier le domaine d'envoi (SPF, DKIM) et à implémenter le transport.
 - **Création des comptes** : aujourd'hui `php bin/create-user.php` ; à terme automatique depuis Peps'up + admin.
