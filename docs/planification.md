@@ -59,8 +59,9 @@ Statut, Priorité, Zone, Taille (S, M, L), plus les champs fournis par GitHub : 
 
 ### Vues
 
-- **Board** (colonnes par statut) : la vue de travail quotidienne. Créée dans l'interface du Project (**+ New view**, disposition *Board*, colonnes = *Status*).
-- Pour regrouper par epic : **Group by → Parent issue**.
+- **Board** (colonnes par statut) : la vue de travail quotidienne. Réglée dans l'interface du Project (**+ New view**, disposition *Board*, colonnes = *Status*) avec :
+  - le filtre `-label:epic`, pour ne jamais afficher un epic comme une carte ;
+  - des **swimlanes** par **Parent issue** : chaque epic forme une ligne horizontale qui contient ses stories et tâches réparties par statut.
 - Filtres utiles dans la barre de filtre : `milestone:"v1 — pointage hors-ligne"`, `label:bloqué`, `-status:Fait`, `assignee:@me`.
 
 ### Automatismes du Project
