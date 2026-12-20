@@ -1,6 +1,15 @@
 # Développement
 
-Prérequis : Node 26 (LTS, voir `.nvmrc`), PHP 8.5 + Composer (ou Docker).
+Prérequis : Git, Node 26 (LTS, voir `.nvmrc`), PHP 8.5 + Composer (ou Docker). Les trois systèmes sont pris en charge.
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Node 26 | `brew install node@26`, ou [nvm](https://github.com/nvm-sh/nvm) | [nvm](https://github.com/nvm-sh/nvm) ou [fnm](https://github.com/Schniz/fnm) | `winget install Schniz.fnm`, ou [nvm-windows](https://github.com/coreybutler/nvm-windows) |
+| PHP 8.5 + Composer | `brew install php composer` | dépôt Sury (Debian/Ubuntu), Remi (Fedora), ou Docker | [php.net/downloads](https://windows.php.net/download) + [getcomposer.org](https://getcomposer.org), ou Docker Desktop |
+| Docker (optionnel) | Docker Desktop / OrbStack | Docker Engine | Docker Desktop (backend WSL 2) |
+
+Sous Windows, les commandes ci-dessous se lancent dans Git Bash ou PowerShell. `cp` se remplace par `copy` dans l'invite de commandes.
+Extensions PHP requises : `pdo_sqlite`, `mbstring`, `openssl` (à activer dans `php.ini` sous Windows).
 
 ```bash
 # Serveur
@@ -20,14 +29,16 @@ npm run dev                     # proxy /api -> http://localhost:8080
 npm test && npm run build
 ```
 
-Sans PHP local : `docker run --rm -v "$PWD/server":/app -w /app php:8.5-cli vendor/bin/phpunit`.
+Sans PHP local : `docker run --rm -v "$PWD/server":/app -w /app php:8.5-cli vendor/bin/phpunit` (PowerShell : `${PWD}` à la place de `$PWD`).
 
 ## Tester sur une tablette Android (débogage sans fil)
+
+Nécessite `adb` ([platform-tools](https://developer.android.com/tools/releases/platform-tools), identique sous macOS, Linux et Windows).
 
 ```bash
 adb pair <ip>:<port-association> <code>      # une seule fois
 adb connect <ip>:<port-connexion>
-adb reverse tcp:18080 tcp:18080              # localhost de la tablette -> serveur du Mac
+adb reverse tcp:18080 tcp:18080              # localhost de la tablette -> serveur de l'ordinateur de développement
 ```
 
 Ouvrir `http://localhost:18080` sur la tablette : `localhost` est un contexte sécurisé, donc le service worker

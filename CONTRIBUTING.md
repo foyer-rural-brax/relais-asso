@@ -2,10 +2,29 @@
 
 ## Mise en place (une fois)
 
+Le projet se développe aussi bien sous **macOS, Linux que Windows**. Il faut Git, Node 26 (`.nvmrc`), PHP 8.5 avec Composer
+(voir [docs/developpement.md](docs/developpement.md)) et l'outil `pre-commit`, qui est un paquet Python.
+
+Installer `pre-commit` (une seule des méthodes) :
+
+| Système | Commande |
+|---|---|
+| Tous (recommandé) | `pipx install pre-commit` ou `pip install --user pre-commit` (Python 3.9+) |
+| macOS | `brew install pre-commit` |
+| Linux | `pipx install pre-commit`, ou le gestionnaire de paquets de la distribution (`apt`, `dnf`, `pacman`…) |
+| Windows | `py -m pip install --user pre-commit` (ou `pipx`, ou `winget install Python.Python.3.13` puis la commande ci-dessus) |
+
+Puis, à la racine du dépôt, sur tous les systèmes :
+
 ```bash
-brew install pre-commit      # ou : pipx install pre-commit
 pre-commit install --install-hooks
 ```
+
+**Windows** : installer [Git for Windows](https://gitforwindows.org) (il fournit `bash`, que les hooks `scripts/*.sh` utilisent)
+et lancer les commandes depuis Git Bash ou PowerShell. WSL 2 fonctionne aussi et se comporte comme Linux.
+Les fins de ligne sont forcées en LF par `.gitattributes`, pour que les scripts shell restent exécutables.
+Semgrep n'est pas pris en charge nativement sous Windows : si le hook échoue, travailler dans WSL 2, ou laisser la CI faire
+la passe SAST (le job `hooks` la rejoue sur chaque pull request).
 
 Les hooks s'exécutent à chaque `git commit` et bloquent :
 - **les secrets** (clés d'API, jetons, mots de passe) : [gitleaks](https://github.com/gitleaks/gitleaks) et détection de clés privées ;
