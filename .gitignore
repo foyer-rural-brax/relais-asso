@@ -1,0 +1,10 @@
+node_modules/
+dist/
+vendor/
+.env
+server/var/*
+!server/var/.gitkeep
+.idea/
+.DS_Store
+*.sqlite*
+.phpunit.result.cache

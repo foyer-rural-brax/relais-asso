@@ -1,0 +1,10 @@
+# Relais Asso — contexte pour les agents IA
+
+Source unique de vérité pour Claude Code, Copilot, etc. Ne pas dupliquer ailleurs.
+
+- Produit : PWA des animateurs/référents d'une association (feuilles de présence hors-ligne d'abord). Licence AGPL-3.0-or-later.
+- `app/` : Vue 3 + Vite + TS + Pinia + Dexie. Tests : `npm test`. Build : `npm run build`.
+- `server/` : PHP 8.5 **pur** (pas de framework), SQLite/PDO, PSR-4 (`RelaisAsso\`). Tests : `vendor/bin/phpunit`.
+- Connecteur Peps'up : `server/connectors/pepsup/` (lecture seule ; ne garder que id, nom, prénom, e-mail).
+- Architecture : `docs/architecture.md`. Authentification : `docs/authentification.md`.
+- Règles : français partout (code en anglais, docs/commits en français) ; Conventional Commits ; migrations SQL append-only ; aucune donnée personnelle ni secret dans le dépôt.

@@ -1,0 +1,12 @@
+# Déploiement
+
+Cible : hébergement PHP 8.5 (mutualisé ou VPS) avec l'extension `pdo_sqlite` et un cron.
+
+1. `cd app && npm ci && npm run build`, puis copier `app/dist/*` dans `server/public/`.
+2. Sur le serveur : `composer install --no-dev -o`, créer `.env` à partir de `.env.example` (`APP_ENV=prod`, `APP_SECRET` aléatoire, clés Peps'up).
+3. Faire pointer le domaine (ex. `pointage.<domaine du foyer>`, HTTPS obligatoire) sur `server/public/`. `server/var/` ne doit pas être accessible depuis le web.
+4. `php bin/migrate.php`, puis `php bin/create-user.php … admin`.
+5. Cron nocturne : `0 3 * * * php /chemin/server/bin/pepsup-sync.php`.
+6. Sauvegarde : copier `server/var/relais.sqlite` (par exemple quotidiennement).
+
+> À automatiser : workflow GitHub Actions de déploiement (SFTP/rsync) une fois l'hébergement connu.

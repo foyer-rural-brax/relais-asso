@@ -1,0 +1,162 @@
+<?php
+declare(strict_types=1);
+
+namespace RelaisAsso\Auth;
+
+use PDO;
+
+/**
+ * Connexion sans mot de passe : code à 6 chiffres envoyé par e-mail, puis jeton d'appareil
+ * longue durée (cookie HttpOnly) pour que l'appli reste utilisable hors-ligne.
+ * Voir docs/authentification.md.
+ */
+final class AuthService
+{
+    public const CODE_TTL_SECONDS = 600;
+    public const MAX_ATTEMPTS = 5;
+    public const MAX_REQUESTS_PER_HOUR_EMAIL = 5;
+    public const MAX_REQUESTS_PER_HOUR_IP = 20;
+
+    public function __construct(
+        private PDO $pdo,
+        private Mailer $mailer,
+        private string $secret,
+        private int $deviceTtlDays = 90,
+        private ?\Closure $now = null,
+    ) {}
+
+    private function now(): int
+    {
+        return ($this->now ?? static fn(): int => time())();
+    }
+
+    private function iso(int $ts): string
+    {
+        return gmdate('c', $ts);
+    }
+
+    /**
+     * Demande de code. Retourne toujours sans rien révéler : que l'e-mail soit connu ou non,
+     * l'appelant reçoit la même réponse (pas d'énumération des comptes).
+     */
+    public function requestCode(string $email, string $ip): void
+    {
+        $email = strtolower(trim($email));
+        if (!$this->throttle('email:' . $email, self::MAX_REQUESTS_PER_HOUR_EMAIL)
+            || !$this->throttle('ip:' . $ip, self::MAX_REQUESTS_PER_HOUR_IP)) {
+            return;
+        }
+        $st = $this->pdo->prepare('SELECT id, first_name FROM users WHERE email = ? AND active = 1');
+        $st->execute([$email]);
+        $user = $st->fetch();
+        if (!$user) {
+            return;
+        }
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $this->pdo->prepare('UPDATE login_codes SET used_at = ? WHERE user_id = ? AND used_at IS NULL')
+            ->execute([$this->iso($this->now()), $user['id']]);
+        $this->pdo->prepare('INSERT INTO login_codes (user_id, code_hash, expires_at, created_at) VALUES (?,?,?,?)')
+            ->execute([$user['id'], $this->hash($code), $this->iso($this->now() + self::CODE_TTL_SECONDS), $this->iso($this->now())]);
+        $this->mailer->send(
+            $email,
+            'Votre code de connexion Relais Asso',
+            "Bonjour {$user['first_name']},\n\nVotre code de connexion : $code\n\nIl est valable 10 minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n",
+        );
+    }
+
+    /**
+     * Vérifie le code. En cas de succès, crée un appareil et retourne [profil, jeton en clair].
+     * Le jeton n'est jamais stocké en clair : seul son hachage l'est.
+     *
+     * @return array{0: array{id:string,name:string,role:string}, 1: string}|null
+     */
+    public function verifyCode(string $email, string $code, string $userAgent): ?array
+    {
+        $email = strtolower(trim($email));
+        $st = $this->pdo->prepare('SELECT * FROM users WHERE email = ? AND active = 1');
+        $st->execute([$email]);
+        $user = $st->fetch();
+        if (!$user) {
+            return null;
+        }
+        $st = $this->pdo->prepare(
+            'SELECT * FROM login_codes WHERE user_id = ? AND used_at IS NULL ORDER BY id DESC LIMIT 1'
+        );
+        $st->execute([$user['id']]);
+        $row = $st->fetch();
+        if (!$row || $row['attempts'] >= self::MAX_ATTEMPTS || $row['expires_at'] < $this->iso($this->now())) {
+            return null;
+        }
+        if (!hash_equals($row['code_hash'], $this->hash($code))) {
+            $this->pdo->prepare('UPDATE login_codes SET attempts = attempts + 1 WHERE id = ?')->execute([$row['id']]);
+            return null;
+        }
+        $this->pdo->prepare('UPDATE login_codes SET used_at = ? WHERE id = ?')->execute([$this->iso($this->now()), $row['id']]);
+
+        $token = bin2hex(random_bytes(32));
+        $this->pdo->prepare(
+            'INSERT INTO devices (user_id, token_hash, label, created_at, last_seen_at, expires_at) VALUES (?,?,?,?,?,?)'
+        )->execute([
+            $user['id'], $this->hash($token), mb_substr($userAgent, 0, 120),
+            $this->iso($this->now()), $this->iso($this->now()),
+            $this->iso($this->now() + $this->deviceTtlDays * 86400),
+        ]);
+        return [$this->profile($user), $token];
+    }
+
+    /**
+     * Retrouve l'utilisateur d'un jeton d'appareil et prolonge sa durée de vie (glissante).
+     *
+     * @return array{id:string,name:string,role:string}|null
+     */
+    public function authenticate(string $token): ?array
+    {
+        if ($token === '') {
+            return null;
+        }
+        $st = $this->pdo->prepare(
+            'SELECT u.*, d.id AS device_id FROM devices d JOIN users u ON u.id = d.user_id
+             WHERE d.token_hash = ? AND d.revoked_at IS NULL AND d.expires_at > ? AND u.active = 1'
+        );
+        $st->execute([$this->hash($token), $this->iso($this->now())]);
+        $user = $st->fetch();
+        if (!$user) {
+            return null;
+        }
+        $this->pdo->prepare('UPDATE devices SET last_seen_at = ?, expires_at = ? WHERE id = ?')->execute([
+            $this->iso($this->now()), $this->iso($this->now() + $this->deviceTtlDays * 86400), $user['device_id'],
+        ]);
+        return $this->profile($user);
+    }
+
+    public function revoke(string $token): void
+    {
+        $this->pdo->prepare('UPDATE devices SET revoked_at = ? WHERE token_hash = ?')
+            ->execute([$this->iso($this->now()), $this->hash($token)]);
+    }
+
+    /** @param array<string,mixed> $user @return array{id:string,name:string,role:string} */
+    private function profile(array $user): array
+    {
+        return ['id' => $user['id'], 'name' => $user['first_name'] . ' ' . $user['last_name'], 'role' => $user['role']];
+    }
+
+    private function hash(string $value): string
+    {
+        return hash_hmac('sha256', $value, $this->secret);
+    }
+
+    /** Enregistre une tentative ; false si le plafond horaire est dépassé. */
+    private function throttle(string $key, int $max): bool
+    {
+        $since = $this->iso($this->now() - 3600);
+        $this->pdo->prepare('DELETE FROM auth_throttle WHERE at < ?')->execute([$since]);
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM auth_throttle WHERE key = ?');
+        $st->execute([$key]);
+        if ((int) $st->fetchColumn() >= $max) {
+            return false;
+        }
+        $this->pdo->prepare('INSERT INTO auth_throttle (key, at) VALUES (?, ?)')->execute([$key, $this->iso($this->now())]);
+        return true;
+    }
+}

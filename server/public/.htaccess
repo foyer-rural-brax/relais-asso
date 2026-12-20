@@ -1,0 +1,8 @@
+# Apache (hébergement mutualisé) : /api/* -> index.php ; le reste est servi tel quel (PWA).
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^api/ index.php [L]
+# Repli SPA : toute autre route inconnue renvoie l'appli
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_URI} !^/(api|admin)/
+RewriteRule ^ index.html [L]
