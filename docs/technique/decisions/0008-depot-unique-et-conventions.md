@@ -17,7 +17,7 @@ Projet libre, repris à terme par d'autres bénévoles, avec des contributeurs s
 - **Dependabot** hebdomadaire (npm, composer, GitHub Actions), mises à jour mineures groupées ; les versions majeures sont revues à la main.
 - **Node 26 LTS** (`.nvmrc`), PHP 8.5.
 
-Détail : [CONTRIBUTING.md](../../CONTRIBUTING.md), [publication](../publication.md).
+Détail : [CONTRIBUTING.md](../../../CONTRIBUTING.md), [publication](../../publication.md).
 
 ## Conséquences
 
