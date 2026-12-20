@@ -1,0 +1,42 @@
+name: User story
+description: Un besoin exprimé du point de vue d'un utilisateur, livrable et testable seul.
+title: "[Story] "
+labels: ["story"]
+body:
+  - type: input
+    id: role
+    attributes:
+      label: En tant que
+      placeholder: "animateur | correspondant | administrateur"
+    validations:
+      required: true
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Je veux … afin de …
+    validations:
+      required: true
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères d'acceptation
+      description: Liste de vérifications testables, dont le comportement hors-ligne et les droits.
+      placeholder: "- [ ] …"
+    validations:
+      required: true
+  - type: input
+    id: cahier
+    attributes:
+      label: Cahier des charges et spécification
+      placeholder: "§ 3, docs/specifications/…"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Maquette, cas limites, données personnelles concernées, décisions liées (ADR).
+  - type: textarea
+    id: taches
+    attributes:
+      label: Tâches
+      description: Découpage technique ; passer en sous-tickets si une tâche est grosse.
+      placeholder: "- [ ] …"

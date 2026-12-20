@@ -1,0 +1,22 @@
+name: Tâche
+description: Un travail technique précis, rattaché à une story.
+title: "[Tâche] "
+labels: ["tâche"]
+body:
+  - type: input
+    id: story
+    attributes:
+      label: Story parente
+      placeholder: "#123"
+  - type: textarea
+    id: travail
+    attributes:
+      label: À faire
+    validations:
+      required: true
+  - type: textarea
+    id: fini
+    attributes:
+      label: Définition de fini
+      description: Tests écrits, documentation mise à jour, migration ajoutée si le schéma change.
+      placeholder: "- [ ] …"

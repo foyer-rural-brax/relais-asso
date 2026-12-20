@@ -1,0 +1,28 @@
+name: Bug
+description: Quelque chose ne fonctionne pas comme prévu.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce qui se passe
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Ce qui était attendu
+  - type: textarea
+    id: repro
+    attributes:
+      label: Pour reproduire
+      placeholder: "1. …"
+  - type: input
+    id: env
+    attributes:
+      label: Appareil, navigateur, version
+      placeholder: "Android 15, Firefox, 2026.12.0, en ligne / hors-ligne"
+  - type: markdown
+    attributes:
+      value: "Ne collez ni donnée personnelle (noms d'adhérents, e-mails) ni secret : ce dépôt est public."

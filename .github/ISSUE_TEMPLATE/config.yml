@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/foyer-rural-brax/relais-asso/blob/main/docs/README.md
+    about: Cahier des charges, spécifications, documentation technique et décisions.
