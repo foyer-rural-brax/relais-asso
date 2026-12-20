@@ -1,6 +1,6 @@
 # Développement
 
-Prérequis : Node 22+, PHP 8.5 + Composer (ou Docker).
+Prérequis : Node 26 (LTS, voir `.nvmrc`), PHP 8.5 + Composer (ou Docker).
 
 ```bash
 # Serveur
