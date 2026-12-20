@@ -1,6 +1,6 @@
 # Architecture
 
-Point de départ : le [cahier des charges](cahier-des-charges.md). Les choix et leurs raisons sont dans les [décisions d'architecture](decisions/README.md) ; cette page en donne la vue d'ensemble.
+Point de départ : le [cahier des charges](../cahier-des-charges/README.md). Les choix et leurs raisons sont dans les [décisions d'architecture](../decisions/README.md) ; cette page en donne la vue d'ensemble.
 
 ```mermaid
 flowchart TB
@@ -38,7 +38,7 @@ flowchart TB
 - **PHP pur.** Pas de framework : peu de code, reprise facile par des bénévoles. Autoload PSR-4 via Composer, un seul paquet de dev (PHPUnit).
 - **SQLite.** Un fichier, sauvegarde par simple copie. Migrations SQL numérotées appliquées automatiquement.
 
-Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/0007-donnees-minimales.md).
+Raisons et alternatives : [0002](../decisions/0002-php-pur.md) à [0007](../decisions/0007-donnees-minimales.md).
 
 ## Modèle de données
 
@@ -148,8 +148,8 @@ En cas d'échec de la synchronisation avec Peps'up, les données précédentes r
 
 ## Hébergement visé
 
-VPS du foyer géré par le président : PHP **8.5.14** disponible par site (le défaut du serveur reste 8.2 pour les autres sites). Reste à confirmer : extension `pdo_sqlite`, cron, envoi d'e-mails, sous-domaine et HTTPS. Voir [deploiement.md](deploiement.md).
+VPS du foyer géré par le président : PHP **8.5.14** disponible par site (le défaut du serveur reste 8.2 pour les autres sites). Reste à confirmer : extension `pdo_sqlite`, cron, envoi d'e-mails, sous-domaine et HTTPS. Voir [deploiement.md](../deploiement.md).
 
 ## À venir
 
-Administration PHP (tableau de bord, configuration, relances), écran de pointage, correction et trace des modifications, export, sauvegardes, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](cahier-des-charges.md#12-état-davancement).
+Administration PHP (tableau de bord, configuration, relances), écran de pointage, correction et trace des modifications, export, sauvegardes, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](../cahier-des-charges/README.md#12-état-davancement).

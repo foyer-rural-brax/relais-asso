@@ -15,7 +15,7 @@ Une cinquantaine d'animateurs bénévoles, souvent peu à l'aise avec les mots d
 - **Rôles** : `animateur` (ses activités), `correspondant` (celles qu'il suit), `admin` (tout). Le périmètre est appliqué côté serveur à chaque lecture et écriture.
 - **Administrateurs** : TOTP en plus du code (à faire).
 
-Détail : [authentification.md](../authentification.md).
+Détail : [authentification.md](../specifications/authentification.md).
 
 ## Conséquences
 
