@@ -8,6 +8,7 @@ Point d'entrée de la documentation de Relais Asso. Chaque dossier répond à un
 | [specifications/](specifications/README.md) | **Quel comportement exact ?** | Spécifications fonctionnelles détaillées, une par fonction. *À écrire* |
 | [technique/](technique/README.md) | **Comment est-ce construit ?** | Architecture, modèle de données, authentification, connecteur Peps'up |
 | [technique/decisions/](technique/decisions/README.md) | **Pourquoi ce choix ?** | Décisions d'architecture (ADR) et leur méthodologie |
+| [planification.md](planification.md) | Comment planifier et suivre le travail ? | Issues, epics, stories, tâches, jalons, Project et Board, cycle de vie d'un ticket |
 | [developpement.md](developpement.md) | Comment développer ? | Installation sous macOS, Linux et Windows, lancement, tests, tablette Android |
 | [deploiement.md](deploiement.md) | Comment mettre en ligne ? | Hébergement, installation, cron, sauvegarde |
 | [publication.md](publication.md) | Comment publier une version ? | CalVer, workflow *Release* |
@@ -31,7 +32,7 @@ Le cahier fixe l'objectif, les spécifications précisent le comportement attend
 
 - **Comprendre le projet** : le [README](../README.md), puis le [cahier des charges](cahier-des-charges/README.md).
 - **Comprendre le code** : [architecture](technique/architecture.md), puis les [décisions](technique/decisions/README.md).
-- **Contribuer** : [CONTRIBUTING](../CONTRIBUTING.md), puis [développement](developpement.md).
+- **Contribuer** : [CONTRIBUTING](../CONTRIBUTING.md), [planification](planification.md), puis [développement](developpement.md).
 - **Reprendre l'exploitation** : [déploiement](deploiement.md) et [publication](publication.md).
 
 ## Règles

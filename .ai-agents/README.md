@@ -7,4 +7,5 @@ Source unique de vérité pour Claude Code, Copilot, etc. Ne pas dupliquer aille
 - `server/` : PHP 8.5 **pur** (pas de framework), SQLite/PDO, PSR-4 (`RelaisAsso\`). Tests : `vendor/bin/phpunit`.
 - Connecteur Peps'up : `server/connectors/pepsup/` (lecture seule ; ne garder que id, nom, prénom, e-mail).
 - Cahier des charges : `docs/cahier-des-charges/`. Architecture : `docs/technique/architecture.md`. Authentification : `docs/technique/authentification.md`. Décisions : `docs/technique/decisions/`.
+- Planification : issues et Project GitHub, procédure et règles pour les agents dans `docs/planification.md` (ne rien créer, fermer ni déplacer sans demande explicite).
 - Règles : français partout (code en anglais, docs/commits en français) ; Conventional Commits ; migrations SQL append-only ; aucune donnée personnelle ni secret dans le dépôt.
