@@ -10,7 +10,7 @@ Le cahier des charges demande un serveur PHP. L'hébergement du foyer est un VPS
 ## Décision
 
 - **PHP 8.5** (`composer.json` : `php >= 8.5`).
-- **Pas de framework** : un point d'entrée (`public/index.php`), un `Kernel` qui route, des services (`AuthService`, `SyncService`, `Mailer`), PDO. Autoload PSR-4 via Composer ; seule dépendance de développement : PHPUnit.
+- **Pas de framework** : un point d'entrée (`public/index.php`), un `Kernel` qui route, des services (`AuthService`, `SyncService`, `Mailer`, `Migrator`, `Backup`), PDO. Autoload PSR-4 via Composer ; seule dépendance de développement : PHPUnit.
 - Les tests tournent dans `php:8.5-cli` ; la CI utilise `setup-php` en 8.5.
 
 ## Conséquences

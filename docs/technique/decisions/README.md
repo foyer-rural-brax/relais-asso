@@ -32,12 +32,12 @@ Une décision peut être prise avant d'être écrite (réunion, échange de mail
 
 ## Règles
 
-- **Une décision acceptée ne se réécrit pas.** Pour changer d'avis, on écrit une nouvelle décision qui explique pourquoi, et on passe l'ancienne à `Remplacée par NNNN` (c'est la seule modification permise sur l'ancienne, avec la correction de fautes ou de liens).
+- **Une décision acceptée ne se réécrit pas, à partir de la première mise en service.** Jusque-là (phase d'initialisation), on la **réécrit** pour qu'elle décrive l'état courant, sans garder l'historique des versions : Git le conserve. Ensuite, pour changer d'avis, on écrit une nouvelle décision qui explique pourquoi, et on passe l'ancienne à `Remplacée par NNNN` (c'est la seule modification permise sur l'ancienne, avec la correction de fautes ou de liens).
 - **Statuts** : `Proposée` · `Acceptée` · `Remplacée par NNNN` · `Non retenue` (étudiée puis refusée, on la garde pour ne pas la rediscuter) · `Abandonnée` (devenue sans objet).
 - **Écarts au cahier des charges** : toute décision qui s'en écarte le dit dans son statut et est signalée dans le [cahier](../../cahier-des-charges/README.md) à l'endroit concerné.
 - **Honnêteté sur l'incertitude** : ce qui reste à vérifier ou à trancher figure dans *Conséquences*, pas passé sous silence.
 - **Pas de secrets ni de données personnelles** : ces fichiers sont publics.
-- **Court et daté** : une décision décrit l'état des connaissances à sa date ; les évolutions du code ne la mettent pas à jour.
+- **Court et daté** : une décision décrit l'état des connaissances à sa date ; après la première mise en service, les évolutions du code ne la mettent pas à jour.
 
 ## Liste des décisions
 

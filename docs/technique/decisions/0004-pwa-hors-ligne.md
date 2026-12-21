@@ -14,8 +14,8 @@ Les salles d'activité captent parfois mal. Le cahier des charges demande une ap
 - **File d'envoi (outbox)** : chaque modification est écrite en local puis placée dans une file ; `POST /api/sync/push` la rejoue.
   - Les identifiants sont des **UUID générés par le client** : rejouer un envoi est sans effet (idempotence).
   - Le serveur répond avec les identifiants rejetés (hors périmètre) plutôt que d'échouer en bloc.
-- **`GET /api/sync/pull`** renvoie le référentiel visible par l'utilisateur (ses activités, inscrits, séances, présences). Sans réseau, l'application continue sur les dernières données valides.
-- **Conflits** : pour une même séance et un même inscrit, le dernier envoi reçu l'emporte (`attendances.updated_at`, horodatage serveur). Deux animateurs d'une même activité pointant en parallèle sont rares ; la trace des corrections (cahier § 7) reste à écrire.
+- **`GET /api/sync/pull`** renvoie le référentiel visible par la personne connectée (ses activités, créneaux, inscriptions, sessions, présences). Sans réseau, l'application continue sur les dernières données valides.
+- **Conflits** : pour une même session et une même inscription, le dernier envoi reçu l'emporte (`attendances.updated_at`, horodatage serveur). Deux animateurs ou référents d'une même activité pointant en parallèle sont rares ; la trace des corrections (cahier § 7) reste à écrire.
 - **Synchronisation** : au lancement, après connexion, au retour du réseau ; l'état (en ligne, éléments en attente, dernière synchro, erreur) est visible dans l'en-tête.
 
 ## Conséquences
