@@ -9,7 +9,7 @@ Le schéma initial (migration `001`) a un rôle **global** par utilisateur (`use
 
 - une activité a un à plusieurs **créneaux** par semaine (par exemple la robotique du lundi et celle du jeudi, ou par niveau) ; **chaque créneau a ses inscrits** ;
 - chaque activité a au moins un **animateur ou référent**, et au moins un **correspondant** du CA ; les animateurs et référents remplissent la fiche de présence de chaque session ;
-- l'**animateur** encadre l'activité et est en général salarié, auto-entrepreneur ou bénévole ; le **référent** est un participant de l'activité, toujours bénévole ; l'un comme l'autre peuvent être inscrits à un, plusieurs ou aucun créneau de l'activité ;
+- l'**animateur** encadre l'activité et est en général salarié, auto-entrepreneur ou bénévole ; le **référent** est un participant de l'activité, toujours bénévole et en général inscrit à un ou plusieurs de ses créneaux ; ni l'un ni l'autre n'y est obligé : ils peuvent être inscrits à un, plusieurs ou aucun créneau ;
 - une même personne cumule des rôles différents selon l'activité ;
 - toutes ces personnes sont des contacts Peps'up ; les **non-inscrits présents** (cahier § 11) ne le sont pas forcément ;
 - dans Peps'up, **un créneau correspond à un groupe** ; les activités et les créneaux sont **créés dans l'application**.
