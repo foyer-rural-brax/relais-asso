@@ -20,12 +20,12 @@ sequenceDiagram
     A->>S: POST /api/auth/verify
     S->>S: compare le HMAC du code (5 essais maximum)
     S-->>A: cookie ra_device (HttpOnly, Secure, SameSite=Strict)
-    Note over A,S: ensuite, session de 90 jours renouvelée à chaque usage
+    Note over A,S: ensuite, appareil connecté 90 jours, renouvelés à chaque usage
 ```
 
-1. **Demande de code** `POST /api/auth/request {email}` : si l'e-mail correspond à un utilisateur actif, un code à 6 chiffres (valable 10 min, usage unique) est envoyé. La réponse est toujours `204`, que l'e-mail soit connu ou non (pas d'énumération).
+1. **Demande de code** `POST /api/auth/request {email}` : si l'e-mail correspond à une personne active qui est administrateur ou tient un rôle sur une activité (un simple inscrit n'a pas de compte, [0011](decisions/0011-roles-par-activite-et-historique.md)), un code à 6 chiffres (valable 10 min, usage unique) est envoyé. La réponse est toujours `204`, que l'e-mail soit connu ou non (pas d'énumération).
 2. **Vérification** `POST /api/auth/verify {email, code}` : 5 essais maximum par code. En cas de succès, le serveur crée un **appareil** et pose un cookie `ra_device` (`HttpOnly; Secure; SameSite=Strict`).
-3. **Session longue** : jeton aléatoire de 256 bits ; seul son HMAC est stocké. Validité 90 jours, **prolongée à chaque usage**. Hors-ligne, l'app continue de fonctionner avec les données locales ; le jeton est revalidé à la prochaine synchro.
+3. **Connexion longue** : jeton aléatoire de 256 bits ; seul son HMAC est stocké. Validité 90 jours, **prolongée à chaque usage**. Hors-ligne, l'app continue de fonctionner avec les données locales ; le jeton est revalidé à la prochaine synchro.
 4. **Déconnexion / révocation** : `POST /api/auth/logout` ou révocation d'un appareil par l'admin (`devices.revoked_at`).
 
 ## Protections
@@ -38,6 +38,6 @@ sequenceDiagram
 
 - **Admin** : TOTP obligatoire (non implémenté).
 - **Code et clavier iOS** : le code (et non un lien) évite que le lien s'ouvre dans Safari plutôt que dans la PWA installée.
-- **Utilisateurs sans e-mail dans Peps'up** : ajout manuel par l'admin.
+- **Personnes sans e-mail dans Peps'up** : ajout manuel par l'admin.
 - **Délivrabilité des e-mails** : envoi par Brevo ([décision 0010](decisions/0010-envoi-des-e-mails-brevo.md)) ; reste à authentifier le domaine d'envoi (SPF, DKIM) et à implémenter le transport.
-- **Création des comptes** : aujourd'hui `php bin/create-user.php` ; à terme automatique depuis Peps'up + admin.
+- **Création des comptes** : aujourd'hui `php bin/create-user.php` (administrateur, ou rôle sur une activité) ; à terme automatique depuis Peps'up + attribution des rôles par l'admin.

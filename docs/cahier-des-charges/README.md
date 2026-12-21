@@ -116,8 +116,8 @@ Points ajoutés après lecture du cahier et des formulaires Google actuels, prop
 | Tableau de bord administrateur (§ 4) | À faire | administration PHP |
 | Relances automatiques (§ 5) | À faire | cron |
 | Configuration par les administrateurs (§ 6) | À faire | administration PHP |
-| Archivage et traçabilité des corrections (§ 7) | Partiel | `attendances.updated_at` ; pas d'historique des corrections |
-| Sauvegardes automatisées (§ 9, 10) | À faire | [deploiement.md](../deploiement.md) |
-| Rôle correspondant (§ 11) | Modèle prêt (lecture seule côté serveur) | `activity_roles`, [0011](../technique/decisions/0011-roles-par-activite-et-historique.md) |
+| Archivage et traçabilité des corrections (§ 7) | Partiel | historique conservé et indépendant de Peps'up ([0011](../technique/decisions/0011-roles-par-activite-et-historique.md)) ; pas encore de trace des corrections (`attendances.updated_at` seulement) |
+| Sauvegardes automatisées (§ 9, 10) | **Fait** sur le serveur ; copie hors serveur à organiser | `bin/db-backup.php`, `bin/db-restore.php`, [0012](../technique/decisions/0012-migrations-natives-et-sauvegardes.md), [deploiement.md](../deploiement.md) |
+| Plusieurs animateurs, créneaux, rôle correspondant (§ 11) | Modèle et droits côté serveur faits ; écrans et administration à faire | `activity_roles`, `slots`, [0011](../technique/decisions/0011-roles-par-activite-et-historique.md) |
 
 Prérequis ouverts : clé d'API Peps'up et contenu de `groups` (voir [pepsup.md](../technique/pepsup.md)).
