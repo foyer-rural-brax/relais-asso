@@ -13,7 +13,7 @@ sync.start()
   <header class="bar">
     <strong>Relais Asso</strong>
     <span v-if="session.isAuthenticated" class="status">
-      {{ sync.online ? 'En ligne' : 'Hors ligne' }} · {{ sync.pending }} en attente<template v-if="sync.lastSync"> · synchro {{ sync.lastSync }}</template>
+      {{ sync.online ? 'En ligne' : 'Hors ligne' }} · {{ sync.pending }} en attente<span v-if="sync.lastSync" class="last-sync"> · synchro {{ sync.lastSync }}</span>
     </span>
   </header>
   <template v-if="session.isAuthenticated">
@@ -35,4 +35,10 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #1c1c1c; }
 .status { font-size: .85rem; opacity: .9; }
 main { padding: 1rem; max-width: 70rem; margin: 0 auto; }
 .bar { flex-wrap: wrap; gap: .25rem 1rem; }
+/* Petit écran : la place va à la feuille d'appel. */
+@media (max-width: 600px) {
+  .bar { padding: .5rem .75rem; }
+  .last-sync { display: none; }
+  main { padding: .5rem .75rem; }
+}
 </style>
