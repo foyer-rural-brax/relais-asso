@@ -40,42 +40,51 @@ flowchart TB
 - **PHP pur.** Pas de framework : peu de code, reprise facile par des bénévoles. Autoload PSR-4 via Composer, un seul paquet de dev (PHPUnit).
 - **SQLite.** Un fichier, sauvegarde par simple copie. Migrations SQL numérotées appliquées automatiquement.
 
-Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/0007-donnees-minimales.md).
+Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/0007-donnees-minimales.md), puis [0011](decisions/0011-roles-par-activite-et-historique.md) pour les rôles par activité et la conservation de l'historique.
 
 ## Modèle de données
 
+> **Modèle cible, proposé par la décision [0011](decisions/0011-roles-par-activite-et-historique.md).** La migration `server/migrations/001_init.sql` est encore en place : elle a `users` (rôle global `users.role`), `members` rattaché à une seule activité et `activity_users`. La migration `002` fera passer au modèle ci-dessous ; le code (`SyncService`, `canAccess`, `AuthService`) suivra.
+
 ```mermaid
 erDiagram
-    users ||--o{ devices : "possède"
-    users ||--o{ login_codes : "reçoit"
-    users ||--o{ activity_users : "anime ou suit"
-    activities ||--o{ activity_users : "est animée par"
-    activities ||--o{ members : "compte"
+    people ||--o{ devices : "possède"
+    people ||--o{ login_codes : "reçoit"
+    people ||--o{ enrollments : "est inscrite"
+    people ||--o{ activity_roles : "tient un rôle"
+    activities ||--o{ enrollments : "compte"
+    activities ||--o{ activity_roles : "a"
     activities ||--o{ meetings : "tient"
     meetings ||--o{ attendances : "contient"
-    members ||--o{ attendances : "est pointé"
+    enrollments ||--o{ attendances : "est pointée"
+    meetings ||--o{ guest_attendances : "accueille"
 
-    users {
+    people {
         text id PK
-        text email UK
+        text pepsup_id UK
         text first_name
         text last_name
-        text role "animateur, correspondant, admin"
-        text pepsup_id
+        text email UK
+        int is_admin "administrateur global"
         int active
     }
     activities {
         text id PK
         text name
         text category
+        text season
         text pepsup_ref
     }
-    members {
+    enrollments {
         text id PK
         text activity_id FK
-        text first_name
-        text last_name
-        text pepsup_id
+        text person_id FK
+        text left_at "NULL = inscrite"
+    }
+    activity_roles {
+        text activity_id PK
+        text person_id PK
+        text role PK "animateur, referent, correspondant"
     }
     meetings {
         text id PK
@@ -86,20 +95,28 @@ erDiagram
     attendances {
         text id PK
         text meeting_id FK
-        text member_id FK
-        int present "unique par séance et inscrit"
+        text enrollment_id FK
+        int present "unique par séance et inscription"
         text updated_at
+    }
+    guest_attendances {
+        text id PK
+        text meeting_id FK
+        text first_name
+        text last_name
+        text comment
+        text person_id FK "facultatif"
     }
     devices {
         int id PK
-        text user_id FK
+        text person_id FK
         text token_hash UK
         text expires_at
         text revoked_at
     }
     login_codes {
         int id PK
-        text user_id FK
+        text person_id FK
         text code_hash
         text expires_at
         int attempts
@@ -108,9 +125,22 @@ erDiagram
 
 `auth_throttle` (limitation de débit, clé = e-mail ou IP) n'a pas de relation. Les identifiants des tables métier sont des UUID. Détail : `server/migrations/`.
 
+**Qui écrit quoi.** La synchronisation Peps'up écrit `people` et `enrollments`. L'application écrit `activity_roles`, `meetings`, `attendances` et `guest_attendances`. La synchronisation ne touche jamais aux rôles.
+
+**Clés étrangères.** `ON DELETE RESTRICT` vers tout ce qui porte de l'historique (`enrollments`, `meetings`, `activities`, `people`) ; `CASCADE` seulement pour `activity_roles`, `devices` et `login_codes`. `PRAGMA foreign_keys = ON` est requis à chaque connexion.
+
 ## Rôles
 
-`animateur` (ses activités) · `correspondant` (activités qu'il suit) · `admin` (tout).
+Les rôles dépendent de l'**activité** (voir [acteurs et utilisateurs](../specifications/acteurs.md)), sauf l'administrateur, global.
+
+| Rôle | Portée | Inscrit à l'activité | Droits |
+|---|---|---|---|
+| `animateur` | une activité | non | déclare les présences |
+| `referent` | une activité | oui, toujours | déclare les présences |
+| `correspondant` | une activité | indifférent | lit les présences et les relances |
+| `is_admin` | global | indifférent | tout, plus la configuration |
+
+Un **inscrit simple** (aucun rôle) n'a pas de compte. Chaque activité a au moins un animateur ou un référent : contrôle applicatif et signalement, pas une contrainte SQL. Les règles « le référent est inscrit, l'animateur ne l'est pas » sont tenues par des *triggers* SQLite.
 
 ## Flux de données
 
@@ -128,7 +158,7 @@ sequenceDiagram
     S->>S: ne garde que id, nom, prénom, e-mail
 
     A->>S: GET /api/sync/pull
-    S-->>A: ses activités, inscrits, séances, présences
+    S-->>A: ses activités, inscriptions, séances, présences
     N->>A: coche les absents, valide l'appel
     A->>A: écrit en local et ajoute à la file d'envoi
     Note over N,A: fonctionne sans réseau
@@ -143,10 +173,11 @@ En cas d'échec de la synchronisation avec Peps'up, les données précédentes r
 ## Conception de la présence
 
 - Une **séance** (`meetings`, exposée comme `sessions`) est unique par activité et par date. Une séance annulée est une séance sans présences, marquée comme telle (à ajouter).
-- Une **présence** est unique par séance et par inscrit (`UNIQUE (meeting_id, member_id)`) : renvoyer la même ligne la met à jour.
-- Les inscrits d'une séance sont ceux de l'activité au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Les inscrits qui quittent l'activité doivent donc être **conservés** (désactivés), non supprimés : à traiter dans la synchronisation Peps'up.
-- Les **non-inscrits présents** (cahier § 11) s'ajouteront à la séance sous forme de ligne libre avec commentaire, sans entrer dans le référentiel.
-- Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (`canAccess`) ; la PWA n'est qu'une commodité.
+- Une **présence** est unique par séance et par inscription (`UNIQUE (meeting_id, enrollment_id)`) : renvoyer la même ligne la met à jour.
+- Les inscrits d'une séance sont ceux de l'activité au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte l'activité reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle séance ne propose que les inscrits actifs. Le référent figure sur la feuille d'appel (il est inscrit), l'animateur non.
+- Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la séance. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.
+- L'**effacement RGPD** d'une personne se fait par anonymisation de sa ligne `people`, pas par suppression : les statistiques de présence restent justes.
+- Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (`canAccess`) ; la PWA n'est qu'une commodité. Écriture : animateurs et référents de l'activité, plus l'administrateur ; lecture seule : correspondants de l'activité.
 
 ## Hébergement visé
 
@@ -154,4 +185,4 @@ VPS du foyer géré par le président : PHP **8.5.14** disponible par site (le d
 
 ## À venir
 
-Administration PHP (tableau de bord, configuration, relances), écran de pointage, correction et trace des modifications, export, sauvegardes, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](../cahier-des-charges/README.md#12-état-davancement).
+Migration `002` et code du modèle de rôles par activité ([0011](decisions/0011-roles-par-activite-et-historique.md)), administration PHP (tableau de bord, configuration dont l'attribution des rôles, relances), écran de pointage, correction et trace des modifications, export, sauvegardes, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](../cahier-des-charges/README.md#12-état-davancement).
