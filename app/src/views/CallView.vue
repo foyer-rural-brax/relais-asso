@@ -90,6 +90,7 @@ async function save(action: () => Promise<void>) {
       <template v-else-if="current">
         <p v-if="current.lines.length === 0">Aucun inscrit sur ce créneau.</p>
         <template v-else>
+          <div class="summary">
           <p class="counts" aria-live="polite">
             {{ plural(counts.present, 'présent') }} • {{ plural(counts.absent, 'absent') }} •
             {{ plural(counts.unknown, 'non renseigné') }}
@@ -98,6 +99,7 @@ async function save(action: () => Promise<void>) {
             <strong :class="{ done: current.validated }">{{ current.validated ? '✓ Appel terminé' : 'Appel en cours' }}</strong>
             <template v-if="!canWrite"> · lecture seule</template>
           </p>
+          </div>
           <button v-if="canWrite" type="button" class="secondary"
             @click="save(() => markAllPresent(slotId, date, current!.lines.map((l) => l.enrollment.id)))">
             Tous présents
@@ -142,5 +144,16 @@ button:disabled { cursor: default; }
 .present { background: #e3f4e8; border-color: #2e7d4f; }
 .absent { background: #fde8e8; border-color: #b3261e; }
 .unknown { background: #f0f0f0; border-color: #9a9a9a; }
+.summary p { margin: .75rem 0; }
 .footer { position: sticky; bottom: 0; display: grid; justify-items: center; gap: .25rem; padding: .75rem 0 calc(.75rem + env(safe-area-inset-bottom)); background: #fff; }
+@media (max-width: 600px) {
+  .back { padding: .25rem 0; }
+  h1 { font-size: 1.25rem; margin: .25rem 0 .5rem; }
+  .pickers { gap: .5rem; }
+  .pickers label { flex: 1 1 9rem; font-size: .85rem; }
+  .summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .125rem .75rem; margin: .5rem 0; font-size: .9rem; }
+  .summary p { margin: 0; }
+  .lines { gap: .375rem; margin: .5rem 0; }
+  .footer { padding: .5rem 0 calc(.5rem + env(safe-area-inset-bottom)); }
+}
 </style>
