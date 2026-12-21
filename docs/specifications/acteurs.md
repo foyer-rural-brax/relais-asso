@@ -17,8 +17,8 @@ Cahier des charges : [§ 3](../cahier-des-charges/README.md) (animateurs), [§ 4
 | **Créneau** | Une récurrence hebdomadaire d'une activité (jour, heure, par exemple « lundi 18 h »). Il correspond à un groupe Peps'up et a ses propres inscrits. |
 | **Session** | Une date réelle d'un créneau, pour laquelle on fait l'appel (« séance » dans le cahier des charges). |
 | **Inscrit** (ou participant) | Une personne inscrite à un créneau dans Peps'up. Elle figure sur la feuille d'appel de ce créneau. |
-| **Animateur** | Anime une activité. Déclare les présences, qu'il soit ou non inscrit à un de ses créneaux. |
-| **Référent** | Personne désignée pour déclarer les présences de son activité, plutôt en l'absence d'animateur, avec ou sans inscription à un créneau. |
+| **Animateur** | Personne qui encadre l'activité : en général salarié, auto-entrepreneur ou bénévole. Déclare les présences, qu'il soit ou non inscrit à un de ses créneaux. |
+| **Référent** | Participant de l'activité, **toujours bénévole**, qui déclare les présences, en particulier quand il n'y a pas d'animateur. |
 | **Correspondant** | Fait le lien entre une activité et le conseil d'administration (CA). Lecture seule. |
 | **Administrateur** | Gère l'application : activités suivies, affectations, relances, synchronisation. |
 | **Non-inscrit présent** | Personne présente à une session sans être inscrite (« vient tester »). Pas un acteur : une ligne saisie à la main. |
@@ -129,7 +129,7 @@ Détail du schéma et des contraintes : [architecture](../technique/architecture
 ## 8. Points ouverts
 
 - **L'administrateur est-il toujours un contact Peps'up ?** Le cahier le suppose (coordonnées des administrateurs lues dans Peps'up). À confirmer ; sinon, `pepsup_id` reste vide pour lui.
-- **Faut-il garder deux rôles, animateur et référent ?** Ils ont les mêmes droits et aucune règle d'inscription ne les distingue. Si aucune différence d'affichage, de relance ou de droit n'est attendue, un seul rôle suffirait.
+- **Statut de l'animateur (salarié, auto-entrepreneur, bénévole) : le conserver ?** Animateur et référent ont les mêmes droits dans l'application ; ils se distinguent par leur nature, pas par le schéma. Le statut n'est pas stocké : il n'a pas d'usage dans l'application et relève des ressources humaines, ce qui irait au-delà des données minimales de la décision [0007](../technique/decisions/0007-donnees-minimales.md). À stocker seulement si un besoin précis apparaît (par exemple un état pour le CA), avec accord du CA et mention au registre RGPD.
 - **Vérifier le contenu de `groups` dans Peps'up** (voir [pepsup.md](../technique/pepsup.md)) : s'il permet de reconnaître les animateurs, référents et correspondants, les rôles pourraient être pré-remplis.
 - **Correspondant : relances** : reçoit-il le même e-mail que l'animateur, ou un récapitulatif séparé ?
 - **Administrateur : TOTP** obligatoire (voir [authentification](../technique/authentification.md)), non implémenté.
