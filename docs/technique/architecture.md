@@ -180,7 +180,7 @@ En cas d'échec de la synchronisation avec Peps'up, les données précédentes r
 
 ## Conception de la présence
 
-- Une activité a un ou plusieurs **créneaux** hebdomadaires (`slots`), chacun avec ses propres inscrits et lié à un groupe Peps'up. Une **session** (`sessions`, « session » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session annulée est une session sans présences, marquée comme telle (à ajouter).
+- Une activité a un ou plusieurs **créneaux** hebdomadaires (`slots`), chacun avec ses propres inscrits et lié à un groupe Peps'up. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session annulée est une session sans présences, marquée comme telle (à ajouter).
 - Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour.
 - Les inscrits d'une session sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite, quel que soit son rôle.
 - Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la session. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.
