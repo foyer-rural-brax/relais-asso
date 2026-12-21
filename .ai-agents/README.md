@@ -8,4 +8,4 @@ Source unique de vérité pour Claude Code, Copilot, etc. Ne pas dupliquer aille
 - Connecteur Peps'up : `server/connectors/pepsup/` (lecture seule ; ne garder que id, nom, prénom, e-mail).
 - Cahier des charges : `docs/cahier-des-charges/`. Architecture : `docs/technique/architecture.md`. Authentification : `docs/technique/authentification.md`. Décisions : `docs/technique/decisions/`.
 - Planification : issues et Project GitHub, procédure et règles pour les agents dans `docs/planification.md` (ne rien créer, fermer ni déplacer sans demande explicite).
-- Règles : français partout (code en anglais, docs/commits en français) ; Conventional Commits ; migrations SQL append-only ; aucune donnée personnelle ni secret dans le dépôt.
+- Règles : français partout (code en anglais, docs/commits en français) ; Conventional Commits ; migrations SQL append-only à partir de la première mise en service (jusque-là `001_init.sql` peut être réécrite ; voir [0012](../docs/technique/decisions/0012-migrations-natives-et-sauvegardes.md)) ; aucune donnée personnelle ni secret dans le dépôt.
