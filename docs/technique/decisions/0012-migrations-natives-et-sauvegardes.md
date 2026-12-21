@@ -1,11 +1,11 @@
 # 0012 — Migrations natives, sauvegarde avant migration, restauration
 
-- **Statut** : Proposée
+- **Statut** : Acceptée
 - **Date** : 2026-12-21
 
 ## Contexte
 
-Le schéma de la base SQLite évolue par migrations SQL numérotées ([0003](0003-sqlite.md)). La base contient des données personnelles et l'historique des présences, que le cahier veut conservé. L'exploitation est faite par des bénévoles, sur le VPS du foyer, sans outil de base de données. Le premier migrateur appliquait les fichiers dans une transaction, sans autre garde-fou : pas de sauvegarde, pas de contrôle des clés étrangères (qui sont suspendues pour reconstruire une table), pas de protection contre deux exécutions simultanées, ni contre une migration modifiée après coup ou une base plus récente que le code. Les migrations qui changent le modèle ([0011](0011-roles-par-activite-et-historique.md)) reconstruisent des tables : une erreur peut détruire des données sans bruit. Et la sauvegarde indiquée au déploiement (« copier le fichier ») n'est pas fiable en mode WAL pendant des écritures.
+Le schéma de la base SQLite évolue par migrations SQL numérotées ([0003](0003-sqlite.md)). La base contient des données personnelles et l'historique des présences, que le cahier veut conservé. L'exploitation est faite par des bénévoles, sur le VPS du foyer, sans outil de base de données. Une migration qui change le modèle reconstruit des tables, clés étrangères suspendues : une erreur peut détruire des données sans bruit. Il faut donc, sans outil externe, des garde-fous contre une migration qui échoue, qui est modifiée après coup, qui s'exécute deux fois en même temps ou sur une base plus récente que le code, et une sauvegarde sûre avant chaque migration. Copier le fichier `.sqlite` ne l'est pas : en mode WAL, la copie peut être incohérente pendant des écritures.
 
 ## Décision
 
@@ -25,7 +25,7 @@ Le schéma de la base SQLite évolue par migrations SQL numérotées ([0003](000
 - **Données personnelles dans les sauvegardes** : durée de conservation = `BACKUP_KEEP` nuits ; à indiquer au registre des traitements. Une personne effacée (anonymisée) reste présente dans les sauvegardes antérieures jusqu'à leur rotation.
 - **Perte de données à la restauration** : tout ce qui a été saisi depuis la sauvegarde est perdu (les appareils hors-ligne rejouent leur file d'envoi, ce qui en récupère une partie). La copie « avant-restauration » permet d'y revenir.
 - **Droits du serveur web** : l'utilisateur PHP doit pouvoir écrire dans `var/` (base, verrou, sauvegardes). Le verrou utilise `flock`, fiable sur un disque local, pas sur un partage réseau.
-- **Règles d'écriture d'une migration** : numérotée à la suite (`NNN_nom.sql`), jamais modifiée une fois publiée (la règle s'applique **à partir de la première mise en service** : `001` a été réécrite avant tout déploiement, et le migrateur refuse une base de développement créée avec l'ancienne version, qu'il suffit de supprimer), sans `BEGIN`, `COMMIT` ni `PRAGMA`, et convertissant les données existantes plutôt que de les supprimer.
+- **Règles d'écriture d'une migration** : numérotée à la suite (`NNN_nom.sql`), jamais modifiée une fois publiée, sans `BEGIN`, `COMMIT` ni `PRAGMA`, et convertissant les données existantes plutôt que de les supprimer. Cette règle s'applique **à partir de la première mise en service** : jusque-là, `001_init.sql` peut être modifiée, et l'on recrée la base de développement (le migrateur refuse sinon la base, dont l'empreinte de `001` a changé).
 - **Hors périmètre** : sauvegarde automatique hors serveur, supervision (alerte si la sauvegarde nocturne échoue), restauration depuis l'administration. À étudier avec l'hébergement.
 
 ## Alternatives écartées

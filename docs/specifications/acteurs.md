@@ -1,6 +1,6 @@
 # Acteurs et utilisateurs
 
-> **Statut : proposition.** Ce document décrit le modèle de rôles par activité de la décision [0011](../technique/decisions/0011-roles-par-activite-et-historique.md) (proposée). Le schéma de la base et l'API serveur le mettent en œuvre ; les écrans et l'administration restent à faire.
+> **Statut :** modèle de rôles par activité de la décision [0011](../technique/decisions/0011-roles-par-activite-et-historique.md). Le schéma de la base et l'API serveur le mettent en œuvre ; les écrans et l'administration restent à faire.
 
 ## 1. Objectif
 
@@ -152,4 +152,4 @@ Détail du schéma et des contraintes : [architecture](../technique/architecture
 
 - [0006 — Authentification](../technique/decisions/0006-authentification.md)
 - [0007 — Peps'up maître, lecture seule, données minimales](../technique/decisions/0007-donnees-minimales.md)
-- [0011 — Créneaux, rôles par activité, identité unique, historique conservé](../technique/decisions/0011-roles-par-activite-et-historique.md) (proposée)
+- [0011 — Créneaux, rôles par activité, identité unique, historique conservé](../technique/decisions/0011-roles-par-activite-et-historique.md)

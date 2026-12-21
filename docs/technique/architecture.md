@@ -44,7 +44,7 @@ Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/
 
 ## Modèle de données
 
-> **Modèle de la décision [0011](decisions/0011-roles-par-activite-et-historique.md) (proposée), défini dans `server/migrations/001_init.sql`.** Le schéma a été réécrit avant tout déploiement ; il évolue désormais par ajout de migrations ([0012](decisions/0012-migrations-natives-et-sauvegardes.md)).
+> **Modèle de la décision [0011](decisions/0011-roles-par-activite-et-historique.md), défini dans `server/migrations/001_init.sql`.** Il évolue ensuite par ajout de migrations ([0012](decisions/0012-migrations-natives-et-sauvegardes.md)).
 
 ```mermaid
 erDiagram
