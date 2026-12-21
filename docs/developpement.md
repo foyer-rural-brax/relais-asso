@@ -47,3 +47,14 @@ adb reverse tcp:18080 tcp:18080              # localhost de la tablette -> serve
 Ouvrir `http://localhost:18080` sur la tablette : `localhost` est un contexte sécurisé, donc le service worker
 et le mode hors-ligne fonctionnent sans HTTPS. Le code de connexion est lu dans `server/var/mail.log`.
 Pour repartir d'un service worker vide, utiliser un autre port (`adb reverse tcp:18081 tcp:18080`).
+
+### Développer la version téléphone avec la tablette
+
+Dans Chrome sur l'ordinateur, ouvrir `chrome://inspect/#devices`, cliquer sur « inspect » sous l'onglet de
+l'application, puis activer la barre d'outils des appareils. Vérifier au moins **360 × 640** (petit téléphone) et
+**390 × 844** : pas de défilement horizontal, action principale visible, plusieurs inscrits visibles sans défiler.
+La simulation ne remplace pas un essai sur un vrai téléphone, en particulier sur iPhone.
+
+Un agent IA pilote la même simulation par le protocole de débogage
+(`adb forward tcp:9222 localabstract:chrome_devtools_remote`), en ne touchant qu'à l'onglet de l'application,
+puis referme la redirection (`adb forward --remove tcp:9222`).
