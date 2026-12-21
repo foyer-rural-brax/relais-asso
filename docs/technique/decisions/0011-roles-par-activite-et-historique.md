@@ -9,7 +9,7 @@ Le schéma initial (migration `001`) a un rôle **global** par utilisateur (`use
 
 - une activité a un à plusieurs **créneaux** par semaine (par exemple la robotique du lundi et celle du jeudi, ou par niveau) ; **chaque créneau a ses inscrits** ;
 - chaque activité a au moins un **animateur ou référent**, et au moins un **correspondant** du CA ; les animateurs et référents remplissent la fiche de présence de chaque session ;
-- l'**animateur** comme le **référent** peuvent être inscrits à un, plusieurs ou aucun créneau de l'activité ;
+- l'**animateur** encadre l'activité et est en général salarié, auto-entrepreneur ou bénévole ; le **référent** est un participant de l'activité, toujours bénévole ; l'un comme l'autre peuvent être inscrits à un, plusieurs ou aucun créneau de l'activité ;
 - une même personne cumule des rôles différents selon l'activité ;
 - toutes ces personnes sont des contacts Peps'up ; les **non-inscrits présents** (cahier § 11) ne le sont pas forcément ;
 - dans Peps'up, **un créneau correspond à un groupe** ; les activités et les créneaux sont **créés dans l'application**.
@@ -61,6 +61,7 @@ Peps'up ne sait pas dire qui anime, référence ou suit une activité ([0007](00
 - **Peps'up** : la synchronisation suppose que chaque créneau correspond à un groupe lisible par l'API. Cela reste à valider avec la clé d'API (contenu du champ `groups`, groupes dynamiques, voir [pepsup.md](../pepsup.md)) ; si ce n'est pas le cas, il faudra un repli.
 - **Écart avec 0007** : la décision parle d'activités déduites des groupes. Ici les activités et les créneaux sont créés dans l'application, et seul le lien créneau-groupe vient de Peps'up. 0007 n'est pas remplacée, mais sa phrase sur les activités est précisée par celle-ci.
 - **PRAGMA** : `foreign_keys = ON` doit être activé à chaque connexion PDO, sinon les `RESTRICT` ne protègent rien. À vérifier dans le code.
+- **Statut de l'animateur** : les deux rôles se distinguent par la nature de la personne, pas par les droits ni par le schéma. Le statut (salarié, auto-entrepreneur, bénévole) n'est **pas stocké** : il relève des ressources humaines et dépasserait les données minimales de [0007](0007-donnees-minimales.md). À rouvrir si un besoin précis apparaît.
 - **Connexion** : un contact Peps'up qui n'a aucun rôle ni `is_admin` ne peut pas se connecter, même s'il a une adresse e-mail.
 - **Cahier des charges** : la notion de **référent** n'y figure pas ; à ajouter au § 11 avec l'accord du président, de même que la règle « au moins un correspondant par activité ». Le rôle correspondant passe de « modèle prêt » à « à faire » dans l'état d'avancement (§ 12) tant que la `002` n'est pas écrite.
 - **À confirmer** : l'administrateur est-il toujours un contact Peps'up ? Sinon, `pepsup_id` devient nullable avec `CHECK (is_admin = 1 OR pepsup_id IS NOT NULL)`.
