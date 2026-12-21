@@ -1,6 +1,6 @@
 # Spécifications
 
-> **En cours de rédaction** (la page [acteurs et utilisateurs](acteurs.md) est écrite). Ce dossier reçoit les spécifications fonctionnelles détaillées : le comportement attendu de chaque fonction (écrans, règles métier, cas limites, critères d'acceptation), précis assez pour développer et tester.
+> **En cours de rédaction** (la page [acteurs et utilisateurs](acteurs.md) est écrite, le [pointage](pointage.md) est en brouillon). Ce dossier reçoit les spécifications fonctionnelles détaillées : le comportement attendu de chaque fonction (écrans, règles métier, cas limites, critères d'acceptation), précis assez pour développer et tester.
 
 Elles découlent du [cahier des charges](../cahier-des-charges/README.md) (le *quoi*, à haut niveau) et s'appuient sur la [documentation technique](../technique/README.md) (le *comment*). Les écrans définitifs seront validés avec les animateurs.
 
@@ -11,7 +11,7 @@ Une page par fonction, dans l'ordre où on les développe, chacune liée au para
 | Spécification | Cahier | Points à préciser |
 |---|---|---|
 | [Acteurs et utilisateurs](acteurs.md) | § 3, § 9, § 11 | *rédigée* : rôles par activité, droits, points ouverts |
-| Pointage d'une séance | § 3, annexe A | « tous présents » puis absents, date proposée, validation, hors-ligne, deux animateurs en parallèle |
+| [Pointage d'une séance](pointage.md) | § 3, annexe A | *brouillon*, à valider avec un animateur |
 | Correction et annulation d'une séance | § 3, § 7 | délai de correction, trace des modifications, séance annulée |
 | Non-inscrits présents | § 3, § 11 | saisie, commentaire, destinataires |
 | Export de la liste des adhérents | § 3 | champs (e-mail, téléphone), droits, données personnelles |

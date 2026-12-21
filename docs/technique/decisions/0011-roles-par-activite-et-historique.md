@@ -39,7 +39,7 @@ L'historique des présences doit rester indépendant des changements d'inscripti
 - `people.pepsup_id` est `UNIQUE` et **nullable** : un compte créé à la main avant le rapprochement avec Peps'up par e-mail (l'administrateur d'amorçage, `bin/create-user.php`) n'en a pas encore. Tout acteur doit finir rapproché ; ce n'est pas une contrainte SQL, pour ne pas bloquer ce démarrage.
 - `enrollments` est unique par `(slot_id, person_id)`.
 
-**Droits** : écriture des présences pour les animateurs et référents de l'activité (et l'administrateur) ; lecture seule des activités suivies et de leurs présences pour les correspondants ; tout pour l'administrateur ; l'inscrit simple n'a pas de compte. Les droits sont vérifiés côté serveur.
+**Droits** : écriture des présences pour les seuls animateurs et référents de l'activité ; lecture seule des activités suivies et de leurs présences pour les correspondants ; l'administrateur lit tout et configure, mais n'écrit pas les présences sans l'un de ces deux rôles ; l'inscrit simple n'a pas de compte. Les droits sont vérifiés côté serveur.
 
 **La synchronisation Peps'up n'écrit que `people` et `enrollments`**, d'après les groupes liés aux créneaux. Elle ne crée ni ne modifie les activités, les créneaux ou les rôles. Une personne qui quitte un groupe, y compris un référent, est signalée à l'administrateur sans que son rôle soit retiré.
 

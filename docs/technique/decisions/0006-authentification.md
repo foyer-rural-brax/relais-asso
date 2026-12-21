@@ -12,7 +12,7 @@ Une cinquantaine d'animateurs et de référents, souvent peu à l'aise avec les 
 - **Code à 6 chiffres envoyé par e-mail** (10 minutes, usage unique, 5 essais). Un code plutôt qu'un lien : sur iPhone, un lien s'ouvrirait dans Safari et non dans la PWA installée.
 - **Appareil de confiance** : jeton aléatoire de 256 bits en cookie, **seul son HMAC est stocké** ; validité 90 jours renouvelée à chaque usage ; révocable par l'administrateur.
 - **Anti-énumération et débit** : réponse identique pour une adresse connue ou non ; 5 demandes par heure et par adresse, 20 par IP.
-- **Rôles par activité** ([0011](0011-roles-par-activite-et-historique.md)) : `animateur` et `referent` (écrivent les présences de leurs activités), `correspondant` (lit celles qu'il suit), et `is_admin` (tout). Un simple inscrit n'a pas de compte. Le périmètre est appliqué côté serveur à chaque lecture et écriture, d'après les rôles du moment.
+- **Rôles par activité** ([0011](0011-roles-par-activite-et-historique.md)) : `animateur` et `referent` (écrivent les présences de leurs activités), `correspondant` (lit celles qu'il suit), et `is_admin` (lecture de tout et configuration, sans écriture des présences). Un simple inscrit n'a pas de compte. Le périmètre est appliqué côté serveur à chaque lecture et écriture, d'après les rôles du moment.
 - **Administrateurs** : TOTP en plus du code (à faire).
 
 Détail : [authentification.md](../authentification.md).
