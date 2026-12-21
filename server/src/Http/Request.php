@@ -13,6 +13,7 @@ final class Request
         public readonly array $cookies = [],
         public readonly string $ip = '0.0.0.0',
         public readonly string $userAgent = '',
+        public readonly string $authorization = '',
     ) {}
 
     public static function fromGlobals(): self
@@ -27,7 +28,14 @@ final class Request
             $_COOKIE,
             $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0',
             $_SERVER['HTTP_USER_AGENT'] ?? '',
+            $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '',
         );
+    }
+
+    /** Jeton d'un en-tête `Authorization: Bearer ...`, ou chaîne vide. */
+    public function bearer(): string
+    {
+        return preg_match('/^Bearer\s+(\S+)$/i', trim($this->authorization), $m) ? $m[1] : '';
     }
 
     public function str(string $key): string

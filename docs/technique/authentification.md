@@ -28,6 +28,10 @@ sequenceDiagram
 3. **Connexion longue** : jeton aléatoire de 256 bits ; seul son HMAC est stocké. Validité 90 jours, **prolongée à chaque usage**. Hors-ligne, l'app continue de fonctionner avec les données locales ; le jeton est revalidé à la prochaine synchro.
 4. **Déconnexion / révocation** : `POST /api/auth/logout` ou révocation d'un appareil par l'admin (`devices.revoked_at`).
 
+## Clés d'API (agents et scripts)
+
+Accès sans code e-mail : jeton `ra_…` en `Authorization: Bearer`, rattaché à une personne, en lecture seule ou en écriture, avec expiration et révocation. Voir [api.md](api.md) et la [décision 0013](decisions/0013-api-auto-documentee-et-cles-d-api.md).
+
 ## Protections
 
 - Limitation : 5 demandes de code par heure et par e-mail, 20 par IP.

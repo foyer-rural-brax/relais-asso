@@ -6,6 +6,7 @@ Architecture, conception et choix techniques : comment Relais Asso est construit
 |---|---|
 | [architecture.md](architecture.md) | Vue d'ensemble, modèle de données, flux de synchronisation, conception de la présence, hébergement visé |
 | [authentification.md](authentification.md) | Connexion par code e-mail, appareils de confiance, protections |
+| [api.md](api.md) | OpenAPI, Swagger UI, clés d'API pour agents et scripts |
 | [pepsup.md](pepsup.md) | Connecteur Peps'up : API, minimisation des données, points à valider |
 | [decisions/](decisions/README.md) | Décisions d'architecture (ADR) et leur méthodologie |
 

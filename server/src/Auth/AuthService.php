@@ -136,6 +136,76 @@ final class AuthService
         return $this->profile($user);
     }
 
+    public const API_KEY_PREFIX = 'ra_';
+
+    /**
+     * Crée une clé d'API pour une personne qui peut se connecter. Retourne [id, jeton en clair] : le jeton
+     * n'est montré qu'une fois, seul son hachage est stocké.
+     *
+     * @param 'read'|'write' $scope
+     * @return array{0:int,1:string}
+     */
+    public function createApiKey(string $personId, string $label, string $scope, ?int $ttlDays): array
+    {
+        $st = $this->pdo->prepare('SELECT 1 FROM people p WHERE p.id = ? AND ' . self::CAN_LOGIN);
+        $st->execute([$personId]);
+        if (!$st->fetchColumn()) {
+            throw new \InvalidArgumentException('Cette personne ne peut pas se connecter');
+        }
+        if (!in_array($scope, ['read', 'write'], true) || trim($label) === '') {
+            throw new \InvalidArgumentException('Libellé et portée (read ou write) requis');
+        }
+        $token = self::API_KEY_PREFIX . bin2hex(random_bytes(32));
+        $this->pdo->prepare(
+            'INSERT INTO api_keys (person_id, key_hash, key_prefix, label, scope, created_at, expires_at) VALUES (?,?,?,?,?,?,?)'
+        )->execute([
+            $personId, $this->hash($token), substr($token, 0, 11), trim($label), $scope, $this->iso($this->now()),
+            $ttlDays === null ? null : $this->iso($this->now() + $ttlDays * 86400),
+        ]);
+        return [(int) $this->pdo->lastInsertId(), $token];
+    }
+
+    /**
+     * Retrouve l'utilisateur d'une clé d'API (jeton Bearer). Mêmes droits qu'une session de la personne, à l'instant
+     * de la requête ; la portée de la clé peut seulement les restreindre.
+     *
+     * @return array{user: array{id:string,name:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}, scope:string}|null
+     */
+    public function authenticateApiKey(string $token): ?array
+    {
+        if (!str_starts_with($token, self::API_KEY_PREFIX)) {
+            return null;
+        }
+        $st = $this->pdo->prepare(
+            'SELECT p.*, k.id AS key_id, k.scope AS key_scope FROM api_keys k JOIN people p ON p.id = k.person_id
+             WHERE k.key_hash = ? AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR k.expires_at > ?) AND ' . self::CAN_LOGIN
+        );
+        $st->execute([$this->hash($token), $this->iso($this->now())]);
+        $row = $st->fetch();
+        if (!$row) {
+            return null;
+        }
+        $this->pdo->prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?')->execute([$this->iso($this->now()), $row['key_id']]);
+        return ['user' => $this->profile($row), 'scope' => $row['key_scope']];
+    }
+
+    public function revokeApiKey(int $id): bool
+    {
+        $st = $this->pdo->prepare('UPDATE api_keys SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL');
+        $st->execute([$this->iso($this->now()), $id]);
+        return $st->rowCount() === 1;
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function listApiKeys(): array
+    {
+        return $this->pdo->query(
+            "SELECT k.id, k.key_prefix AS prefix, k.label, k.scope, p.email, k.created_at AS createdAt,
+                    k.last_used_at AS lastUsedAt, k.expires_at AS expiresAt, k.revoked_at AS revokedAt
+             FROM api_keys k JOIN people p ON p.id = k.person_id ORDER BY k.id"
+        )->fetchAll();
+    }
+
     public function revoke(string $token): void
     {
         $this->pdo->prepare('UPDATE devices SET revoked_at = ? WHERE token_hash = ?')

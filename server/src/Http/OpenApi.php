@@ -1,0 +1,140 @@
+<?php
+declare(strict_types=1);
+
+namespace RelaisAsso\Http;
+
+/** Génère la spécification OpenAPI 3.1 de l'API à partir de la table des routes du Kernel. */
+final class OpenApi
+{
+    public const VERSION = '1';
+
+    /**
+     * @param list<Route> $routes
+     * @return array<string,mixed>
+     */
+    public static function build(array $routes, string $cookieName): array
+    {
+        $paths = [];
+        foreach ($routes as $r) {
+            $responses = [];
+            foreach ($r->responses as $code => $resp) {
+                $responses[(string) $code] = ['description' => $resp['description']]
+                    + (isset($resp['schema']) ? ['content' => ['application/json' => ['schema' => self::ref($resp['schema'])]]] : []);
+            }
+            if (!$r->public) {
+                $responses['401'] = ['$ref' => '#/components/responses/Unauthenticated'];
+                if ($r->method !== 'GET') {
+                    $responses['403'] = ['$ref' => '#/components/responses/ReadOnlyKey'];
+                }
+            }
+            $op = ['tags' => [$r->tag], 'summary' => $r->summary, 'operationId' => self::operationId($r)]
+                + ($r->description !== '' ? ['description' => $r->description] : [])
+                + ($r->body !== null ? ['requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => self::ref($r->body)]]]] : [])
+                + ['responses' => $responses]
+                + ($r->public ? ['security' => []] : []);
+            $paths[$r->path][strtolower($r->method)] = $op;
+        }
+
+        return [
+            'openapi' => '3.1.0',
+            'info' => [
+                'title' => 'Relais Asso — API',
+                'version' => self::VERSION,
+                'description' => "API de Relais Asso (feuilles de présence des activités d'une association).\n\n"
+                    . "**Agents et scripts** : créer une clé d'API avec `php bin/api-key.php create` (voir docs/technique/api.md), "
+                    . "puis envoyer `Authorization: Bearer ra_...`. Une clé a au plus les droits de la personne à qui elle appartient ; "
+                    . "une clé `read` ne peut faire que des requêtes GET. Cette spécification est servie par `GET /api/openapi.json`.\n\n"
+                    . "**Application web** : cookie `$cookieName` posé par `POST /api/auth/verify`.",
+                'license' => ['name' => 'AGPL-3.0-or-later', 'identifier' => 'AGPL-3.0-or-later'],
+            ],
+            'servers' => [['url' => '/']],
+            'paths' => $paths,
+            'components' => [
+                'securitySchemes' => [
+                    'apiKey' => ['type' => 'http', 'scheme' => 'bearer', 'description' => "Clé d'API (`ra_...`)."],
+                    'deviceCookie' => ['type' => 'apiKey', 'in' => 'cookie', 'name' => $cookieName, 'description' => "Session de l'application web."],
+                ],
+                'responses' => [
+                    'Unauthenticated' => ['description' => 'Non authentifié (clé ou session absente, invalide, expirée ou révoquée).', 'content' => ['application/json' => ['schema' => self::ref('Error')]]],
+                    'ReadOnlyKey' => ['description' => "Clé d'API en lecture seule : seules les requêtes GET sont permises.", 'content' => ['application/json' => ['schema' => self::ref('Error')]]],
+                ],
+                'schemas' => self::schemas(),
+            ],
+            'security' => [['apiKey' => []], ['deviceCookie' => []]],
+            'tags' => [
+                ['name' => 'Système'], ['name' => 'Authentification'], ['name' => 'Données'],
+            ],
+        ];
+    }
+
+    private static function operationId(Route $r): string
+    {
+        $words = preg_split('#[^a-z0-9]+#i', $r->path, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        return strtolower($r->method) . implode('', array_map('ucfirst', $words));
+    }
+
+    /** @return array{'$ref':string} */
+    private static function ref(string $name): array
+    {
+        return ['$ref' => '#/components/schemas/' . $name];
+    }
+
+    /** @return array<string,mixed> */
+    private static function schemas(): array
+    {
+        $str = ['type' => 'string'];
+        $rows = static fn(string $schema): array => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/' . $schema]];
+        $obj = static fn(array $props, ?array $required = null): array => [
+            'type' => 'object', 'properties' => $props, 'required' => $required ?? array_keys($props),
+        ];
+
+        return [
+            'Error' => $obj(['error' => $str]),
+            'Profile' => $obj([
+                'id' => $str,
+                'name' => $str,
+                'isAdmin' => ['type' => 'boolean'],
+                'roles' => ['type' => 'array', 'items' => $obj([
+                    'activityId' => $str,
+                    'role' => ['type' => 'string', 'enum' => ['animateur', 'referent', 'correspondant']],
+                ])],
+            ]),
+            'AuthRequest' => $obj(['email' => ['type' => 'string', 'format' => 'email']]),
+            'AuthVerify' => $obj(['email' => ['type' => 'string', 'format' => 'email'], 'code' => ['type' => 'string', 'pattern' => '^\d{6}$']]),
+            'Activity' => $obj(['id' => $str, 'name' => $str, 'category' => $str]),
+            'Slot' => $obj([
+                'id' => $str, 'activityId' => $str, 'label' => $str,
+                'weekday' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 7, 'description' => '1 = lundi'],
+                'startTime' => ['type' => 'string', 'pattern' => '^\d{2}:\d{2}$'],
+                'endTime' => ['type' => 'string', 'pattern' => '^\d{2}:\d{2}$'],
+            ]),
+            'Enrollment' => $obj([
+                'id' => $str, 'slotId' => $str, 'personId' => $str, 'firstName' => $str, 'lastName' => $str,
+                'leftAt' => ['type' => ['string', 'null'], 'description' => 'Renseigné : la personne a quitté le créneau.'],
+            ]),
+            'Session' => $obj(['id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date']]),
+            'Attendance' => $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => 'boolean']]),
+            'SyncPull' => $obj([
+                'activities' => $rows('Activity'), 'slots' => $rows('Slot'), 'enrollments' => $rows('Enrollment'),
+                'sessions' => $rows('Session'), 'attendances' => $rows('Attendance'),
+            ]),
+            'SyncPushItem' => $obj([
+                'id' => ['type' => 'string', 'description' => "Identifiant de l'élément (UUID du client), repris dans `rejected`."],
+                'type' => ['type' => 'string', 'enum' => ['session.upsert', 'attendance.upsert']],
+                'payload' => [
+                    'description' => "`session.upsert` : {id, slotId, date}. `attendance.upsert` : {id, sessionId, enrollmentId, present}. Idempotent (clé = id).",
+                    'oneOf' => [
+                        $obj(['id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date']]),
+                        $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => 'boolean']]),
+                    ],
+                ],
+            ]),
+            'SyncPushRequest' => $obj(['items' => ['type' => 'array', 'items' => self::ref('SyncPushItem')]]),
+            'SyncPushResult' => $obj([
+                'applied' => ['type' => 'integer'],
+                'rejected' => ['type' => 'array', 'items' => $str, 'description' => 'Ids des éléments refusés (hors du périmètre de la personne ou invalides).'],
+            ]),
+            'Health' => $obj(['ok' => ['type' => 'boolean']]),
+        ];
+    }
+}

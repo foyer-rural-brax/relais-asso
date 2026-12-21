@@ -5,14 +5,23 @@ namespace RelaisAsso;
 
 use PDO;
 use RelaisAsso\Auth\AuthService;
+use RelaisAsso\Http\OpenApi;
 use RelaisAsso\Http\Request;
 use RelaisAsso\Http\Response;
+use RelaisAsso\Http\Route;
+use RelaisAsso\Http\SwaggerUi;
 use RelaisAsso\Sync\SyncService;
 
-/** Routage de l'API (préfixe /api). Volontairement simple : une table de routes, pas de framework. */
+/**
+ * Routage de l'API (préfixe /api). Volontairement simple : une table de routes, pas de framework.
+ * La même table produit la spécification OpenAPI (`GET /api/openapi.json`, interface sur `/api/docs`).
+ */
 final class Kernel
 {
     public const COOKIE = 'ra_device';
+
+    /** @var list<Route>|null */
+    private ?array $routes = null;
 
     public function __construct(
         private AuthService $auth,
@@ -22,46 +31,106 @@ final class Kernel
         private int $deviceTtlDays = 90,
     ) {}
 
-    public function handle(Request $r): Response
+    /** @return list<Route> */
+    public function routes(): array
     {
-        $path = preg_replace('#^/api#', '', $r->path) ?: '/';
-        $token = $r->cookies[self::COOKIE] ?? '';
+        return $this->routes ??= [
+            new Route('GET', '/health', 'Système', 'État du service', fn() => Response::json(['ok' => true]),
+                public: true, responses: [200 => ['description' => 'Le service répond', 'schema' => 'Health']]),
+            new Route('GET', '/openapi.json', 'Système', 'Spécification OpenAPI de cette API',
+                fn() => Response::json(OpenApi::build($this->routes(), self::COOKIE)),
+                public: true, responses: [200 => ['description' => 'Document OpenAPI 3.1']]),
+            new Route('GET', '/docs', 'Système', 'Documentation interactive (Swagger UI)',
+                fn() => Response::html(SwaggerUi::html('/api/openapi.json')),
+                public: true, responses: [200 => ['description' => 'Page HTML']]),
 
-        try {
-            switch ($r->method . ' ' . $path) {
-                case 'GET /health':
-                    return Response::json(['ok' => true]);
-
-                case 'POST /auth/request':
+            new Route('POST', '/auth/request', 'Authentification', "Demande d'un code de connexion par e-mail",
+                function (Request $r): Response {
                     $this->auth->requestCode($r->str('email'), $r->ip);
                     return new Response(204);
-
-                case 'POST /auth/verify':
+                },
+                public: true, body: 'AuthRequest',
+                description: "Toujours `204`, que l'e-mail soit connu ou non. 5 demandes par heure et par e-mail, 20 par IP.",
+                responses: [204 => ['description' => 'Demande prise en compte']]),
+            new Route('POST', '/auth/verify', 'Authentification', 'Échange le code contre une session (cookie)',
+                function (Request $r): Response {
                     $res = $this->auth->verifyCode($r->str('email'), $r->str('code'), $r->userAgent);
                     if ($res === null) {
                         return Response::error(401, 'Code invalide ou expiré');
                     }
                     return Response::json($res[0])->withCookie($this->cookieLine($res[1], $this->deviceTtlDays * 86400));
-
-                case 'POST /auth/logout':
-                    $this->auth->revoke($token);
+                },
+                public: true, body: 'AuthVerify',
+                description: "Pose le cookie de session de l'application web. Les agents utilisent une clé d'API, pas ce flux.",
+                responses: [200 => ['description' => 'Connecté', 'schema' => 'Profile'], 401 => ['description' => 'Code invalide ou expiré', 'schema' => 'Error']]),
+            new Route('POST', '/auth/logout', 'Authentification', 'Ferme la session du cookie',
+                function (Request $r): Response {
+                    $this->auth->revoke($r->cookies[self::COOKIE] ?? '');
                     return (new Response(204))->withCookie($this->cookieLine('', 0));
-            }
+                },
+                public: true, responses: [204 => ['description' => 'Déconnecté']]),
 
-            $user = $this->auth->authenticate($token);
-            if ($user === null) {
-                return Response::error(401, 'Non authentifié');
+            new Route('GET', '/me', 'Données', 'Personne authentifiée et ses rôles',
+                fn(Request $r, ?array $user) => Response::json($user),
+                responses: [200 => ['description' => 'Profil', 'schema' => 'Profile']]),
+            new Route('GET', '/sync/pull', 'Données', 'Référentiel visible par la personne',
+                fn(Request $r, ?array $user) => Response::json($this->sync->pull($user)),
+                description: "Activités, créneaux, inscriptions (y compris terminées), sessions et présences du périmètre de la personne : toutes pour un administrateur, celles de ses rôles sinon.",
+                responses: [200 => ['description' => 'Données', 'schema' => 'SyncPull']]),
+            new Route('POST', '/sync/push', 'Données', 'Crée des sessions et enregistre des présences',
+                fn(Request $r, ?array $user) => Response::json($this->sync->push($user, is_array($r->json['items'] ?? null) ? $r->json['items'] : [])),
+                body: 'SyncPushRequest',
+                description: "Idempotent (clé = id fourni par le client, un UUID). Écriture réservée aux administrateurs, animateurs et référents de l'activité ; les éléments refusés sont listés dans `rejected` sans faire échouer le lot.",
+                responses: [200 => ['description' => 'Résultat', 'schema' => 'SyncPushResult']]),
+        ];
+    }
+
+    public function handle(Request $r): Response
+    {
+        $path = preg_replace('#^/api#', '', $r->path) ?: '/';
+
+        try {
+            $route = null;
+            foreach ($this->routes() as $candidate) {
+                if ($candidate->method === $r->method && $candidate->path === $path) {
+                    $route = $candidate;
+                    break;
+                }
             }
-            return match ($r->method . ' ' . $path) {
-                'GET /me' => Response::json($user),
-                'GET /sync/pull' => Response::json($this->sync->pull($user)),
-                'POST /sync/push' => Response::json($this->sync->push($user, is_array($r->json['items'] ?? null) ? $r->json['items'] : [])),
-                default => Response::error(404, 'Route inconnue'),
-            };
+            if ($route === null) {
+                return Response::error(404, 'Route inconnue');
+            }
+            $user = null;
+            if (!$route->public) {
+                [$user, $scope] = $this->authenticate($r);
+                if ($user === null) {
+                    return Response::error(401, 'Non authentifié');
+                }
+                if ($scope === 'read' && $r->method !== 'GET') {
+                    return Response::error(403, "Clé d'API en lecture seule");
+                }
+            }
+            return ($route->handler)($r, $user);
         } catch (\Throwable $e) {
             error_log($e::class . ': ' . $e->getMessage());
             return Response::error(500, 'Erreur interne');
         }
+    }
+
+    /**
+     * Clé d'API (Bearer) si l'en-tête est présent, sinon cookie d'appareil. Un Bearer invalide n'est pas
+     * rattrapé par le cookie : un agent doit voir son erreur.
+     *
+     * @return array{0: ?array<string,mixed>, 1: string} utilisateur (null si refusé) et portée (`write` pour un cookie)
+     */
+    private function authenticate(Request $r): array
+    {
+        $bearer = $r->bearer();
+        if ($bearer !== '') {
+            $key = $this->auth->authenticateApiKey($bearer);
+            return $key === null ? [null, ''] : [$key['user'], $key['scope']];
+        }
+        return [$this->auth->authenticate($r->cookies[self::COOKIE] ?? ''), 'write'];
     }
 
     private function cookieLine(string $value, int $maxAge): string

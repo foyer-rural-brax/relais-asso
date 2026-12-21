@@ -19,6 +19,7 @@ cp .env.example .env            # APP_ENV=dev, MAIL_TRANSPORT=log : les codes so
 php bin/migrate.php             # facultatif : l'API migre d'elle-même au démarrage ; --status pour voir l'état
                                 # (avant la première mise en service, après avoir modifié 001_init.sql : supprimer var/relais.sqlite* pour recréer la base)
 php bin/create-user.php moi@exemple.fr Prénom Nom admin
+php bin/api-key.php create moi@exemple.fr "test" read   # clé d'API ; spec sur /api/openapi.json, interface sur /api/docs
 php bin/seed-demo.php           # données fictives (demo@example.org)
 php -S localhost:8080 -t public bin/dev-router.php   # API + PWA construite (DIST_DIR, défaut ../app/dist)
 vendor/bin/phpunit

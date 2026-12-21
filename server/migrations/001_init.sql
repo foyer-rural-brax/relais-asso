@@ -51,6 +51,23 @@ CREATE TABLE devices (
 );
 CREATE INDEX idx_devices_person ON devices(person_id);
 
+-- Clé d'API : accès d'un agent ou d'un script au nom d'une personne (décision 0013). Elle a au plus les droits de sa
+-- personne, évalués à chaque requête ; scope « read » = lecture seule. Seul le hachage est stocké ; key_prefix
+-- (début du jeton, non secret) sert à la reconnaître dans la liste. expires_at vide = sans expiration.
+CREATE TABLE api_keys (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  person_id    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  key_hash     TEXT NOT NULL UNIQUE,
+  key_prefix   TEXT NOT NULL,
+  label        TEXT NOT NULL,
+  scope        TEXT NOT NULL CHECK (scope IN ('read', 'write')),
+  created_at   TEXT NOT NULL,
+  last_used_at TEXT,
+  expires_at   TEXT,
+  revoked_at   TEXT
+);
+CREATE INDEX idx_api_keys_person ON api_keys(person_id);
+
 -- Activités et créneaux sont créés dans l'application ; Peps'up ne donne que les inscrits (un groupe par créneau).
 CREATE TABLE activities (
   id         TEXT PRIMARY KEY,

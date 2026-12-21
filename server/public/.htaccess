@@ -1,5 +1,7 @@
 # Apache (hébergement mutualisé) : /api/* -> index.php ; le reste est servi tel quel (PWA).
 RewriteEngine On
+# Transmet l'en-tête Authorization (clés d'API) à PHP en CGI/FastCGI
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^api/ index.php [L]
 # Repli SPA : toute autre route inconnue renvoie l'appli

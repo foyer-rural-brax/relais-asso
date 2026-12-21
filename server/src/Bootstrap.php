@@ -52,10 +52,11 @@ final class Bootstrap
         );
     }
 
-    public static function kernel(string $root): Kernel
+    /** Service d'authentification (utilisé par l'API et par bin/api-key.php). */
+    public static function authService(string $root, ?PDO $pdo = null): AuthService
     {
         $config = Config::load($root);
-        $pdo = self::database($root);
+        $pdo ??= self::database($root);
 
         $secret = $config->get('APP_SECRET');
         if ($secret === '' || $secret === 'change-me') {
@@ -64,15 +65,21 @@ final class Bootstrap
             }
             $secret = 'dev-only-secret';
         }
-        $ttl = $config->int('DEVICE_TTL_DAYS', 90);
         $mailer = new MailTransport($config->get('MAIL_TRANSPORT', 'mail'), $config->get('MAIL_FROM', 'relais@localhost'), $root . '/var/mail.log');
+        return new AuthService($pdo, $mailer, $secret, $config->int('DEVICE_TTL_DAYS', 90));
+    }
+
+    public static function kernel(string $root): Kernel
+    {
+        $config = Config::load($root);
+        $pdo = self::database($root);
 
         return new Kernel(
-            new AuthService($pdo, $mailer, $secret, $ttl),
+            self::authService($root, $pdo),
             new SyncService($pdo),
             $pdo,
             secureCookie: $config->get('APP_ENV', 'prod') === 'prod',
-            deviceTtlDays: $ttl,
+            deviceTtlDays: $config->int('DEVICE_TTL_DAYS', 90),
         );
     }
 }
