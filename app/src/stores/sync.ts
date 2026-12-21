@@ -1,19 +1,32 @@
 import { defineStore } from 'pinia'
+import { ApiError } from '../api/client'
 import { db } from '../db/schema'
 import { flush, onEnqueue, pull } from '../sync/outbox'
+import { useSession } from './session'
+
+/** Délai entre deux essais quand le serveur est injoignable : le navigateur ne le signale pas. */
+const RETRY_MS = 30_000
 
 let running = false
 let again = false
 
 export const useSync = defineStore('sync', {
-  state: () => ({ online: navigator.onLine, pending: 0, rejected: 0, error: '', lastSync: '' }),
+  state: () => ({
+    /** Le navigateur a-t-il un réseau ? */
+    network: navigator.onLine,
+    reachable: true,
+    expired: false,
+    pending: 0, rejected: 0, error: '', lastSync: '',
+  }),
+  getters: { online: (s) => s.network && s.reachable },
   actions: {
     async refresh() {
       this.rejected = await db.outbox.filter((i) => i.rejected === true).count()
       this.pending = (await db.outbox.count()) - this.rejected
     },
     async run() {
-      if (!this.online) return this.refresh()
+      // Sans connexion ouverte, il n'y a rien à synchroniser et aucune erreur à montrer.
+      if (!this.network || !useSession().isAuthenticated) return this.refresh()
       // Une saisie pendant un envoi relance un tour, sans envois en parallèle.
       if (running) { again = true; return }
       running = true
@@ -21,10 +34,14 @@ export const useSync = defineStore('sync', {
         await flush()
         const n = await pull()
         this.lastSync = `${new Date().toLocaleTimeString('fr-FR')} (${n} activité${n > 1 ? 's' : ''})`
+        this.reachable = true
+        this.expired = false
         this.error = ''
       } catch (e) {
-        // réseau ou session expirée : on réessaiera au prochain déclenchement
-        this.error = e instanceof Error ? e.message : String(e)
+        const status = e instanceof ApiError ? e.status : undefined
+        this.reachable = status !== 0
+        this.expired = status === 401
+        this.error = status === 0 || status === 401 ? '' : e instanceof Error ? e.message : String(e)
       } finally {
         running = false
       }
@@ -33,8 +50,9 @@ export const useSync = defineStore('sync', {
     },
     start() {
       onEnqueue(() => void this.run())
-      window.addEventListener('online', () => { this.online = true; void this.run() })
-      window.addEventListener('offline', () => { this.online = false })
+      window.addEventListener('online', () => { this.network = true; void this.run() })
+      window.addEventListener('offline', () => { this.network = false })
+      setInterval(() => { if (!this.reachable) void this.run() }, RETRY_MS)
       void this.refresh()
       void this.run()
     },
