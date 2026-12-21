@@ -108,12 +108,17 @@ Précisions apportées en décembre 2026 lors de la conception ([décision 0011]
 - **Au moins un animateur ou référent, et au moins un correspondant, par activité.**
 - **Créneaux** : une activité a un ou plusieurs créneaux hebdomadaires, chacun avec ses inscrits ; les fiches de présence se remplissent par session (date réelle d'un créneau).
 
+Contrainte ajoutée le 21 décembre 2026, **à valider avec le président** :
+
+- **Téléphone, tablette et ordinateur** : l'application des animateurs et référents est pleinement fonctionnelle et optimisée sur les trois formats. Toutes les fonctions sont accessibles sur chacun, au toucher comme à la souris et au clavier, sans défilement horizontal, avec une mise en page adaptée à la largeur de l'écran, en portrait comme en paysage. Le téléphone en portrait (§ 3) reste le format de référence pour la conception.
+
 ## 12. État d'avancement
 
 | Exigence du cahier | État | Où |
 |---|---|---|
 | Accès individuel, activités affectées (§ 3, 9) | **Fait** | [authentification.md](../technique/authentification.md), `AuthService`, périmètre dans `SyncService` |
 | PWA installable, hors-ligne (§ 10) | **Fait** (socle) | `app/`, [ADR 0004](../technique/decisions/0004-pwa-hors-ligne.md) |
+| Téléphone, tablette et ordinateur (§ 11) | À faire ; à vérifier sur chaque écran | `app/` |
 | Liste des activités de l'animateur (§ 3, écran 1) | **Fait** | `ActivitiesView` |
 | Pointage « tous présents puis absents » (§ 3, écran 2) | À faire | modèle `sessions` / `attendances` prêt |
 | Correction d'appels précédents, séance annulée (§ 3) | À faire | |
