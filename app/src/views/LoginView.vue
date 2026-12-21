@@ -14,8 +14,12 @@ const error = ref('')
 
 async function request() {
   error.value = ''
-  await session.requestCode(email.value)
-  sent.value = true
+  try {
+    await session.requestCode(email.value)
+    sent.value = true
+  } catch (e) {
+    error.value = (e as Error).message
+  }
 }
 async function verify() {
   error.value = ''
@@ -23,8 +27,8 @@ async function verify() {
     await session.verifyCode(email.value, code.value)
     void sync.run() // premier chargement du référentiel dès la connexion
     await router.push({ name: 'activities' })
-  } catch {
-    error.value = 'Code invalide ou expiré.'
+  } catch (e) {
+    error.value = (e as Error).message
   }
 }
 </script>
@@ -34,6 +38,7 @@ async function verify() {
   <form v-if="!sent" @submit.prevent="request">
     <label>Adresse e-mail <input v-model="email" type="email" autocomplete="email" required /></label>
     <button>Recevoir un code</button>
+    <p v-if="error" role="alert">{{ error }}</p>
   </form>
   <form v-else @submit.prevent="verify">
     <p>Si cette adresse est connue, un code à 6 chiffres vient d'être envoyé.</p>

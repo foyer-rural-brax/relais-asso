@@ -44,6 +44,8 @@ Cas particuliers :
 - **Créneau sans inscrit** : message explicite, validation impossible *(proposé)*.
 - **Validation pendant qu'un autre appareil pointe** : le passage à « absent » ne remplace jamais une marque « présent » ou « absent » déjà reçue d'un autre appareil ; il est appliqué par le serveur à la réception de la validation *(proposé)*.
 - **Hors ligne** : tout fonctionne sur les données locales ; l'envoi part au retour du réseau.
+- **Serveur injoignable** : l'en-tête indique « Hors ligne », un bandeau dit que les données sont enregistrées et seront envoyées au retour du réseau ; l'application réessaie toutes les 30 secondes.
+- **Connexion expirée** : un bandeau invite à se reconnecter ; les saisies sont conservées.
 - **Envoi refusé par le serveur** (droits retirés, par exemple) : la saisie est conservée et l'utilisateur est averti.
 - **Correspondant ou administrateur** (sans rôle d'animateur ou de référent) : feuille en lecture seule, sans « Tous présents », ni changement de présence, ni « Valider ».
 
