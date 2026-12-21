@@ -149,7 +149,8 @@ gh project item-edit --id <id-élément> --project-id <id-projet> \
 ## Pour un agent IA
 
 - Avant de coder : lire le ticket, ses critères, le cahier, la spécification et les décisions liées. Si le ticket est `bloqué` ou si les critères sont flous, le dire au lieu de deviner.
-- Ne pas créer, fermer ni déplacer de tickets sans demande explicite de l'utilisateur ; ne pas publier une série de tickets sans avoir montré la liste.
+- Assigner à l'utilisateur les tickets sur lesquels on travaille et mettre leur statut à jour au fil du travail (**En cours**, puis **En revue** à l'ouverture de la PR), sans redemander.
+- Ne pas créer ni fermer de tickets sans demande explicite de l'utilisateur ; ne pas publier une série de tickets sans avoir montré la liste.
 - Une PR par ticket, `Closes #n` dans la description, branche `type/n-sujet`, commits Conventional Commits.
 - Ne jamais mettre d'epic dans le Project ; ne pas modifier les workflows ni les vues (réglages d'interface, à la charge de l'utilisateur).
 - Signaler dans la PR les écarts avec les critères d'acceptation ou avec le cahier, et proposer une décision si c'est un choix structurant.
