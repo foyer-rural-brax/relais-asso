@@ -54,3 +54,4 @@ Une décision peut être prise avant d'être écrite (réunion, échange de mail
 | [0009](0009-pas-d-apps-script.md) | Pas de v1 sur Google Apps Script | Non retenue |
 | [0010](0010-envoi-des-e-mails-brevo.md) | Envoi des e-mails par Brevo | Acceptée |
 | [0011](0011-roles-par-activite-et-historique.md) | Créneaux, rôles par activité, identité unique, historique conservé | Proposée |
+| [0012](0012-migrations-natives-et-sauvegardes.md) | Migrations natives, sauvegarde avant migration, restauration | Proposée |

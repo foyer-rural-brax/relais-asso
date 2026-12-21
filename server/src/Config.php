@@ -36,6 +36,13 @@ final class Config
         return $this->values[$key] ?? (getenv($key) !== false ? (string) getenv($key) : $default);
     }
 
+    /** Chemin configuré : absolu tel quel, relatif à la racine du serveur sinon. */
+    public function path(string $root, string $key, string $default): string
+    {
+        $p = $this->get($key, $default);
+        return preg_match('#^(/|[A-Za-z]:[\\\\/])#', $p) === 1 ? $p : $root . '/' . $p;
+    }
+
     public function int(string $key, int $default): int
     {
         $v = $this->get($key);

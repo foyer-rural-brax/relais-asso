@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace RelaisAsso;
 
+use PDO;
 use RelaisAsso\Auth\AuthService;
 use RelaisAsso\Auth\MailTransport;
 use RelaisAsso\Sync\SyncService;
@@ -10,11 +11,51 @@ use RelaisAsso\Sync\SyncService;
 /** Assemble les services à partir de la configuration (utilisé par l'API, la CLI et l'admin). */
 final class Bootstrap
 {
+    /**
+     * Ouvre la base et, sauf AUTO_MIGRATE=0, applique les migrations en attente (avec sauvegarde préalable).
+     * Point d'entrée commun de l'API et des commandes bin/.
+     */
+    public static function database(string $root, bool $migrate = true): PDO
+    {
+        $config = Config::load($root);
+        $pdo = Db::connect(self::dbPath($root, $config));
+        if ($migrate && $config->get('AUTO_MIGRATE', '1') !== '0') {
+            self::migrator($root, $config, $pdo)->run();
+        }
+        return $pdo;
+    }
+
+    public static function dbPath(string $root, Config $config): string
+    {
+        return $config->path($root, 'DB_PATH', 'var/relais.sqlite');
+    }
+
+    public static function backupDir(string $root, Config $config): string
+    {
+        return $config->path($root, 'BACKUP_DIR', 'var/backups');
+    }
+
+    public static function backup(string $root, Config $config, PDO $pdo): Backup
+    {
+        return new Backup($pdo, self::backupDir($root, $config), $config->int('BACKUP_KEEP', 14));
+    }
+
+    public static function migrator(string $root, Config $config, PDO $pdo): Migrator
+    {
+        $path = self::dbPath($root, $config);
+        $inMemory = $path === ':memory:';
+        return new Migrator(
+            $pdo,
+            $root . '/migrations',
+            $inMemory ? null : self::backup($root, $config, $pdo),
+            $inMemory ? null : $path . '.lock',
+        );
+    }
+
     public static function kernel(string $root): Kernel
     {
         $config = Config::load($root);
-        $pdo = Db::connect($root . '/' . $config->get('DB_PATH', 'var/relais.sqlite'));
-        (new Migrator($pdo, $root . '/migrations'))->run();
+        $pdo = self::database($root);
 
         $secret = $config->get('APP_SECRET');
         if ($secret === '' || $secret === 'change-me') {
