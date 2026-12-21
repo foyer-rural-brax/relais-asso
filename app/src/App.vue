@@ -16,6 +16,7 @@ sync.start()
     </span>
   </header>
   <p v-if="sync.error" class="error" role="alert">Synchronisation impossible : {{ sync.error }}</p>
+  <p v-if="sync.rejected" class="error" role="alert">{{ sync.rejected }} saisie(s) refusée(s) par le serveur : conservée(s) sur cet appareil, non enregistrée(s).</p>
   <main><RouterView /></main>
 </template>
 

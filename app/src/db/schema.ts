@@ -6,11 +6,20 @@ export interface Slot { id: string; activityId: string; label: string; weekday: 
 /** Inscription d'une personne à un créneau ; leftAt renseigné = a quitté le créneau (reste visible dans les sessions passées). */
 export interface Enrollment { id: string; slotId: string; personId: string; firstName: string; lastName: string; leftAt: string | null }
 /** Une session = une date réelle d'un créneau (« séance » dans le cahier des charges). */
-export interface Session { id: string; slotId: string; date: string }
-/** Une présence = une inscription à une session. Ajout seul, id généré côté client (UUID). */
-export interface Attendance { id: string; sessionId: string; enrollmentId: string; present: boolean }
+/** validatedAt renseigné = appel terminé. */
+export interface Session { id: string; slotId: string; date: string; validatedAt?: string | null }
+/** Une présence = une inscription à une session. present null = non renseigné. Id déterministe (sync/ids.ts). */
+export interface Attendance { id: string; sessionId: string; enrollmentId: string; present: boolean | null }
 /** File d'envoi : chaque mutation locale y est empilée jusqu'à acquittement du serveur. */
-export interface OutboxItem { id: string; type: 'session.upsert' | 'attendance.upsert'; payload: unknown; createdAt: number }
+export interface OutboxItem {
+  id: string
+  type: 'session.upsert' | 'attendance.upsert' | 'session.validate'
+  /** Toujours un objet avec l'id de la ligne visée. */
+  payload: unknown
+  createdAt: number
+  /** Refusé par le serveur : conservé pour le signaler, jamais renvoyé. */
+  rejected?: boolean
+}
 
 export const db = new Dexie('relais-asso') as Dexie & {
   activities: EntityTable<Activity, 'id'>

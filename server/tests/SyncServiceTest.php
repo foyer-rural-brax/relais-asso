@@ -5,7 +5,7 @@ namespace RelaisAsso\Tests;
 
 use PDO;
 use PHPUnit\Framework\TestCase;
-use RelaisAsso\Sync\SyncService;
+use RelaisAsso\Sync\{Ids, SyncService};
 use RelaisAsso\{Db, Migrator};
 
 final class SyncServiceTest extends TestCase
@@ -49,6 +49,92 @@ final class SyncServiceTest extends TestCase
     private function rows(string $table): int
     {
         return (int) $this->pdo->query("SELECT COUNT(*) FROM $table")->fetchColumn();
+    }
+
+    private function session(string $id = 's1'): array
+    {
+        return $this->item('session.upsert', ['id' => $id, 'slotId' => 'sl1', 'date' => '2026-12-17']);
+    }
+
+    private function mark(?bool $present, string $id = 'a1'): array
+    {
+        return $this->item('attendance.upsert', ['id' => $id, 'sessionId' => 's1', 'enrollmentId' => 'm1', 'present' => $present]);
+    }
+
+    /** @return array<string,?int> inscription => présence */
+    private function marks(): array
+    {
+        return $this->pdo->query('SELECT enrollment_id, present FROM attendances')->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
+    public function testAdminWithoutActivityRoleCannotWrite(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session()]);
+        $res = $this->sync->push($this->user('ua'), [$this->mark(true), $this->item('session.validate', ['id' => 's1'])]);
+        $this->assertSame(0, $res['applied']);
+        $this->assertSame([], $this->marks());
+
+        $this->pdo->exec("INSERT INTO activity_roles VALUES ('act1','ua','animateur')");
+        $this->assertSame(1, $this->sync->push($this->user('ua'), [$this->mark(true)])['applied']);
+    }
+
+    public function testSecondIdForTheSameSessionIsRejected(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session('s1')]);
+        $res = $this->sync->push($this->user('ur'), [$this->session('autre')]);
+        $this->assertSame(0, $res['applied'], 'un identifiant ignoré ne doit pas être annoncé comme appliqué');
+        $this->assertSame(1, $this->rows('sessions'));
+    }
+
+    public function testMarkCanReturnToNotFilledAndKeepsItsAuthor(): void
+    {
+        $u = $this->user('u1');
+        $this->assertSame(3, $this->sync->push($u, [$this->session(), $this->mark(true), $this->mark(null)])['applied']);
+        $this->assertSame(['m1' => null], $this->marks());
+        $this->assertSame('u1', $this->pdo->query('SELECT updated_by FROM attendances')->fetchColumn());
+        $this->assertNull($this->sync->pull($u)['attendances'][0]['present']);
+    }
+
+    public function testValidationMarksOnlyNotFilledAsAbsent(): void
+    {
+        $this->pdo->exec("
+          INSERT INTO people (id,first_name,last_name,created_at) VALUES ('p3','C','C','2026-01-01'), ('p4','D','D','2026-01-01');
+          INSERT INTO enrollments (id,slot_id,person_id) VALUES ('m3','sl1','p3'), ('m4','sl1','p4');
+        ");
+        $this->sync->push($this->user('u1'), [
+            $this->session(),
+            $this->mark(true),
+            $this->item('attendance.upsert', ['id' => 'a3', 'sessionId' => 's1', 'enrollmentId' => 'm3', 'present' => null]),
+        ]);
+        $validate = $this->item('session.validate', ['id' => 's1']);
+        $this->assertSame(1, $this->sync->push($this->user('ur'), [$validate])['applied']);
+
+        // m1 reste présent ; m3 (remis à zéro) et m4 (jamais touché) deviennent absents ; mold est parti.
+        $this->assertEquals(['m1' => 1, 'm3' => 0, 'm4' => 0], $this->marks());
+        $session = $this->sync->pull($this->user('u1'))['sessions'][0];
+        $this->assertNotNull($session['validatedAt']);
+
+        $this->sync->push($this->user('u1'), [$validate]); // second appareil ou rejeu
+        $this->assertSame('ur', $this->pdo->query('SELECT validated_by FROM sessions')->fetchColumn());
+        $this->assertSame(3, $this->rows('attendances'));
+
+        $this->sync->push($this->user('u1'), [$this->mark(null)]);
+        $this->assertSame(0, $this->marks()['m1'], 'appel terminé : « non renseigné » vaut absent');
+    }
+
+    public function testValidationIsRefusedToCorrespondentAndForUnknownSession(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session()]);
+        $this->assertSame(0, $this->sync->push($this->user('uc'), [$this->item('session.validate', ['id' => 's1'])])['applied']);
+        $this->assertSame(0, $this->sync->push($this->user('u1'), [$this->item('session.validate', ['id' => 'inconnue'])])['applied']);
+    }
+
+    public function testFilledAbsencesUseTheSharedDeterministicId(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session(), $this->item('session.validate', ['id' => 's1'])]);
+        $this->assertSame(Ids::attendance('s1', 'm1'), $this->pdo->query('SELECT id FROM attendances')->fetchColumn());
+        // Même valeur que le test de app/src/sync/ids.test.ts.
+        $this->assertSame('a9675290-323c-53d0-b880-d6511996b030', Ids::attendance('s1', 'm1'));
     }
 
     public function testPullReturnsOnlyOwnActivities(): void

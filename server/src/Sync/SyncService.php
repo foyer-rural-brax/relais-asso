@@ -9,8 +9,9 @@ use PDO;
  * Synchronisation avec l'appli hors-ligne.
  * pull : le référentiel visible par l'utilisateur. push : la file d'envoi du client (idempotente).
  *
- * Droits (décision 0011) : l'administrateur voit et écrit tout ; animateurs et référents d'une activité écrivent
- * ses présences ; les correspondants la lisent seulement. Vérifiés ici, côté serveur, à chaque lecture et écriture.
+ * Droits (décision 0011) : animateurs et référents d'une activité écrivent ses présences ; les correspondants la
+ * lisent ; l'administrateur voit tout mais n'écrit que s'il a l'un des deux premiers rôles sur l'activité.
+ * Vérifiés ici, côté serveur, à chaque lecture et écriture.
  */
 final class SyncService
 {
@@ -40,10 +41,10 @@ final class SyncService
                                         p.first_name AS firstName, p.last_name AS lastName, e.left_at AS leftAt
                                  FROM enrollments e JOIN slots s ON s.id = e.slot_id JOIN activities a ON a.id = s.activity_id
                                  JOIN people p ON p.id = e.person_id $where"),
-            'sessions' => $q("SELECT x.id, x.slot_id AS slotId, x.date
+            'sessions' => $q("SELECT x.id, x.slot_id AS slotId, x.date, x.validated_at AS validatedAt
                               FROM sessions x JOIN slots s ON s.id = x.slot_id JOIN activities a ON a.id = s.activity_id $where"),
             'attendances' => array_map(
-                static fn(array $r): array => [...$r, 'present' => (bool) $r['present']],
+                static fn(array $r): array => [...$r, 'present' => $r['present'] === null ? null : (bool) $r['present']],
                 $q("SELECT t.id, t.session_id AS sessionId, t.enrollment_id AS enrollmentId, t.present
                     FROM attendances t JOIN sessions x ON x.id = t.session_id JOIN slots s ON s.id = x.slot_id
                     JOIN activities a ON a.id = s.activity_id $where"),
@@ -70,6 +71,7 @@ final class SyncService
             $ok = match ($item['type'] ?? '') {
                 'session.upsert' => $this->upsertSession($user, $p, $now),
                 'attendance.upsert' => $this->upsertAttendance($user, $p, $now),
+                'session.validate' => $this->validateSession($user, $p, $now),
                 default => false,
             };
             $ok ? $applied++ : $rejected[] = (string) ($item['id'] ?? '');
@@ -87,15 +89,12 @@ final class SyncService
     }
 
     /**
-     * Écriture des présences : administrateur, animateur ou référent de l'activité (pas le correspondant).
+     * Écriture des présences : animateur ou référent de l'activité seulement.
      *
      * @param array{id:string} $user
      */
     private function canWrite(array $user, string $activityId): bool
     {
-        if ($this->isAdmin($user)) {
-            return true;
-        }
         $st = $this->pdo->prepare(
             'SELECT 1 FROM activity_roles WHERE activity_id = ? AND person_id = ? AND role IN ' . self::WRITE_ROLES
         );
@@ -120,6 +119,42 @@ final class SyncService
         }
         $this->pdo->prepare('INSERT OR IGNORE INTO sessions (id, slot_id, date, created_by, created_at) VALUES (?,?,?,?,?)')
             ->execute([$id, $slotId, $date, $user['id'], $now]);
+        // Ignoré parce que la séance existe sous un autre identifiant : le dire, sinon ses présences se perdent.
+        $st = $this->pdo->prepare('SELECT 1 FROM sessions WHERE id = ? AND slot_id = ? AND date = ?');
+        $st->execute([$id, $slotId, $date]);
+        return (bool) $st->fetchColumn();
+    }
+
+    /**
+     * Termine l'appel : les inscrits sans présence ni absence deviennent absents. Une marque déjà reçue, d'où
+     * qu'elle vienne, n'est jamais remplacée. Rejouer la validation garde le premier auteur.
+     *
+     * @param array{id:string} $user
+     * @param array<string,mixed> $p
+     */
+    private function validateSession(array $user, array $p, string $now): bool
+    {
+        $id = $p['id'] ?? null;
+        if (!is_string($id)) {
+            return false;
+        }
+        $st = $this->pdo->prepare('SELECT s.activity_id, x.slot_id FROM sessions x JOIN slots s ON s.id = x.slot_id WHERE x.id = ?');
+        $st->execute([$id]);
+        $session = $st->fetch();
+        if ($session === false || !$this->canWrite($user, $session['activity_id'])) {
+            return false;
+        }
+
+        $this->pdo->prepare('UPDATE attendances SET present = 0, updated_at = ?, updated_by = ? WHERE session_id = ? AND present IS NULL')
+            ->execute([$now, $user['id'], $id]);
+        $insert = $this->pdo->prepare(
+            'INSERT OR IGNORE INTO attendances (id, session_id, enrollment_id, present, updated_at, updated_by) VALUES (?,?,?,0,?,?)'
+        );
+        foreach ($this->all('SELECT id FROM enrollments WHERE slot_id = ? AND left_at IS NULL', [$session['slot_id']]) as $e) {
+            $insert->execute([Ids::attendance($id, $e['id']), $id, $e['id'], $now, $user['id']]);
+        }
+        $this->pdo->prepare('UPDATE sessions SET validated_at = ?, validated_by = ? WHERE id = ? AND validated_at IS NULL')
+            ->execute([$now, $user['id'], $id]);
         return true;
     }
 
@@ -129,23 +164,30 @@ final class SyncService
         $id = $p['id'] ?? null;
         $sessionId = $p['sessionId'] ?? null;
         $enrollmentId = $p['enrollmentId'] ?? null;
-        if (!is_string($id) || !is_string($sessionId) || !is_string($enrollmentId) || !is_bool($p['present'] ?? null)) {
+        $present = $p['present'] ?? null;
+        if (!is_string($id) || !is_string($sessionId) || !is_string($enrollmentId)
+            || !array_key_exists('present', $p) || !($present === null || is_bool($present))) {
             return false;
         }
         // L'inscription doit appartenir au créneau de la session.
         $st = $this->pdo->prepare(
-            'SELECT s.activity_id FROM sessions x JOIN slots s ON s.id = x.slot_id
+            'SELECT s.activity_id, x.validated_at FROM sessions x JOIN slots s ON s.id = x.slot_id
              JOIN enrollments e ON e.slot_id = x.slot_id WHERE x.id = ? AND e.id = ?'
         );
         $st->execute([$sessionId, $enrollmentId]);
-        $activityId = $st->fetchColumn();
-        if (!is_string($activityId) || !$this->canWrite($user, $activityId)) {
+        $row = $st->fetch();
+        if ($row === false || !$this->canWrite($user, $row['activity_id'])) {
             return false;
         }
+        // Appel terminé : « non renseigné » (envoi tardif d'un appareil hors ligne) vaut absent.
+        if ($present === null && $row['validated_at'] !== null) {
+            $present = false;
+        }
         $this->pdo->prepare(
-            'INSERT INTO attendances (id, session_id, enrollment_id, present, updated_at) VALUES (?,?,?,?,?)
-             ON CONFLICT (session_id, enrollment_id) DO UPDATE SET present = excluded.present, updated_at = excluded.updated_at'
-        )->execute([$id, $sessionId, $enrollmentId, (int) $p['present'], $now]);
+            'INSERT INTO attendances (id, session_id, enrollment_id, present, updated_at, updated_by) VALUES (?,?,?,?,?,?)
+             ON CONFLICT (session_id, enrollment_id) DO UPDATE SET present = excluded.present,
+               updated_at = excluded.updated_at, updated_by = excluded.updated_by'
+        )->execute([$id, $sessionId, $enrollmentId, $present === null ? null : (int) $present, $now, $user['id']]);
         return true;
     }
 

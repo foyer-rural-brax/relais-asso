@@ -60,7 +60,7 @@ Règles :
 
 Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (voir [architecture](../technique/architecture.md#conception-de-la-présence)). La PWA n'est qu'une commodité d'affichage.
 
-Le statut d'administrateur ne donne **aucun droit d'écriture sur les présences** : un administrateur qui doit faire l'appel reçoit le rôle d'animateur ou de référent de l'activité. Le serveur ne l'applique pas encore (à corriger avec [#12](https://github.com/foyer-rural-brax/relais-asso/issues/12)).
+Le statut d'administrateur ne donne **aucun droit d'écriture sur les présences** : un administrateur qui doit faire l'appel reçoit le rôle d'animateur ou de référent de l'activité.
 
 L'inscrit simple n'a pas de compte : il ne voit rien dans l'application.
 

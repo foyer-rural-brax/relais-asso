@@ -180,15 +180,16 @@ sequenceDiagram
     A->>S: POST /api/sync/push (file rejouée)
     S->>S: vérifie le périmètre, applique, idempotent
     S-->>A: éléments appliqués et rejetés
-    A->>A: retire de la file ce qui est traité
+    A->>A: retire de la file ce qui est appliqué, garde et signale les refus
 ```
 
 En cas d'échec de la synchronisation avec Peps'up, les données précédentes restent. Les relances aux animateurs (cron hebdomadaire sur les sessions sans appel, calculées d'après le jour et l'heure des créneaux) sont à venir.
 
 ## Conception de la présence
 
-- Une activité a un ou plusieurs **créneaux** hebdomadaires (`slots`), chacun avec ses propres inscrits et lié à un groupe Peps'up. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session annulée est une session sans présences, marquée comme telle (à ajouter).
-- Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour.
+- Une activité a un ou plusieurs **créneaux** hebdomadaires (`slots`), chacun avec ses propres inscrits et lié à un groupe Peps'up. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session validée porte l'auteur et la date (`validated_by`, `validated_at`) : l'appel est terminé et les inscrits non renseignés deviennent absents. L'annulation reste à ajouter.
+- Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour. `present` vaut présent, absent ou `NULL` (non renseigné).
+- Les identifiants des sessions et des présences sont **déterministes** (UUID v5 de créneau + date, puis de session + inscription) : deux appareils hors ligne produisent les mêmes.
 - Les inscrits d'une session sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite, quel que soit son rôle.
 - Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la session. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.
 - L'**effacement RGPD** d'une personne se fait par anonymisation de sa ligne `people`, pas par suppression : les statistiques de présence restent justes.

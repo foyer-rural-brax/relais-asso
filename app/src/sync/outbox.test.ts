@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { db } from '../db/schema'
-import { enqueue, flush, pull } from './outbox'
+import { enqueue, flush, onEnqueue, pull } from './outbox'
 
 beforeEach(async () => { await db.outbox.clear(); vi.restoreAllMocks() })
 
@@ -20,6 +20,46 @@ describe('outbox', () => {
     await enqueue('session.upsert', { id: 's1' })
     await expect(flush()).rejects.toThrow()
     expect(await db.outbox.count()).toBe(1)
+  })
+})
+
+describe('pertes de saisie', () => {
+  it('conserve et signale les éléments refusés, sans les renvoyer', async () => {
+    await enqueue('session.upsert', { id: 's1' })
+    await enqueue('attendance.upsert', { id: 'a1' })
+    const refused = (await db.outbox.orderBy('createdAt').toArray())[1]!.id
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ applied: 1, rejected: [refused] }), { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
+    expect(await flush()).toBe(1)
+    expect((await db.outbox.toArray()).map((i) => [i.id, i.rejected])).toEqual([[refused, true]])
+    expect(await flush()).toBe(0)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('garde l’ordre de saisie dans la même milliseconde', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1)
+    for (let n = 0; n < 20; n++) await enqueue('attendance.upsert', { n })
+    const items = await db.outbox.orderBy('createdAt').toArray()
+    expect(items.map((i) => (i.payload as { n: number }).n)).toEqual([...Array(20).keys()])
+  })
+
+  it('prévient à chaque saisie pour lancer l’envoi', async () => {
+    const listener = vi.fn()
+    const stop = onEnqueue(listener)
+    await enqueue('session.validate', { id: 's1' })
+    stop()
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
+  it('n’écrase pas une saisie pas encore envoyée avec l’état du serveur', async () => {
+    await db.attendances.put({ id: 'at9', sessionId: 's9', enrollmentId: 'e9', present: false })
+    await enqueue('attendance.upsert', { id: 'at9' })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      activities: [], slots: [], enrollments: [], sessions: [],
+      attendances: [{ id: 'at9', sessionId: 's9', enrollmentId: 'e9', present: true }],
+    }), { status: 200 })))
+    await pull()
+    expect((await db.attendances.get('at9'))?.present).toBe(false)
   })
 })
 

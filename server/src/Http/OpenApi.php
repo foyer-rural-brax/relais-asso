@@ -112,20 +112,24 @@ final class OpenApi
                 'id' => $str, 'slotId' => $str, 'personId' => $str, 'firstName' => $str, 'lastName' => $str,
                 'leftAt' => ['type' => ['string', 'null'], 'description' => 'Renseigné : la personne a quitté le créneau.'],
             ]),
-            'Session' => $obj(['id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date']]),
-            'Attendance' => $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => 'boolean']]),
+            'Session' => $obj([
+                'id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date'],
+                'validatedAt' => ['type' => ['string', 'null'], 'description' => 'Renseigné : appel terminé.'],
+            ]),
+            'Attendance' => $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => ['boolean', 'null'], 'description' => 'null = non renseigné.']]),
             'SyncPull' => $obj([
                 'activities' => $rows('Activity'), 'slots' => $rows('Slot'), 'enrollments' => $rows('Enrollment'),
                 'sessions' => $rows('Session'), 'attendances' => $rows('Attendance'),
             ]),
             'SyncPushItem' => $obj([
                 'id' => ['type' => 'string', 'description' => "Identifiant de l'élément (UUID du client), repris dans `rejected`."],
-                'type' => ['type' => 'string', 'enum' => ['session.upsert', 'attendance.upsert']],
+                'type' => ['type' => 'string', 'enum' => ['session.upsert', 'attendance.upsert', 'session.validate']],
                 'payload' => [
-                    'description' => "`session.upsert` : {id, slotId, date}. `attendance.upsert` : {id, sessionId, enrollmentId, present}. Idempotent (clé = id).",
-                    'oneOf' => [
+                    'description' => "`session.upsert` : {id, slotId, date}. `attendance.upsert` : {id, sessionId, enrollmentId, present}, present = true, false ou null (non renseigné). `session.validate` : {id de la session}, termine l'appel et passe les non renseignés à absent. Idempotent. Les id sont des UUID v5 (voir docs/technique/architecture.md).",
+                    'anyOf' => [
                         $obj(['id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date']]),
-                        $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => 'boolean']]),
+                        $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => ['boolean', 'null']]]),
+                        $obj(['id' => $str]),
                     ],
                 ],
             ]),
