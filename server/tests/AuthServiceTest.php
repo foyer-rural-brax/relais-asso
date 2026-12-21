@@ -51,7 +51,7 @@ final class AuthServiceTest extends TestCase
         $s = $this->service();
         $s->requestCode('Anim@Example.org', '1.1.1.1');
         [$profile, $token] = $s->verifyCode('anim@example.org', $this->lastCode(), 'UA');
-        $this->assertSame(['id' => 'u1', 'name' => 'Ada Lovelace', 'isAdmin' => false, 'roles' => [['activityId' => 'act1', 'role' => 'animateur']]], $profile);
+        $this->assertSame(['id' => 'u1', 'name' => 'Ada Lovelace', 'firstName' => 'Ada', 'isAdmin' => false, 'roles' => [['activityId' => 'act1', 'role' => 'animateur']]], $profile);
         $this->assertSame($profile, $s->authenticate($token));
         $s->revoke($token);
         $this->assertNull($s->authenticate($token));

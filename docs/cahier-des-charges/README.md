@@ -120,7 +120,7 @@ Contrainte ajoutée le 21 décembre 2026, **à valider avec le président** :
 | PWA installable, hors-ligne (§ 10) | **Fait** (socle) | `app/`, [ADR 0004](../technique/decisions/0004-pwa-hors-ligne.md) |
 | Téléphone, tablette et ordinateur (§ 11) | À faire ; à vérifier sur chaque écran | `app/` |
 | Liste des activités de l'animateur (§ 3, écran 1) | **Fait** | `ActivitiesView` |
-| Pointage « tous présents puis absents » (§ 3, écran 2) | À faire | modèle `sessions` / `attendances` prêt |
+| Appel et validation (§ 3, écran 2) | **Fait**, à essayer sur de vrais appareils | `CallView`, [pointage](../specifications/pointage.md) |
 | Correction d'appels précédents, séance annulée (§ 3) | À faire | |
 | Commentaire pour les non-inscrits (§ 3, § 11) | À faire | |
 | Export de la liste des adhérents du cours (§ 3) | À faire | ⚠ demande l'e-mail et le téléphone, voir [ADR 0007](../technique/decisions/0007-donnees-minimales.md) |

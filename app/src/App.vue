@@ -25,5 +25,6 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #1c1c1c; }
 .bar { display: flex; justify-content: space-between; padding: .75rem 1rem; background: #1f6f5c; color: #fff; }
 .error { margin: 0; padding: .5rem 1rem; background: #fde8e8; color: #8a1c1c; font-size: .85rem; }
 .status { font-size: .85rem; opacity: .9; }
-main { padding: 1rem; max-width: 40rem; margin: 0 auto; }
+main { padding: 1rem; max-width: 70rem; margin: 0 auto; }
+.bar { flex-wrap: wrap; gap: .25rem 1rem; }
 </style>

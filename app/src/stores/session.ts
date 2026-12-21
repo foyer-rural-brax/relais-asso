@@ -3,12 +3,17 @@ import { api } from '../api/client'
 
 export type Role = 'animateur' | 'referent' | 'correspondant'
 /** Rôles par activité, pour l'affichage : les droits réels sont vérifiés par le serveur. */
-interface Me { id: string; name: string; isAdmin: boolean; roles: { activityId: string; role: Role }[] }
+interface Me { id: string; name: string; firstName: string; isAdmin: boolean; roles: { activityId: string; role: Role }[] }
 
 /** La session réelle est un cookie HttpOnly ; ici on garde seulement le profil pour l'affichage hors-ligne. */
 export const useSession = defineStore('session', {
   state: () => ({ me: null as Me | null }),
-  getters: { isAuthenticated: (s) => s.me !== null },
+  getters: {
+    isAuthenticated: (s) => s.me !== null,
+    /** Affichage seulement : le serveur vérifie les droits. */
+    canWrite: (s) => (activityId: string) =>
+      s.me?.roles.some((r) => r.activityId === activityId && r.role !== 'correspondant') ?? false,
+  },
   actions: {
     restore() {
       const raw = localStorage.getItem('me')
