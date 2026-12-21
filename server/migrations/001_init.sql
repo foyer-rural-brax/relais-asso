@@ -1,7 +1,7 @@
 -- Schéma initial (décisions 0007, 0011). Les identifiants des tables métier sont des UUID générés côté client ou
 -- serveur. Dates : horodatages en ISO 8601 UTC, date d'une session en AAAA-MM-JJ.
 --
--- Réécrite avant tout déploiement : les migrations sont en ajout seul à partir de la première mise en service
+-- Les migrations sont en ajout seul à partir de la première mise en service ; jusque-là ce fichier peut être modifié
 -- (décision 0012). Pas de BEGIN, COMMIT ni PRAGMA : le Migrator ouvre la transaction et contrôle les clés étrangères.
 --
 -- Historique conservé : les clés étrangères des données de présence sont en RESTRICT (aucune suppression en

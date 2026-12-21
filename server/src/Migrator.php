@@ -74,7 +74,8 @@ final class Migrator
             if ($row['checksum'] !== self::checksum($files[$name])) {
                 throw new MigrationException(
                     "La migration $name a été modifiée après avoir été appliquée. Les migrations sont en ajout seul : "
-                    . 'rétablir le fichier d\'origine et écrire une nouvelle migration.'
+                    . 'rétablir le fichier d\'origine et écrire une nouvelle migration. '
+                    . 'En développement, avant la première mise en service, recréer plutôt la base (supprimer var/relais.sqlite et ses -wal / -shm).'
                 );
             }
             $applied[] = $name;
@@ -105,13 +106,6 @@ final class Migrator
     private function ensureTable(): void
     {
         $this->pdo->exec('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL, checksum TEXT NOT NULL)');
-        $columns = $this->pdo->query("SELECT name FROM pragma_table_info('schema_migrations')")->fetchAll(PDO::FETCH_COLUMN);
-        if (!in_array('checksum', $columns, true)) {
-            throw new MigrationException(
-                'Cette base a été créée avant la première version du schéma (base de développement) : '
-                . 'la supprimer (fichier var/relais.sqlite et ses -wal / -shm) pour la recréer.'
-            );
-        }
     }
 
     /** @return array<string,string> nom => chemin, trié */

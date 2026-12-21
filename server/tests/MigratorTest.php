@@ -166,15 +166,6 @@ final class MigratorTest extends TestCase
         $this->assertSame(1, (int) $copy->query('SELECT COUNT(*) FROM a')->fetchColumn());
     }
 
-    public function testExplainsHowToRecoverFromADatabaseOfAnEarlierPrototype(): void
-    {
-        $pdo = $this->db();
-        $pdo->exec('CREATE TABLE schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)'); // format d'avant la 1re version
-        $this->expectException(MigrationException::class);
-        $this->expectExceptionMessage('base de développement');
-        $this->migrator($pdo, $this->migrations(['001_a.sql' => 'CREATE TABLE a (x);']))->run();
-    }
-
     public function testStatusListsAppliedAndPending(): void
     {
         $dir = $this->migrations(['001_a.sql' => 'CREATE TABLE a (x);']);
