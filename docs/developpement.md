@@ -17,7 +17,7 @@ cd server
 composer install
 cp .env.example .env            # APP_ENV=dev, MAIL_TRANSPORT=log : les codes sont écrits dans var/mail.log
 php bin/migrate.php             # facultatif : l'API migre d'elle-même au démarrage ; --status pour voir l'état
-                                # (si une migration a été réécrite avant tout déploiement : supprimer var/relais.sqlite*)
+                                # (avant la première mise en service, après avoir modifié 001_init.sql : supprimer var/relais.sqlite* pour recréer la base)
 php bin/create-user.php moi@exemple.fr Prénom Nom admin
 php bin/seed-demo.php           # données fictives (demo@example.org)
 php -S localhost:8080 -t public bin/dev-router.php   # API + PWA construite (DIST_DIR, défaut ../app/dist)

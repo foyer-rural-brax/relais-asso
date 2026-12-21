@@ -10,7 +10,7 @@ Une page par fonction, dans l'ordre où on les développe, chacune liée au para
 
 | Spécification | Cahier | Points à préciser |
 |---|---|---|
-| [Acteurs et utilisateurs](acteurs.md) | § 3, § 9, § 11 | *proposition rédigée* : rôles par activité, droits, points ouverts |
+| [Acteurs et utilisateurs](acteurs.md) | § 3, § 9, § 11 | *rédigée* : rôles par activité, droits, points ouverts |
 | Pointage d'une séance | § 3, annexe A | « tous présents » puis absents, date proposée, validation, hors-ligne, deux animateurs en parallèle |
 | Correction et annulation d'une séance | § 3, § 7 | délai de correction, trace des modifications, séance annulée |
 | Non-inscrits présents | § 3, § 11 | saisie, commentaire, destinataires |
