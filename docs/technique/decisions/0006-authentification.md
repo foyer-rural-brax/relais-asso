@@ -5,14 +5,14 @@
 
 ## Contexte
 
-Une cinquantaine d'animateurs bénévoles, souvent peu à l'aise avec les mots de passe, sur leur propre téléphone, et un mode hors-ligne : la session doit survivre longtemps sans réseau. Le cahier exige un accès individuel sécurisé et des droits adaptés à la fonction (§ 9).
+Une cinquantaine d'animateurs et de référents, souvent peu à l'aise avec les mots de passe, sur leur propre téléphone, et un mode hors-ligne : la session doit survivre longtemps sans réseau. Le cahier exige un accès individuel sécurisé et des droits adaptés à la fonction (§ 9).
 
 ## Décision
 
 - **Code à 6 chiffres envoyé par e-mail** (10 minutes, usage unique, 5 essais). Un code plutôt qu'un lien : sur iPhone, un lien s'ouvrirait dans Safari et non dans la PWA installée.
 - **Appareil de confiance** : jeton aléatoire de 256 bits en cookie, **seul son HMAC est stocké** ; validité 90 jours renouvelée à chaque usage ; révocable par l'administrateur.
 - **Anti-énumération et débit** : réponse identique pour une adresse connue ou non ; 5 demandes par heure et par adresse, 20 par IP.
-- **Rôles** : `animateur` (ses activités), `correspondant` (celles qu'il suit), `admin` (tout). Le périmètre est appliqué côté serveur à chaque lecture et écriture.
+- **Rôles par activité** ([0011](0011-roles-par-activite-et-historique.md)) : `animateur` et `referent` (écrivent les présences de leurs activités), `correspondant` (lit celles qu'il suit), et `is_admin` (tout). Un simple inscrit n'a pas de compte. Le périmètre est appliqué côté serveur à chaque lecture et écriture, d'après les rôles du moment.
 - **Administrateurs** : TOTP en plus du code (à faire).
 
 Détail : [authentification.md](../authentification.md).

@@ -5,7 +5,7 @@
 
 ## Contexte
 
-Peps'up est le référentiel des adhérents ; il contient des données sensibles (mineurs, santé, allergies). Son API est en **lecture seule**, limitée à 10 appels par minute, sans webhook ; la clé s'obtient auprès du support, par un gestionnaire de l'association. Il n'existe pas de route « activités » : les inscrits se déduisent des groupes des contacts (à valider, voir [pepsup.md](../pepsup.md)).
+Peps'up est le référentiel des adhérents ; il contient des données sensibles (mineurs, santé, allergies). Son API est en **lecture seule**, limitée à 10 appels par minute, sans webhook ; la clé s'obtient auprès du support, par un gestionnaire de l'association. Il n'existe pas de route « activités » : les inscrits d'un créneau se déduisent des groupes des contacts (à valider, voir [pepsup.md](../pepsup.md)).
 
 ## Décision
 
@@ -13,10 +13,10 @@ Peps'up est le référentiel des adhérents ; il contient des données sensibles
 - **Synchronisation périodique** (cron nocturne `bin/pepsup-sync.php`, plus déclenchement manuel) ; aucun appel à Peps'up pendant le pointage ; en cas d'échec, on garde les dernières données valides.
 - **Minimisation** (`ContactMapper`) : on ne conserve que l'identifiant Peps'up, le nom, le prénom et l'e-mail. Jamais de date de naissance, de santé ni d'allergie.
 - Les présences sont **propres à l'application** et indépendantes des changements d'inscription dans Peps'up (cahier § 7).
-- Les identifiants Peps'up sont gardés (`pepsup_id`) pour rapprocher les personnes, les utilisateurs étant rapprochés par e-mail.
+- Les identifiants Peps'up sont gardés (`pepsup_id`) pour rapprocher les personnes, les personnes ayant un rôle étant rapprochées par e-mail.
 
 ## Conséquences
 
 - **Écart à traiter** : l'export de la liste des adhérents avec e-mail et téléphone (cahier § 3) demande des données que l'on ne stocke pas. Options : ne pas les stocker et les relire dans Peps'up à la demande (réservé aux animateurs de l'activité, jamais mis en cache hors-ligne), ou étendre la minimisation avec accord du CA et mention dans le registre RGPD. À décider avant de développer l'export.
-- Le travail réel dépend du contenu du champ `groups` de `/contacts` : si les groupes dynamiques n'y figurent pas, il faudra un repli (groupes fixes par activité, champ personnalisé, ou import manuel).
-- Les animateurs doivent être des contacts Peps'up avec une adresse e-mail ; les autres sont ajoutés à la main par l'administrateur.
+- Le travail réel dépend du contenu du champ `groups` de `/contacts` : si les groupes dynamiques n'y figurent pas, il faudra un repli (groupe fixe par créneau, champ personnalisé, ou import manuel).
+- Les animateurs, référents et correspondants doivent être des contacts Peps'up avec une adresse e-mail ; sinon l'administrateur les ajoute à la main. Les activités et les créneaux se créent dans l'application, seuls les inscrits et le lien créneau-groupe viennent de Peps'up ([0011](0011-roles-par-activite-et-historique.md)).

@@ -5,7 +5,7 @@
 
 ## Contexte
 
-Le serveur envoie des e-mails : codes de connexion (voir [0006](0006-authentification.md)) et, plus tard, relances aux animateurs et notifications aux correspondants du CA. La fonction `mail()` de PHP, envoyée depuis le serveur lui-même, finit souvent en spam sans configuration soignée (SPF, DKIM, réputation de l'adresse IP). Un code de connexion qui n'arrive pas empêche d'utiliser l'application. Le projet vise un coût d'exploitation nul.
+Le serveur envoie des e-mails : codes de connexion (voir [0006](0006-authentification.md)) et, plus tard, relances aux animateurs et référents et notifications aux correspondants du CA. La fonction `mail()` de PHP, envoyée depuis le serveur lui-même, finit souvent en spam sans configuration soignée (SPF, DKIM, réputation de l'adresse IP). Un code de connexion qui n'arrive pas empêche d'utiliser l'application. Le projet vise un coût d'exploitation nul.
 
 ## Décision
 
