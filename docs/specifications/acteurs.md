@@ -15,13 +15,13 @@ Cahier des charges : [§ 3](../cahier-des-charges/README.md) (animateurs), [§ 4
 | **Personne** | Un contact Peps'up connu de l'application. Tout acteur ci-dessous en est une. |
 | **Activité** | Une activité du foyer, créée dans l'application. Elle a un ou plusieurs créneaux. |
 | **Créneau** | Une récurrence hebdomadaire d'une activité (jour, heure, par exemple « lundi 18 h »). Il correspond à un groupe Peps'up et a ses propres inscrits. |
-| **Séance** | Une date réelle d'un créneau, pour laquelle on fait l'appel. Exposée comme `sessions` dans l'API. |
+| **Session** | Une date réelle d'un créneau, pour laquelle on fait l'appel (« session » dans le cahier des charges). |
 | **Inscrit** (ou participant) | Une personne inscrite à un créneau dans Peps'up. Elle figure sur la feuille d'appel de ce créneau. |
-| **Animateur** | Anime une activité sans en être participant. Déclare les présences. |
-| **Référent** | Personne désignée pour déclarer les présences de son activité, avec ou sans inscription à un créneau. |
+| **Animateur** | Anime une activité. Déclare les présences, qu'il soit ou non inscrit à un de ses créneaux. |
+| **Référent** | Personne désignée pour déclarer les présences de son activité, plutôt en l'absence d'animateur, avec ou sans inscription à un créneau. |
 | **Correspondant** | Fait le lien entre une activité et le conseil d'administration (CA). Lecture seule. |
 | **Administrateur** | Gère l'application : activités suivies, affectations, relances, synchronisation. |
-| **Non-inscrit présent** | Personne présente à une séance sans être inscrite (« vient tester »). Pas un acteur : une ligne saisie à la main. |
+| **Non-inscrit présent** | Personne présente à une session sans être inscrite (« vient tester »). Pas un acteur : une ligne saisie à la main. |
 
 ## 3. Les rôles
 
@@ -29,7 +29,7 @@ Les rôles sont **par activité** (ils valent pour tous ses créneaux), sauf adm
 
 | Rôle | Par activité | Inscrit à l'activité ? | Se connecte ? |
 |---|---|---|---|
-| Animateur | 0 à N | **Non**, mais peut l'être à une autre activité | Oui |
+| Animateur | 0 à N | Indifférent (à un, plusieurs ou aucun créneau) | Oui |
 | Référent | 0 à N | Indifférent (à un, plusieurs ou aucun créneau) | Oui |
 | Correspondant | 0 à N | Indifférent | Oui |
 | Inscrit simple | N | Oui | Non (pas de compte) |
@@ -37,12 +37,11 @@ Les rôles sont **par activité** (ils valent pour tous ses créneaux), sauf adm
 
 Règles :
 
-- **Au moins un animateur ou un référent par activité.** Il peut n'y avoir aucun animateur ; il y a alors au moins un référent. Ce sont eux qui remplissent la fiche de présence de chaque séance.
+- **Au moins un animateur ou un référent par activité.** Il peut n'y avoir aucun animateur ; il y a alors au moins un référent. Ce sont eux qui remplissent la fiche de présence de chaque session.
 - **Au moins un correspondant par activité.**
 - Une activité qui ne respecte pas l'une de ces deux règles est signalée à l'administrateur, mais n'est pas bloquée (sinon on ne pourrait plus remplacer le dernier titulaire).
-- Un **animateur n'est inscrit à aucun créneau de l'activité qu'il anime** : il n'apparaît sur aucune de ses feuilles d'appel.
-- Un **référent** déclare les présences comme un animateur. Il figure sur la feuille d'appel d'un créneau seulement s'il y est inscrit.
-- Un correspondant peut aussi être inscrit, animateur ou référent d'une **autre** activité.
+- Aucune règle n'oblige ou n'interdit l'inscription d'un animateur, d'un référent ou d'un correspondant à un créneau de son activité. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite.
+- Une personne peut avoir des rôles différents sur des activités différentes, et être inscrite à des créneaux de n'importe quelle activité.
 - **Tout acteur est un contact Peps'up** avec une adresse e-mail, qui sert à la connexion (voir [authentification](../technique/authentification.md)).
 
 ## 4. Droits
@@ -52,10 +51,10 @@ Règles :
 | Voir les activités qui lui sont affectées | ✔ | ✔ | ✔ (celles qu'il suit) | ✔ (toutes) |
 | Voir la feuille d'appel et l'historique d'une activité | ✔ | ✔ | ✔ | ✔ |
 | Déclarer ou corriger les présences | ✔ | ✔ | ✘ | ✔ |
-| Annuler une séance | ✔ | ✔ | ✘ | ✔ |
+| Annuler une session | ✔ | ✔ | ✘ | ✔ |
 | Saisir un non-inscrit présent | ✔ | ✔ | ✘ | ✔ |
 | Voir les relances de ses activités | ✔ | ✔ | ✔ | ✔ |
-| Être prévenu d'une séance sans appel | ✔ (relance) | ✔ (relance) | ✔ (information) | ✔ |
+| Être prévenu d'une session sans appel | ✔ (relance) | ✔ (relance) | ✔ (information) | ✔ |
 | Tableau de bord global, configuration | ✘ | ✘ | ✘ | ✔ |
 | Attribuer les rôles aux personnes | ✘ | ✘ | ✘ | ✔ |
 
@@ -76,12 +75,12 @@ Peps'up ne sait pas qui anime, référence ou suit une activité, ni quand elle 
 
 ## 6. Scénarios
 
-1. **Animateur seul.** Marie anime le yoga. Elle n'est pas sur la feuille d'appel. Elle ouvre la séance et coche les présents.
+1. **Animateur non inscrit.** Marie anime le yoga et n'y est pas inscrite : elle n'est pas sur la feuille d'appel. Elle ouvre la session et coche les présents.
 2. **Activité sans animateur.** Le jeu de société n'a pas d'animateur : Paul, inscrit au créneau du mardi, en est le référent. Il apparaît sur la feuille d'appel du mardi et déclare les présences, y compris la sienne. Il n'est pas inscrit au créneau du jeudi : il le pointe sans y figurer.
-3. **Animateur et participant ailleurs.** Marie anime le yoga et est inscrite à la randonnée. Pour le yoga elle déclare les présences ; pour la randonnée elle est une simple participante.
+3. **Animateur et participant.** Marie anime le yoga et est inscrite à la randonnée. Pour le yoga elle déclare les présences ; pour la randonnée elle est une simple participante. Si elle s'inscrivait aussi au créneau du yoga, elle figurerait sur sa feuille d'appel tout en continuant à la remplir.
 4. **Correspondant.** Luc, membre du CA, suit la randonnée et le yoga. Il consulte leurs présences et leurs relances, sans pouvoir les modifier.
-5. **Plusieurs créneaux.** La robotique a deux créneaux, lundi et jeudi, avec des inscrits différents. Chaque séance a sa feuille d'appel, remplie par les animateurs et référents de la robotique.
-6. **Plusieurs animateurs en parallèle.** Deux animateurs ouvrent la même séance : la présence est unique par séance et par inscrit, la dernière écriture l'emporte, sans doublon (voir l'idempotence dans l'[architecture](../technique/architecture.md)).
+5. **Plusieurs créneaux.** La robotique a deux créneaux, lundi et jeudi, avec des inscrits différents. Chaque session a sa feuille d'appel, remplie par les animateurs et référents de la robotique.
+6. **Plusieurs animateurs en parallèle.** Deux animateurs ouvrent la même session : la présence est unique par session et par inscrit, la dernière écriture l'emporte, sans doublon (voir l'idempotence dans l'[architecture](../technique/architecture.md)).
 
 ## 7. Données concernées
 
@@ -94,10 +93,10 @@ erDiagram
     activities ||--o{ slots : "se tient en"
     activities ||--o{ activity_roles : "a"
     slots ||--o{ enrollments : "compte"
-    slots ||--o{ meetings : "tient"
-    meetings ||--o{ attendances : "contient"
+    slots ||--o{ sessions : "tient"
+    sessions ||--o{ attendances : "contient"
     enrollments ||--o{ attendances : "est pointée"
-    meetings ||--o{ guest_attendances : "accueille"
+    sessions ||--o{ guest_attendances : "accueille"
 
     people {
         text id PK
@@ -130,7 +129,7 @@ Détail du schéma et des contraintes : [architecture](../technique/architecture
 ## 8. Points ouverts
 
 - **L'administrateur est-il toujours un contact Peps'up ?** Le cahier le suppose (coordonnées des administrateurs lues dans Peps'up). À confirmer ; sinon, `pepsup_id` reste vide pour lui.
-- **Référent et animateur : différence de traitement ?** Ici ils ont les mêmes droits ; la seule différence est qu'un animateur n'est pas inscrit à son activité. À confirmer qu'aucune différence d'affichage ou de relance n'est attendue.
+- **Faut-il garder deux rôles, animateur et référent ?** Ils ont les mêmes droits et aucune règle d'inscription ne les distingue. Si aucune différence d'affichage, de relance ou de droit n'est attendue, un seul rôle suffirait.
 - **Vérifier le contenu de `groups` dans Peps'up** (voir [pepsup.md](../technique/pepsup.md)) : s'il permet de reconnaître les animateurs, référents et correspondants, les rôles pourraient être pré-remplis.
 - **Correspondant : relances** : reçoit-il le même e-mail que l'animateur, ou un récapitulatif séparé ?
 - **Administrateur : TOTP** obligatoire (voir [authentification](../technique/authentification.md)), non implémenté.
@@ -140,8 +139,8 @@ Détail du schéma et des contraintes : [architecture](../technique/architecture
 
 - Un utilisateur ne voit que les activités sur lesquelles il a un rôle (l'administrateur voit tout).
 - Un correspondant lit les présences de ses activités et reçoit un refus sur toute écriture.
-- Un animateur n'est inscrit à aucun créneau de l'activité qu'il anime ; un référent peut l'être ou non.
-- Chaque créneau a ses propres inscrits ; la feuille d'appel d'une séance ne liste que ceux de son créneau.
+- Un animateur, un référent ou un correspondant peut être inscrit à un, plusieurs ou aucun créneau de son activité.
+- Chaque créneau a ses propres inscrits ; la feuille d'appel d'une session ne liste que ceux de son créneau.
 - Une activité sans animateur ni référent, ou sans correspondant, est signalée à l'administrateur.
 - Une personne peut avoir des rôles différents sur des activités différentes.
 - Un inscrit simple ne peut pas se connecter.
