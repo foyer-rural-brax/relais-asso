@@ -20,7 +20,7 @@ Peps'up ne sait pas dire qui anime, référence ou suit une activité ([0007](00
 
 ## Décision
 
-**Vocabulaire.** Un **créneau** (`slots`) est la récurrence hebdomadaire d'une activité ; une **session** (`sessions`, « session » dans le cahier des charges) est une date réelle d'un créneau. Le mot « session » ne désigne jamais le créneau. La connexion d'une personne n'est pas une session : elle s'appelle un **appareil** (`devices`).
+**Vocabulaire.** Un **créneau** (`slots`) est la récurrence hebdomadaire d'une activité ; une **session** (`sessions`, « séance » dans le cahier des charges) est une date réelle d'un créneau. Le mot « session » ne désigne jamais le créneau. La connexion d'une personne n'est pas une session : elle s'appelle un **appareil** (`devices`).
 
 **Une identité unique, `people`.** Elle remplace `users` et l'identité portée par `members`. Une personne est un contact Peps'up (`pepsup_id` unique) ; l'e-mail sert à la connexion. Les tables `devices` et `login_codes` pointent vers `people`. Un indicateur `is_admin` marque l'administrateur, seul rôle global.
 
@@ -29,7 +29,7 @@ Peps'up ne sait pas dire qui anime, référence ou suit une activité ([0007](00
 - `activities` : créées et gérées dans l'application (nom, catégorie, saison). La colonne `pepsup_ref` disparaît, le lien avec Peps'up passe par les créneaux.
 - `slots` : un créneau d'une activité (jour de la semaine, heure de début, libellé facultatif) lié à un **groupe Peps'up** (`pepsup_group_id`, unique). Créé et géré dans l'application.
 - `enrollments` : la **participation** d'une personne à un **créneau**, venue de Peps'up (appartenance au groupe). `left_at` vaut `NULL` tant que la personne est inscrite.
-- `sessions` : une session, rattachée à un créneau, unique par `(slot_id, date)`. Elle remplace la table des sessions de `001`, qui est renommée.
+- `sessions` : une session, rattachée à un créneau, unique par `(slot_id, date)`. Elle remplace la table des séances de `001`, qui est renommée.
 - `attendances` : la **présence**, rattachée à la session et à l'inscription (`enrollment_id`), unique par couple.
 
 **Des rôles par activité :** `activity_roles` (`animateur`, `referent`, `correspondant`) remplace `activity_users`, avec la clé primaire `(activity_id, person_id, role)`. Le rôle vaut pour tous les créneaux de l'activité. Il est propre à l'application.
