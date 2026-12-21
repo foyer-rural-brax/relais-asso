@@ -153,7 +153,7 @@ Les rôles dépendent de l'**activité** (voir [acteurs et utilisateurs](../spec
 | `animateur` | une activité | indifférent (à un, plusieurs ou aucun créneau) | déclare les présences |
 | `referent` | une activité | en général oui, à un ou plusieurs créneaux (non obligatoire) | déclare les présences |
 | `correspondant` | une activité | indifférent | lit les présences et les relances |
-| `is_admin` | global | indifférent | tout, plus la configuration |
+| `is_admin` | global | indifférent | lit tout et configure ; n'écrit pas les présences |
 
 Un **inscrit simple** (aucun rôle) n'a pas de compte. Chaque activité a au moins un animateur ou un référent, et au moins un correspondant : contrôle applicatif et signalement, pas une contrainte SQL. Aucune règle d'inscription ne lie ces rôles aux créneaux.
 
@@ -192,7 +192,7 @@ En cas d'échec de la synchronisation avec Peps'up, les données précédentes r
 - Les inscrits d'une session sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite, quel que soit son rôle.
 - Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la session. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.
 - L'**effacement RGPD** d'une personne se fait par anonymisation de sa ligne `people`, pas par suppression : les statistiques de présence restent justes.
-- Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (`SyncService`) ; la PWA n'est qu'une commodité. Écriture : animateurs et référents de l'activité, plus l'administrateur ; lecture seule : correspondants de l'activité.
+- Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (`SyncService`) ; la PWA n'est qu'une commodité. Écriture : animateurs et référents de l'activité seulement ; lecture seule : correspondants de l'activité et administrateur.
 
 ## Hébergement visé
 

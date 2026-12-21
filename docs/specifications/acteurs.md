@@ -50,15 +50,17 @@ Règles :
 |---|:-:|:-:|:-:|:-:|
 | Voir les activités qui lui sont affectées | ✔ | ✔ | ✔ (celles qu'il suit) | ✔ (toutes) |
 | Voir la feuille d'appel et l'historique d'une activité | ✔ | ✔ | ✔ | ✔ |
-| Déclarer ou corriger les présences | ✔ | ✔ | ✘ | ✔ |
-| Annuler une session | ✔ | ✔ | ✘ | ✔ |
-| Saisir un non-inscrit présent | ✔ | ✔ | ✘ | ✔ |
+| Déclarer ou corriger les présences | ✔ | ✔ | ✘ | ✘ |
+| Annuler une session | ✔ | ✔ | ✘ | ✘ |
+| Saisir un non-inscrit présent | ✔ | ✔ | ✘ | ✘ |
 | Voir les relances de ses activités | ✔ | ✔ | ✔ | ✔ |
 | Être prévenu d'une session sans appel | ✔ (relance) | ✔ (relance) | ✔ (information) | ✔ |
 | Tableau de bord global, configuration | ✘ | ✘ | ✘ | ✔ |
 | Attribuer les rôles aux personnes | ✘ | ✘ | ✘ | ✔ |
 
 Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (voir [architecture](../technique/architecture.md#conception-de-la-présence)). La PWA n'est qu'une commodité d'affichage.
+
+Le statut d'administrateur ne donne **aucun droit d'écriture sur les présences** : un administrateur qui doit faire l'appel reçoit le rôle d'animateur ou de référent de l'activité. Le serveur ne l'applique pas encore (à corriger avec [#12](https://github.com/foyer-rural-brax/relais-asso/issues/12)).
 
 L'inscrit simple n'a pas de compte : il ne voit rien dans l'application.
 
