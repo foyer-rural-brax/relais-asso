@@ -75,7 +75,7 @@ final class AuthService
      * Vérifie le code. En cas de succès, crée un appareil et retourne [profil, jeton en clair].
      * Le jeton n'est jamais stocké en clair : seul son hachage l'est.
      *
-     * @return array{0: array{id:string,name:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}, 1: string}|null
+     * @return array{0: array{id:string,name:string,firstName:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}, 1: string}|null
      */
     public function verifyCode(string $email, string $code, string $userAgent): ?array
     {
@@ -114,7 +114,7 @@ final class AuthService
     /**
      * Retrouve l'utilisateur d'un jeton d'appareil et prolonge sa durée de vie (glissante).
      *
-     * @return array{id:string,name:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}|null
+     * @return array{id:string,name:string,firstName:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}|null
      */
     public function authenticate(string $token): ?array
     {
@@ -169,7 +169,7 @@ final class AuthService
      * Retrouve l'utilisateur d'une clé d'API (jeton Bearer). Mêmes droits qu'une session de la personne, à l'instant
      * de la requête ; la portée de la clé peut seulement les restreindre.
      *
-     * @return array{user: array{id:string,name:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}, scope:string}|null
+     * @return array{user: array{id:string,name:string,firstName:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}, scope:string}|null
      */
     public function authenticateApiKey(string $token): ?array
     {
@@ -217,7 +217,7 @@ final class AuthService
      * les droits sont vérifiés côté serveur à chaque requête).
      *
      * @param array<string,mixed> $user
-     * @return array{id:string,name:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}
+     * @return array{id:string,name:string,firstName:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}
      */
     private function profile(array $user): array
     {
@@ -226,6 +226,7 @@ final class AuthService
         return [
             'id' => $user['id'],
             'name' => $user['first_name'] . ' ' . $user['last_name'],
+            'firstName' => $user['first_name'],
             'isAdmin' => (int) $user['is_admin'] === 1,
             'roles' => $st->fetchAll(),
         ];

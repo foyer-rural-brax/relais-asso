@@ -93,6 +93,7 @@ final class OpenApi
             'Profile' => $obj([
                 'id' => $str,
                 'name' => $str,
+                'firstName' => $str,
                 'isAdmin' => ['type' => 'boolean'],
                 'roles' => ['type' => 'array', 'items' => $obj([
                     'activityId' => $str,

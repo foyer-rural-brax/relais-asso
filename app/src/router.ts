@@ -6,6 +6,7 @@ export const router = createRouter({
   routes: [
     { path: '/connexion', name: 'login', component: () => import('./views/LoginView.vue') },
     { path: '/', name: 'activities', component: () => import('./views/ActivitiesView.vue'), meta: { auth: true } },
+    { path: '/appel/:activityId', name: 'call', component: () => import('./views/CallView.vue'), meta: { auth: true } },
   ],
 })
 
