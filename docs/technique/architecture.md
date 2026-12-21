@@ -55,10 +55,10 @@ erDiagram
     activities ||--o{ slots : "se tient en"
     activities ||--o{ activity_roles : "a"
     slots ||--o{ enrollments : "compte"
-    slots ||--o{ meetings : "tient"
-    meetings ||--o{ attendances : "contient"
+    slots ||--o{ sessions : "tient"
+    sessions ||--o{ attendances : "contient"
     enrollments ||--o{ attendances : "est pointée"
-    meetings ||--o{ guest_attendances : "accueille"
+    sessions ||--o{ guest_attendances : "accueille"
 
     people {
         text id PK
@@ -94,7 +94,7 @@ erDiagram
         text person_id PK
         text role PK "animateur, referent, correspondant"
     }
-    meetings {
+    sessions {
         text id PK
         text slot_id FK
         text date "unique par créneau"
@@ -102,14 +102,14 @@ erDiagram
     }
     attendances {
         text id PK
-        text meeting_id FK
+        text session_id FK
         text enrollment_id FK
-        int present "unique par séance et inscription"
+        int present "unique par session et inscription"
         text updated_at
     }
     guest_attendances {
         text id PK
-        text meeting_id FK
+        text session_id FK
         text first_name
         text last_name
         text comment
@@ -133,9 +133,9 @@ erDiagram
 
 `auth_throttle` (limitation de débit, clé = e-mail ou IP) n'a pas de relation. Les identifiants des tables métier sont des UUID. Détail : `server/migrations/`.
 
-**Qui écrit quoi.** La synchronisation Peps'up écrit `people` et `enrollments`, à partir des groupes liés aux créneaux. L'application écrit `activities`, `slots`, `activity_roles`, `meetings`, `attendances` et `guest_attendances`. La synchronisation ne touche jamais aux activités, aux créneaux ni aux rôles.
+**Qui écrit quoi.** La synchronisation Peps'up écrit `people` et `enrollments`, à partir des groupes liés aux créneaux. L'application écrit `activities`, `slots`, `activity_roles`, `sessions`, `attendances` et `guest_attendances`. La synchronisation ne touche jamais aux activités, aux créneaux ni aux rôles.
 
-**Clés étrangères.** `ON DELETE RESTRICT` vers tout ce qui porte de l'historique (`enrollments`, `meetings`, `slots`, `activities`, `people`) ; `CASCADE` seulement pour `activity_roles`, `devices` et `login_codes`. `PRAGMA foreign_keys = ON` est requis à chaque connexion.
+**Clés étrangères.** `ON DELETE RESTRICT` vers tout ce qui porte de l'historique (`enrollments`, `sessions`, `slots`, `activities`, `people`) ; `CASCADE` seulement pour `activity_roles`, `devices` et `login_codes`. `PRAGMA foreign_keys = ON` est requis à chaque connexion.
 
 ## Rôles
 
@@ -143,12 +143,12 @@ Les rôles dépendent de l'**activité** (voir [acteurs et utilisateurs](../spec
 
 | Rôle | Portée | Inscrit à un créneau de l'activité | Droits |
 |---|---|---|---|
-| `animateur` | une activité | non | déclare les présences |
+| `animateur` | une activité | indifférent (à un, plusieurs ou aucun créneau) | déclare les présences |
 | `referent` | une activité | indifférent (à un, plusieurs ou aucun créneau) | déclare les présences |
 | `correspondant` | une activité | indifférent | lit les présences et les relances |
 | `is_admin` | global | indifférent | tout, plus la configuration |
 
-Un **inscrit simple** (aucun rôle) n'a pas de compte. Chaque activité a au moins un animateur ou un référent, et au moins un correspondant : contrôle applicatif et signalement, pas une contrainte SQL. Seule règle tenue par un *trigger* SQLite : un animateur n'est inscrit à aucun créneau de l'activité qu'il anime.
+Un **inscrit simple** (aucun rôle) n'a pas de compte. Chaque activité a au moins un animateur ou un référent, et au moins un correspondant : contrôle applicatif et signalement, pas une contrainte SQL. Aucune règle d'inscription ne lie ces rôles aux créneaux.
 
 ## Flux de données
 
@@ -166,7 +166,7 @@ sequenceDiagram
     S->>S: ne garde que id, nom, prénom, e-mail
 
     A->>S: GET /api/sync/pull
-    S-->>A: ses activités, inscriptions, séances, présences
+    S-->>A: ses activités, inscriptions, sessions, présences
     N->>A: coche les absents, valide l'appel
     A->>A: écrit en local et ajoute à la file d'envoi
     Note over N,A: fonctionne sans réseau
@@ -176,14 +176,14 @@ sequenceDiagram
     A->>A: retire de la file ce qui est traité
 ```
 
-En cas d'échec de la synchronisation avec Peps'up, les données précédentes restent. Les relances aux animateurs (cron hebdomadaire sur les séances sans appel, calculées d'après le jour et l'heure des créneaux) sont à venir.
+En cas d'échec de la synchronisation avec Peps'up, les données précédentes restent. Les relances aux animateurs (cron hebdomadaire sur les sessions sans appel, calculées d'après le jour et l'heure des créneaux) sont à venir.
 
 ## Conception de la présence
 
-- Une activité a un ou plusieurs **créneaux** hebdomadaires (`slots`), chacun avec ses propres inscrits et lié à un groupe Peps'up. Une **séance** (`meetings`, exposée comme `sessions`) est une date réelle d'un créneau, unique par créneau et par date. Une séance annulée est une séance sans présences, marquée comme telle (à ajouter).
-- Une **présence** est unique par séance et par inscription (`UNIQUE (meeting_id, enrollment_id)`) : renvoyer la même ligne la met à jour.
-- Les inscrits d'une séance sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle séance ne propose que les inscrits actifs. Un animateur ne figure sur aucune feuille d'appel de son activité ; un référent figure sur celle d'un créneau seulement s'il y est inscrit.
-- Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la séance. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.
+- Une activité a un ou plusieurs **créneaux** hebdomadaires (`slots`), chacun avec ses propres inscrits et lié à un groupe Peps'up. Une **session** (`sessions`, « session » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session annulée est une session sans présences, marquée comme telle (à ajouter).
+- Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour.
+- Les inscrits d'une session sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite, quel que soit son rôle.
+- Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la session. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.
 - L'**effacement RGPD** d'une personne se fait par anonymisation de sa ligne `people`, pas par suppression : les statistiques de présence restent justes.
 - Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (`canAccess`) ; la PWA n'est qu'une commodité. Écriture : animateurs et référents de l'activité, plus l'administrateur ; lecture seule : correspondants de l'activité.
 
