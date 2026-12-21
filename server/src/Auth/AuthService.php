@@ -17,6 +17,13 @@ final class AuthService
     public const MAX_REQUESTS_PER_HOUR_EMAIL = 5;
     public const MAX_REQUESTS_PER_HOUR_IP = 20;
 
+    /**
+     * Qui peut se connecter : une personne active qui est administrateur ou tient un rôle sur au moins une activité.
+     * Un simple inscrit n'a pas de compte (décision 0011). Évalué aussi à chaque requête : retirer ses rôles
+     * à une personne coupe l'accès de ses appareils.
+     */
+    private const CAN_LOGIN = 'p.active = 1 AND (p.is_admin = 1 OR EXISTS (SELECT 1 FROM activity_roles r WHERE r.person_id = p.id))';
+
     public function __construct(
         private PDO $pdo,
         private Mailer $mailer,
@@ -46,16 +53,16 @@ final class AuthService
             || !$this->throttle('ip:' . $ip, self::MAX_REQUESTS_PER_HOUR_IP)) {
             return;
         }
-        $st = $this->pdo->prepare('SELECT id, first_name FROM users WHERE email = ? AND active = 1');
+        $st = $this->pdo->prepare('SELECT p.id, p.first_name FROM people p WHERE p.email = ? AND ' . self::CAN_LOGIN);
         $st->execute([$email]);
         $user = $st->fetch();
         if (!$user) {
             return;
         }
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $this->pdo->prepare('UPDATE login_codes SET used_at = ? WHERE user_id = ? AND used_at IS NULL')
+        $this->pdo->prepare('UPDATE login_codes SET used_at = ? WHERE person_id = ? AND used_at IS NULL')
             ->execute([$this->iso($this->now()), $user['id']]);
-        $this->pdo->prepare('INSERT INTO login_codes (user_id, code_hash, expires_at, created_at) VALUES (?,?,?,?)')
+        $this->pdo->prepare('INSERT INTO login_codes (person_id, code_hash, expires_at, created_at) VALUES (?,?,?,?)')
             ->execute([$user['id'], $this->hash($code), $this->iso($this->now() + self::CODE_TTL_SECONDS), $this->iso($this->now())]);
         $this->mailer->send(
             $email,
@@ -68,19 +75,19 @@ final class AuthService
      * Vérifie le code. En cas de succès, crée un appareil et retourne [profil, jeton en clair].
      * Le jeton n'est jamais stocké en clair : seul son hachage l'est.
      *
-     * @return array{0: array{id:string,name:string,role:string}, 1: string}|null
+     * @return array{0: array{id:string,name:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}, 1: string}|null
      */
     public function verifyCode(string $email, string $code, string $userAgent): ?array
     {
         $email = strtolower(trim($email));
-        $st = $this->pdo->prepare('SELECT * FROM users WHERE email = ? AND active = 1');
+        $st = $this->pdo->prepare('SELECT p.* FROM people p WHERE p.email = ? AND ' . self::CAN_LOGIN);
         $st->execute([$email]);
         $user = $st->fetch();
         if (!$user) {
             return null;
         }
         $st = $this->pdo->prepare(
-            'SELECT * FROM login_codes WHERE user_id = ? AND used_at IS NULL ORDER BY id DESC LIMIT 1'
+            'SELECT * FROM login_codes WHERE person_id = ? AND used_at IS NULL ORDER BY id DESC LIMIT 1'
         );
         $st->execute([$user['id']]);
         $row = $st->fetch();
@@ -95,7 +102,7 @@ final class AuthService
 
         $token = bin2hex(random_bytes(32));
         $this->pdo->prepare(
-            'INSERT INTO devices (user_id, token_hash, label, created_at, last_seen_at, expires_at) VALUES (?,?,?,?,?,?)'
+            'INSERT INTO devices (person_id, token_hash, label, created_at, last_seen_at, expires_at) VALUES (?,?,?,?,?,?)'
         )->execute([
             $user['id'], $this->hash($token), mb_substr($userAgent, 0, 120),
             $this->iso($this->now()), $this->iso($this->now()),
@@ -107,7 +114,7 @@ final class AuthService
     /**
      * Retrouve l'utilisateur d'un jeton d'appareil et prolonge sa durée de vie (glissante).
      *
-     * @return array{id:string,name:string,role:string}|null
+     * @return array{id:string,name:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}|null
      */
     public function authenticate(string $token): ?array
     {
@@ -115,8 +122,8 @@ final class AuthService
             return null;
         }
         $st = $this->pdo->prepare(
-            'SELECT u.*, d.id AS device_id FROM devices d JOIN users u ON u.id = d.user_id
-             WHERE d.token_hash = ? AND d.revoked_at IS NULL AND d.expires_at > ? AND u.active = 1'
+            'SELECT p.*, d.id AS device_id FROM devices d JOIN people p ON p.id = d.person_id
+             WHERE d.token_hash = ? AND d.revoked_at IS NULL AND d.expires_at > ? AND ' . self::CAN_LOGIN
         );
         $st->execute([$this->hash($token), $this->iso($this->now())]);
         $user = $st->fetch();
@@ -135,10 +142,23 @@ final class AuthService
             ->execute([$this->iso($this->now()), $this->hash($token)]);
     }
 
-    /** @param array<string,mixed> $user @return array{id:string,name:string,role:string} */
+    /**
+     * Profil renvoyé à la PWA : identité, indicateur administrateur et rôles par activité (pour l'affichage ;
+     * les droits sont vérifiés côté serveur à chaque requête).
+     *
+     * @param array<string,mixed> $user
+     * @return array{id:string,name:string,isAdmin:bool,roles:list<array{activityId:string,role:string}>}
+     */
     private function profile(array $user): array
     {
-        return ['id' => $user['id'], 'name' => $user['first_name'] . ' ' . $user['last_name'], 'role' => $user['role']];
+        $st = $this->pdo->prepare('SELECT activity_id AS activityId, role FROM activity_roles WHERE person_id = ? ORDER BY activity_id, role');
+        $st->execute([$user['id']]);
+        return [
+            'id' => $user['id'],
+            'name' => $user['first_name'] . ' ' . $user['last_name'],
+            'isAdmin' => (int) $user['is_admin'] === 1,
+            'roles' => $st->fetchAll(),
+        ];
     }
 
     private function hash(string $value): string

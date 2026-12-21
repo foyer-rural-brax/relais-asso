@@ -28,9 +28,15 @@ describe('pull', () => {
     await db.activities.clear()
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       activities: [{ id: 'a2', name: 'Yoga', category: 'Sport' }, { id: 'a1', name: 'Théâtre', category: 'Culture' }],
-      members: [], sessions: [], attendances: [],
+      slots: [{ id: 'sl1', activityId: 'a2', label: '', weekday: 2, startTime: '18:30', endTime: '19:30' }],
+      enrollments: [{ id: 'e1', slotId: 'sl1', personId: 'p1', firstName: 'Léa', lastName: 'Martin', leftAt: null }],
+      sessions: [{ id: 's1', slotId: 'sl1', date: '2026-12-17' }],
+      attendances: [{ id: 'at1', sessionId: 's1', enrollmentId: 'e1', present: true }],
     }), { status: 200 })))
     expect(await pull()).toBe(2)
     expect((await db.activities.toArray()).map((a) => a.name).sort()).toEqual(['Théâtre', 'Yoga'])
+    expect(await db.slots.where('activityId').equals('a2').count()).toBe(1)
+    expect((await db.enrollments.get('e1'))?.firstName).toBe('Léa')
+    expect((await db.attendances.where('enrollmentId').equals('e1').toArray())[0]?.present).toBe(true)
   })
 })

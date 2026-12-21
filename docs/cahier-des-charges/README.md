@@ -108,7 +108,7 @@ Points ajoutés après lecture du cahier et des formulaires Google actuels, prop
 | Accès individuel, activités affectées (§ 3, 9) | **Fait** | [authentification.md](../technique/authentification.md), `AuthService`, périmètre dans `SyncService` |
 | PWA installable, hors-ligne (§ 10) | **Fait** (socle) | `app/`, [ADR 0004](../technique/decisions/0004-pwa-hors-ligne.md) |
 | Liste des activités de l'animateur (§ 3, écran 1) | **Fait** | `ActivitiesView` |
-| Pointage « tous présents puis absents » (§ 3, écran 2) | À faire | modèle `meetings` / `attendances` prêt |
+| Pointage « tous présents puis absents » (§ 3, écran 2) | À faire | modèle `sessions` / `attendances` prêt |
 | Correction d'appels précédents, séance annulée (§ 3) | À faire | |
 | Commentaire pour les non-inscrits (§ 3, § 11) | À faire | |
 | Export de la liste des adhérents du cours (§ 3) | À faire | ⚠ demande l'e-mail et le téléphone, voir [ADR 0007](../technique/decisions/0007-donnees-minimales.md) |
@@ -118,6 +118,6 @@ Points ajoutés après lecture du cahier et des formulaires Google actuels, prop
 | Configuration par les administrateurs (§ 6) | À faire | administration PHP |
 | Archivage et traçabilité des corrections (§ 7) | Partiel | `attendances.updated_at` ; pas d'historique des corrections |
 | Sauvegardes automatisées (§ 9, 10) | À faire | [deploiement.md](../deploiement.md) |
-| Rôle correspondant (§ 11) | Modèle prêt | `users.role` |
+| Rôle correspondant (§ 11) | Modèle prêt (lecture seule côté serveur) | `activity_roles`, [0011](../technique/decisions/0011-roles-par-activite-et-historique.md) |
 
 Prérequis ouverts : clé d'API Peps'up et contenu de `groups` (voir [pepsup.md](../technique/pepsup.md)).

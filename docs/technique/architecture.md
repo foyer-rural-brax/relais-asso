@@ -44,7 +44,7 @@ Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/
 
 ## Modèle de données
 
-> **Modèle cible, proposé par la décision [0011](decisions/0011-roles-par-activite-et-historique.md).** La migration `server/migrations/001_init.sql` est encore en place : elle a `users` (rôle global `users.role`), `members` rattaché à une seule activité et `activity_users`. La migration `002` fera passer au modèle ci-dessous ; le code (`SyncService`, `canAccess`, `AuthService`) suivra.
+> **Modèle de la décision [0011](decisions/0011-roles-par-activite-et-historique.md) (proposée), défini dans `server/migrations/001_init.sql`.** Le schéma a été réécrit avant tout déploiement ; il évolue désormais par ajout de migrations ([0012](decisions/0012-migrations-natives-et-sauvegardes.md)).
 
 ```mermaid
 erDiagram
@@ -62,7 +62,7 @@ erDiagram
 
     people {
         text id PK
-        text pepsup_id UK
+        text pepsup_id UK "vide avant le rapprochement avec Peps'up"
         text first_name
         text last_name
         text email UK
@@ -79,9 +79,10 @@ erDiagram
         text id PK
         text activity_id FK
         text label "facultatif, ex. niveau 2"
-        int weekday "1 à 7"
-        text start_time
-        text pepsup_group_id UK "groupe Peps'up du créneau"
+        int weekday "1 (lundi) à 7"
+        text start_time "HH:MM"
+        text end_time "HH:MM, après le début"
+        text pepsup_group_id UK "groupe Peps'up, vide tant qu'il n'est pas lié"
     }
     enrollments {
         text id PK
@@ -132,6 +133,8 @@ erDiagram
 ```
 
 `auth_throttle` (limitation de débit, clé = e-mail ou IP) n'a pas de relation. Les identifiants des tables métier sont des UUID. Détail : `server/migrations/`.
+
+**Migrations et sauvegardes.** Le schéma évolue par migrations numérotées, appliquées d'elles-mêmes au démarrage après une sauvegarde cohérente de la base, contrôlées (empreintes, clés étrangères) et annulées en bloc en cas d'erreur. `bin/db-backup.php` et `bin/db-restore.php` sauvegardent et restaurent ; revenir en arrière = restaurer la sauvegarde d'avant et redéployer le code précédent. Voir [0012](decisions/0012-migrations-natives-et-sauvegardes.md) et [déploiement](../deploiement.md).
 
 **Qui écrit quoi.** La synchronisation Peps'up écrit `people` et `enrollments`, à partir des groupes liés aux créneaux. L'application écrit `activities`, `slots`, `activity_roles`, `sessions`, `attendances` et `guest_attendances`. La synchronisation ne touche jamais aux activités, aux créneaux ni aux rôles.
 
@@ -193,4 +196,4 @@ VPS du foyer géré par le président : PHP **8.5.14** disponible par site (le d
 
 ## À venir
 
-Migration `002` et code du modèle de rôles par activité ([0011](decisions/0011-roles-par-activite-et-historique.md)), administration PHP (tableau de bord, configuration dont l'attribution des rôles, relances), écran de pointage, correction et trace des modifications, export, sauvegardes, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](../cahier-des-charges/README.md#12-état-davancement).
+Adaptation de la PWA aux créneaux et aux rôles par activité ([0011](decisions/0011-roles-par-activite-et-historique.md)), administration PHP (tableau de bord, configuration dont l'attribution des rôles, relances), écran de pointage, correction et trace des modifications, export, sauvegardes, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](../cahier-des-charges/README.md#12-état-davancement).

@@ -16,11 +16,13 @@ Extensions PHP requises : `pdo_sqlite`, `mbstring`, `openssl` (à activer dans `
 cd server
 composer install
 cp .env.example .env            # APP_ENV=dev, MAIL_TRANSPORT=log : les codes sont écrits dans var/mail.log
-php bin/migrate.php
+php bin/migrate.php             # facultatif : l'API migre d'elle-même au démarrage ; --status pour voir l'état
+                                # (si une migration a été réécrite avant tout déploiement : supprimer var/relais.sqlite*)
 php bin/create-user.php moi@exemple.fr Prénom Nom admin
 php bin/seed-demo.php           # données fictives (demo@example.org)
 php -S localhost:8080 -t public bin/dev-router.php   # API + PWA construite (DIST_DIR, défaut ../app/dist)
 vendor/bin/phpunit
+php bin/db-backup.php           # sauvegarde ; php bin/db-restore.php --list pour restaurer (voir deploiement.md)
 
 # Application
 cd app

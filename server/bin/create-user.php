@@ -1,21 +1,33 @@
 <?php
 declare(strict_types=1);
 
-// Usage : php bin/create-user.php email@exemple.fr Prénom Nom admin|correspondant|animateur
+// Crée une personne qui peut se connecter (les rôles sont par activité, décision 0011). Usage :
+//   php bin/create-user.php email@exemple.fr Prénom Nom admin
+//   php bin/create-user.php email@exemple.fr Prénom Nom animateur|referent|correspondant ID_ACTIVITE
+// Si la personne existe déjà (même e-mail), seul le rôle est ajouté.
 require __DIR__ . '/../vendor/autoload.php';
 
-use RelaisAsso\{Config, Db, Migrator};
+use RelaisAsso\Bootstrap;
 
-[$_, $email, $first, $last, $role] = $argv + [null, null, null, null, 'animateur'];
-if (!$email || !$first || !$last) {
-    fwrite(STDERR, "Usage : php bin/create-user.php email Prénom Nom [role]\n");
+[$_, $email, $first, $last, $role, $activity] = $argv + [null, null, null, null, 'animateur', null];
+$roles = ['admin', 'animateur', 'referent', 'correspondant'];
+if (!$email || !$first || !$last || !in_array($role, $roles, true) || ($role !== 'admin' && !$activity)) {
+    fwrite(STDERR, "Usage : php bin/create-user.php email Prénom Nom admin\n"
+        . "        php bin/create-user.php email Prénom Nom animateur|referent|correspondant ID_ACTIVITE\n");
     exit(1);
 }
-$root = dirname(__DIR__);
-$config = Config::load($root);
-$pdo = Db::connect($root . '/' . $config->get('DB_PATH', 'var/relais.sqlite'));
-(new Migrator($pdo, $root . '/migrations'))->run();
-$id = bin2hex(random_bytes(8));
-$pdo->prepare('INSERT INTO users (id,email,first_name,last_name,role,created_at) VALUES (?,?,?,?,?,?)')
-    ->execute([$id, strtolower($email), $first, $last, $role, gmdate('c')]);
-echo "Utilisateur $email créé ($role).\n";
+$pdo = Bootstrap::database(dirname(__DIR__));
+$email = strtolower($email);
+$st = $pdo->prepare('SELECT id FROM people WHERE email = ?');
+$st->execute([$email]);
+$id = $st->fetchColumn() ?: bin2hex(random_bytes(8));
+$pdo->beginTransaction();
+$pdo->prepare('INSERT OR IGNORE INTO people (id,email,first_name,last_name,created_at) VALUES (?,?,?,?,?)')
+    ->execute([$id, $email, $first, $last, gmdate('c')]);
+if ($role === 'admin') {
+    $pdo->prepare('UPDATE people SET is_admin = 1 WHERE id = ?')->execute([$id]);
+} else {
+    $pdo->prepare('INSERT OR IGNORE INTO activity_roles (activity_id,person_id,role) VALUES (?,?,?)')->execute([$activity, $id, $role]);
+}
+$pdo->commit();
+echo "$email : $role" . ($activity ? " de $activity" : '') . ".\n";

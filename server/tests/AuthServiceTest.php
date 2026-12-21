@@ -18,7 +18,16 @@ final class AuthServiceTest extends TestCase
     {
         $this->pdo = Db::connect(':memory:');
         (new Migrator($this->pdo, __DIR__ . '/../migrations'))->run();
-        $this->pdo->exec("INSERT INTO users (id,email,first_name,last_name,role,created_at) VALUES ('u1','anim@example.org','Ada','Lovelace','animateur','2026-01-01')");
+        $this->pdo->exec("
+          INSERT INTO people (id,email,first_name,last_name,is_admin,created_at) VALUES
+            ('u1','anim@example.org','Ada','Lovelace',0,'2026-01-01'),
+            ('uin','inscrit@example.org','Léa','Martin',0,'2026-01-01'),
+            ('uad','admin@example.org','Root','Admin',1,'2026-01-01');
+          INSERT INTO activities (id,name) VALUES ('act1','Yoga');
+          INSERT INTO slots (id,activity_id,weekday,start_time,end_time) VALUES ('sl1','act1',2,'18:30','19:30');
+          INSERT INTO activity_roles VALUES ('act1','u1','animateur');
+          INSERT INTO enrollments (id,slot_id,person_id) VALUES ('e1','sl1','uin');
+        ");
         $this->mail = new class implements Mailer {
             /** @var list<string> */
             public array $sent = [];
@@ -42,10 +51,52 @@ final class AuthServiceTest extends TestCase
         $s = $this->service();
         $s->requestCode('Anim@Example.org', '1.1.1.1');
         [$profile, $token] = $s->verifyCode('anim@example.org', $this->lastCode(), 'UA');
-        $this->assertSame('animateur', $profile['role']);
+        $this->assertSame(['id' => 'u1', 'name' => 'Ada Lovelace', 'isAdmin' => false, 'roles' => [['activityId' => 'act1', 'role' => 'animateur']]], $profile);
         $this->assertSame($profile, $s->authenticate($token));
         $s->revoke($token);
         $this->assertNull($s->authenticate($token));
+    }
+
+    public function testEnrolledPersonWithoutRoleCannotLogIn(): void
+    {
+        $this->service()->requestCode('inscrit@example.org', '1.1.1.1');
+        $this->assertCount(0, $this->mail->sent, "un simple inscrit n'a pas de compte");
+    }
+
+    public function testAdminCanLogInWithoutAnyActivityRole(): void
+    {
+        $s = $this->service();
+        $s->requestCode('admin@example.org', '1.1.1.1');
+        [$profile] = $s->verifyCode('admin@example.org', $this->lastCode(), 'UA');
+        $this->assertTrue($profile['isAdmin']);
+        $this->assertSame([], $profile['roles']);
+    }
+
+    public function testProfileListsRolesPerActivity(): void
+    {
+        $this->pdo->exec("INSERT INTO activities (id,name) VALUES ('act2','Théâtre'); INSERT INTO activity_roles VALUES ('act2','u1','correspondant'), ('act1','u1','referent')");
+        $s = $this->service();
+        $profile = $s->authenticate($this->deviceTokenFor('anim@example.org', $s));
+        $this->assertFalse($profile['isAdmin']);
+        $this->assertSame(
+            [['activityId' => 'act1', 'role' => 'animateur'], ['activityId' => 'act1', 'role' => 'referent'], ['activityId' => 'act2', 'role' => 'correspondant']],
+            $profile['roles'],
+        );
+    }
+
+    public function testLosingAllRolesCutsAccessOfExistingDevices(): void
+    {
+        $s = $this->service();
+        $token = $this->deviceTokenFor('anim@example.org', $s);
+        $this->assertNotNull($s->authenticate($token));
+        $this->pdo->exec('DELETE FROM activity_roles');
+        $this->assertNull($s->authenticate($token));
+    }
+
+    private function deviceTokenFor(string $email, AuthService $s): string
+    {
+        $s->requestCode($email, '9.9.9.' . random_int(1, 250));
+        return $s->verifyCode($email, $this->lastCode(), 'UA')[1];
     }
 
     public function testUnknownEmailSendsNothing(): void

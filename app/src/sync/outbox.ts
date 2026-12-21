@@ -1,4 +1,4 @@
-import { db, type Activity, type Attendance, type Member, type OutboxItem, type Session } from '../db/schema'
+import { db, type Activity, type Attendance, type Enrollment, type OutboxItem, type Session, type Slot } from '../db/schema'
 import { api } from '../api/client'
 
 export async function enqueue(type: OutboxItem['type'], payload: unknown): Promise<void> {
@@ -17,12 +17,15 @@ export async function flush(): Promise<number> {
   return items.length
 }
 
-/** Récupère le référentiel (activités, inscrits, séances) depuis le serveur. */
+/** Récupère le référentiel (activités, créneaux, inscriptions, sessions, présences) depuis le serveur. */
 export async function pull(): Promise<number> {
-  const data = await api<{ activities: Activity[]; members: Member[]; sessions: Session[]; attendances: Attendance[] }>('/sync/pull')
-  await db.transaction('rw', db.activities, db.members, db.sessions, db.attendances, async () => {
+  const data = await api<{
+    activities: Activity[]; slots: Slot[]; enrollments: Enrollment[]; sessions: Session[]; attendances: Attendance[]
+  }>('/sync/pull')
+  await db.transaction('rw', db.activities, db.slots, db.enrollments, db.sessions, db.attendances, async () => {
     await db.activities.bulkPut(data.activities)
-    await db.members.bulkPut(data.members)
+    await db.slots.bulkPut(data.slots)
+    await db.enrollments.bulkPut(data.enrollments)
     await db.sessions.bulkPut(data.sessions)
     await db.attendances.bulkPut(data.attendances)
   })
