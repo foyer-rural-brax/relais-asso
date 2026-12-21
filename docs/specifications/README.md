@@ -1,6 +1,6 @@
 # Spécifications
 
-> **À écrire.** Ce dossier recevra les spécifications fonctionnelles détaillées : le comportement attendu de chaque fonction (écrans, règles métier, cas limites, critères d'acceptation), précis assez pour développer et tester.
+> **En cours de rédaction** (la page [acteurs et utilisateurs](acteurs.md) est écrite). Ce dossier reçoit les spécifications fonctionnelles détaillées : le comportement attendu de chaque fonction (écrans, règles métier, cas limites, critères d'acceptation), précis assez pour développer et tester.
 
 Elles découlent du [cahier des charges](../cahier-des-charges/README.md) (le *quoi*, à haut niveau) et s'appuient sur la [documentation technique](../technique/README.md) (le *comment*). Les écrans définitifs seront validés avec les animateurs.
 

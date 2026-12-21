@@ -8,12 +8,16 @@ flowchart TB
     subgraph serveur["Serveur du foyer — PHP 8.5"]
         direction TB
         cron["Cron nocturne<br/>bin/pepsup-sync.php"]
+        backup["Cron nocturne<br/>bin/db-backup.php"]
         index["public/index.php"] --> kernel["Kernel<br/>routes /api/*"]
         kernel --> auth["AuthService"]
         kernel --> sync["SyncService"]
         admin["Administration PHP<br/>(à venir)"]
         db[("SQLite<br/>var/relais.sqlite")]
+        backups[("Sauvegardes<br/>var/backups")]
         cron --> db
+        backup --> db
+        db -. "VACUUM INTO" .-> backups
         auth --> db
         sync --> db
         admin --> db
@@ -38,9 +42,9 @@ flowchart TB
 - **Un seul sens depuis Peps'up.** Peps'up → serveur → appli. Les présences ne remontent jamais vers Peps'up.
 - **Même origine.** La PWA est servie par le serveur PHP (dossier `public/`) : cookie `HttpOnly; SameSite=Strict`, pas de CORS. Le build `app/dist` est copié dans `server/public/`.
 - **PHP pur.** Pas de framework : peu de code, reprise facile par des bénévoles. Autoload PSR-4 via Composer, un seul paquet de dev (PHPUnit).
-- **SQLite.** Un fichier, sauvegarde par simple copie. Migrations SQL numérotées appliquées automatiquement.
+- **SQLite.** Un fichier. Sauvegarde cohérente à chaud (`VACUUM INTO`) et restauration par commande ; migrations SQL numérotées appliquées au démarrage, après sauvegarde, et annulées en bloc en cas d'erreur ([0012](decisions/0012-migrations-natives-et-sauvegardes.md)).
 
-Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/0007-donnees-minimales.md), puis [0011](decisions/0011-roles-par-activite-et-historique.md) pour les rôles par activité et la conservation de l'historique.
+Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/0007-donnees-minimales.md), puis [0011](decisions/0011-roles-par-activite-et-historique.md) pour les rôles par activité et la conservation de l'historique, et [0012](decisions/0012-migrations-natives-et-sauvegardes.md) pour les migrations et sauvegardes.
 
 ## Modèle de données
 
@@ -188,12 +192,12 @@ En cas d'échec de la synchronisation avec Peps'up, les données précédentes r
 - Les inscrits d'une session sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite, quel que soit son rôle.
 - Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la session. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.
 - L'**effacement RGPD** d'une personne se fait par anonymisation de sa ligne `people`, pas par suppression : les statistiques de présence restent justes.
-- Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (`canAccess`) ; la PWA n'est qu'une commodité. Écriture : animateurs et référents de l'activité, plus l'administrateur ; lecture seule : correspondants de l'activité.
+- Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (`SyncService`) ; la PWA n'est qu'une commodité. Écriture : animateurs et référents de l'activité, plus l'administrateur ; lecture seule : correspondants de l'activité.
 
 ## Hébergement visé
 
-VPS du foyer géré par le président : PHP **8.5.14** disponible par site (le défaut du serveur reste 8.2 pour les autres sites). Les e-mails partent par Brevo ([0010](decisions/0010-envoi-des-e-mails-brevo.md)). Reste à confirmer : extension `pdo_sqlite`, cron, sous-domaine et HTTPS, ajout des enregistrements DNS du domaine d'envoi. Voir [deploiement.md](../deploiement.md).
+VPS du foyer géré par le président : PHP **8.5.14** disponible par site (le défaut du serveur reste 8.2 pour les autres sites). Les e-mails partent par Brevo ([0010](decisions/0010-envoi-des-e-mails-brevo.md)). Reste à confirmer : extension `pdo_sqlite`, cron, écriture dans `var/` (base, verrou, sauvegardes), sous-domaine et HTTPS, ajout des enregistrements DNS du domaine d'envoi, copie des sauvegardes hors du serveur. Voir [deploiement.md](../deploiement.md).
 
 ## À venir
 
-Adaptation de la PWA aux créneaux et aux rôles par activité ([0011](decisions/0011-roles-par-activite-et-historique.md)), administration PHP (tableau de bord, configuration dont l'attribution des rôles, relances), écran de pointage, correction et trace des modifications, export, sauvegardes, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](../cahier-des-charges/README.md#12-état-davancement).
+Adaptation de la PWA aux créneaux et aux rôles par activité ([0011](decisions/0011-roles-par-activite-et-historique.md)), administration PHP (tableau de bord, configuration dont l'attribution des rôles, relances), écran de pointage, correction et trace des modifications, export, copie des sauvegardes hors du serveur, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](../cahier-des-charges/README.md#12-état-davancement).

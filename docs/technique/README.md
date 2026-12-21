@@ -9,6 +9,6 @@ Architecture, conception et choix techniques : comment Relais Asso est construit
 | [pepsup.md](pepsup.md) | Connecteur Peps'up : API, minimisation des données, points à valider |
 | [decisions/](decisions/README.md) | Décisions d'architecture (ADR) et leur méthodologie |
 
-Le **comportement attendu** (écrans, règles métier, cas limites) est décrit dans les [spécifications](../specifications/README.md), à écrire.
+Le **comportement attendu** (écrans, règles métier, cas limites) est décrit dans les [spécifications](../specifications/README.md), en cours de rédaction.
 
 Pour développer, déployer ou publier : [développement](../developpement.md), [déploiement](../deploiement.md), [publication](../publication.md).

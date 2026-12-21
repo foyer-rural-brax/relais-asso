@@ -85,4 +85,4 @@ Fonctionnement du Project, du Board (statuts, vues, automatismes), création de 
 
 - `cd app && npm test && npm run build` et `cd server && vendor/bin/phpunit`.
 - Pas de donnée personnelle dans le dépôt (jeux de test fictifs uniquement), pas de secret : voir `server/.env.example`.
-- Toute évolution du schéma passe par une nouvelle migration `server/migrations/NNN_*.sql` (on ne modifie jamais une migration déjà publiée).
+- Toute évolution du schéma passe par une nouvelle migration `server/migrations/NNN_*.sql` : on ne modifie jamais une migration déjà publiée, et le migrateur refuse sinon (empreinte, [0012](docs/technique/decisions/0012-migrations-natives-et-sauvegardes.md)). Avant la première mise en service, `001_init.sql` peut encore être modifiée : supprimer alors `server/var/relais.sqlite*` pour recréer la base. Une sauvegarde est faite automatiquement avant chaque migration d'une base en service.

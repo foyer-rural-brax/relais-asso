@@ -5,12 +5,12 @@ Point d'entrée de la documentation de Relais Asso. Chaque dossier répond à un
 | Dossier ou fichier | Question | Contenu |
 |---|---|---|
 | [cahier-des-charges/](cahier-des-charges/README.md) | **Quoi, et pourquoi ?** | Le besoin exprimé par le foyer (version 1.2), ses maquettes, les compléments retenus et l'état d'avancement |
-| [specifications/](specifications/README.md) | **Quel comportement exact ?** | Spécifications fonctionnelles détaillées, une par fonction. *À écrire* |
+| [specifications/](specifications/README.md) | **Quel comportement exact ?** | Spécifications fonctionnelles détaillées, une par fonction. *En cours* : acteurs et utilisateurs rédigée |
 | [technique/](technique/README.md) | **Comment est-ce construit ?** | Architecture, modèle de données, authentification, connecteur Peps'up |
 | [technique/decisions/](technique/decisions/README.md) | **Pourquoi ce choix ?** | Décisions d'architecture (ADR) et leur méthodologie |
 | [planification.md](planification.md) | Comment planifier et suivre le travail ? | Issues, epics, stories, tâches, jalons, Project et Board, cycle de vie d'un ticket |
 | [developpement.md](developpement.md) | Comment développer ? | Installation sous macOS, Linux et Windows, lancement, tests, tablette Android |
-| [deploiement.md](deploiement.md) | Comment mettre en ligne ? | Hébergement, installation, cron, sauvegarde |
+| [deploiement.md](deploiement.md) | Comment mettre en ligne ? | Hébergement, installation, cron, mise à jour de la base, sauvegarde et restauration |
 | [publication.md](publication.md) | Comment publier une version ? | CalVer, workflow *Release* |
 
 À la racine du dépôt : [README](../README.md) (présentation) et [CONTRIBUTING](../CONTRIBUTING.md) (comment contribuer : hooks, commits, pull requests).
