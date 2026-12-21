@@ -1,8 +1,20 @@
 import { db, type Activity, type Attendance, type Enrollment, type OutboxItem, type Session, type Slot } from '../db/schema'
 import { api } from '../api/client'
 
+let lastCreatedAt = 0
+const listeners = new Set<() => void>()
+
+/** Appelé après chaque saisie mise en file ; retourne la fonction de désabonnement. */
+export function onEnqueue(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
 export async function enqueue(type: OutboxItem['type'], payload: unknown): Promise<void> {
-  await db.outbox.add({ id: crypto.randomUUID(), type, payload, createdAt: Date.now() })
+  // Strictement croissant : une présence ne doit jamais partir avant sa séance.
+  lastCreatedAt = Math.max(Date.now(), lastCreatedAt + 1)
+  await db.outbox.add({ id: crypto.randomUUID(), type, payload, createdAt: lastCreatedAt })
+  listeners.forEach((listener) => listener())
 }
 
 /**
@@ -10,11 +22,16 @@ export async function enqueue(type: OutboxItem['type'], payload: unknown): Promi
  * un rejeu après coupure réseau est sans effet. S'arrête à la première erreur.
  */
 export async function flush(): Promise<number> {
-  const items = await db.outbox.orderBy('createdAt').toArray()
+  const items = (await db.outbox.orderBy('createdAt').toArray()).filter((i) => !i.rejected)
   if (items.length === 0) return 0
-  await api('/sync/push', { method: 'POST', body: JSON.stringify({ items }) })
-  await db.outbox.bulkDelete(items.map((i) => i.id))
-  return items.length
+  const result = await api<{ rejected?: string[] }>('/sync/push', { method: 'POST', body: JSON.stringify({ items }) })
+  const rejected = new Set(result.rejected ?? [])
+  const applied = items.filter((i) => !rejected.has(i.id)).map((i) => i.id)
+  await db.transaction('rw', db.outbox, async () => {
+    await db.outbox.bulkDelete(applied)
+    for (const id of rejected) await db.outbox.update(id, { rejected: true })
+  })
+  return applied.length
 }
 
 /** Récupère le référentiel (activités, créneaux, inscriptions, sessions, présences) depuis le serveur. */
@@ -22,12 +39,16 @@ export async function pull(): Promise<number> {
   const data = await api<{
     activities: Activity[]; slots: Slot[]; enrollments: Enrollment[]; sessions: Session[]; attendances: Attendance[]
   }>('/sync/pull')
-  await db.transaction('rw', db.activities, db.slots, db.enrollments, db.sessions, db.attendances, async () => {
+  const tables = [db.activities, db.slots, db.enrollments, db.sessions, db.attendances, db.outbox]
+  await db.transaction('rw', tables, async () => {
+    // Les lignes dont une saisie attend (ou a été refusée) gardent leur état local.
+    const local = new Set((await db.outbox.toArray()).map((i) => (i.payload as { id: string }).id))
+    const fresh = <T extends { id: string }>(rows: T[]) => rows.filter((r) => !local.has(r.id))
     await db.activities.bulkPut(data.activities)
     await db.slots.bulkPut(data.slots)
     await db.enrollments.bulkPut(data.enrollments)
-    await db.sessions.bulkPut(data.sessions)
-    await db.attendances.bulkPut(data.attendances)
+    await db.sessions.bulkPut(fresh(data.sessions))
+    await db.attendances.bulkPut(fresh(data.attendances))
   })
   return data.activities.length
 }

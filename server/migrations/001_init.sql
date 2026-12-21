@@ -117,6 +117,9 @@ CREATE TABLE sessions (
   date        TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
   created_by  TEXT REFERENCES people(id) ON DELETE RESTRICT,
   created_at  TEXT NOT NULL,
+  -- Appel terminé : qui l'a validé et quand. Vide = appel en cours.
+  validated_by TEXT REFERENCES people(id) ON DELETE RESTRICT,
+  validated_at TEXT,
   UNIQUE (slot_id, date)
 );
 
@@ -126,8 +129,9 @@ CREATE TABLE attendances (
   id             TEXT PRIMARY KEY,
   session_id     TEXT NOT NULL REFERENCES sessions(id) ON DELETE RESTRICT,
   enrollment_id  TEXT NOT NULL REFERENCES enrollments(id) ON DELETE RESTRICT,
-  present        INTEGER NOT NULL CHECK (present IN (0, 1)),
+  present        INTEGER CHECK (present IN (0, 1)),  -- NULL = non renseigné
   updated_at     TEXT NOT NULL,
+  updated_by     TEXT REFERENCES people(id) ON DELETE RESTRICT,
   UNIQUE (session_id, enrollment_id)
 );
 CREATE INDEX idx_attendances_enrollment ON attendances(enrollment_id);

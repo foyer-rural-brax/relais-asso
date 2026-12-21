@@ -87,16 +87,12 @@ Existant : `slots`, `enrollments`, `sessions`, `attendances`, `guest_attendances
 
 Une séance non annulée et non validée compte comme un appel non terminé ; les relances la traitent comme manquante *(proposé)*.
 
-### Points du code à corriger avec #12
+### Synchronisation
 
-Droits : `SyncService::canWrite` autorise encore tout administrateur à écrire les présences.
-
-Pertes possibles, relevées à la lecture et pas encore reproduites par un test :
-
-1. **Même séance créée sur deux appareils** : le second identifiant est ignoré par le serveur (`INSERT OR IGNORE`), puis ses présences sont refusées. *Proposition* : identifiants déterministes (UUID v5) pour la séance (créneau + date) et la présence (séance + inscription).
-2. **Refus ignorés** : `flush()` supprime toute la file, y compris les éléments que le serveur a rejetés. La saisie est perdue sans message.
-3. **Ordre d'envoi** : la file est triée par `createdAt` à la milliseconde ; à égalité, une présence peut partir avant sa séance et être refusée.
-4. **Déclenchement** : rien ne lance la synchronisation après une saisie (seulement au lancement, à la connexion et au retour du réseau).
+- Identifiants déterministes (UUID v5) pour la séance (créneau + date) et la présence (séance + inscription) : `server/src/Sync/Ids.php` et `app/src/sync/ids.ts`.
+- `session.validate` termine l'appel. Ensuite, un « non renseigné » envoyé en retard vaut absent.
+- Un élément refusé reste sur l'appareil et est signalé ; il n'est pas renvoyé.
+- Une saisie lance l'envoi ; une réception ne remplace pas une saisie en attente.
 
 ## 6. Critères d'acceptation
 

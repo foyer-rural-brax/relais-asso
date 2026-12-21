@@ -23,7 +23,7 @@ final class SchemaTest extends TestCase
           INSERT INTO slots (id,activity_id,weekday,start_time,end_time) VALUES ('sl1','act1',2,'18:30','19:30');
           INSERT INTO enrollments (id,slot_id,person_id) VALUES ('e1','sl1','p2');
           INSERT INTO sessions (id,slot_id,date,created_at) VALUES ('s1','sl1','2026-12-17','t');
-          INSERT INTO attendances VALUES ('a1','s1','e1',1,'t');
+          INSERT INTO attendances VALUES ('a1','s1','e1',1,'t',NULL);
         ");
     }
 
@@ -32,8 +32,8 @@ final class SchemaTest extends TestCase
     {
         yield 'une session par créneau et par date' => ["INSERT INTO sessions (id,slot_id,date,created_at) VALUES ('sx','sl1','2026-12-17','t')"];
         yield 'format de date' => ["INSERT INTO sessions (id,slot_id,date,created_at) VALUES ('sx','sl1','17/12/2026','t')"];
-        yield 'présence 0 ou 1' => ["INSERT INTO attendances VALUES ('ax','s1','e1',2,'t')"];
-        yield 'une présence par inscription et session' => ["INSERT INTO attendances VALUES ('ax','s1','e1',0,'t')"];
+        yield 'présence 0 ou 1' => ["INSERT INTO attendances VALUES ('ax','s1','e1',2,'t',NULL)"];
+        yield 'une présence par inscription et session' => ["INSERT INTO attendances VALUES ('ax','s1','e1',0,'t',NULL)"];
         yield 'rôle connu' => ["INSERT INTO activity_roles VALUES ('act1','p1','chef')"];
         yield 'pepsup_id unique' => ["INSERT INTO people (id,pepsup_id,first_name,last_name,created_at) VALUES ('px','P1','a','b','t')"];
         yield 'e-mail unique sans tenir compte de la casse' => ["INSERT INTO people (id,first_name,last_name,email,created_at) VALUES ('px','a','b','ADA@x.org','t')"];
