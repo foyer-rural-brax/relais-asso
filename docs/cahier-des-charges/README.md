@@ -101,6 +101,13 @@ Points ajoutés après lecture du cahier et des formulaires Google actuels, prop
 - **Animateurs = contacts Peps'up avec une adresse e-mail** (une cinquantaine) : à vérifier pour chacun.
 - **Fréquence des relances paramétrable** : lundi par défaut, mais certaines activités gagnent à être relancées le lendemain de la séance.
 
+Précisions apportées en décembre 2026 lors de la conception ([décision 0011](../technique/decisions/0011-roles-par-activite-et-historique.md)), **à valider avec le président** :
+
+- **Rôle de référent** : un participant de l'activité, toujours bénévole, en général inscrit à un ou plusieurs de ses créneaux (pas obligatoirement). Il remplit les fiches de présence comme l'animateur, avec les mêmes droits. L'animateur, lui, encadre l'activité (salarié, auto-entrepreneur ou bénévole) et n'y est pas forcément inscrit.
+- **Rôles par activité** : une même personne peut être animatrice d'une activité, participante d'une autre, correspondante d'une troisième.
+- **Au moins un animateur ou référent, et au moins un correspondant, par activité.**
+- **Créneaux** : une activité a un ou plusieurs créneaux hebdomadaires, chacun avec ses inscrits ; les fiches de présence se remplissent par session (date réelle d'un créneau).
+
 ## 12. État d'avancement
 
 | Exigence du cahier | État | Où |
