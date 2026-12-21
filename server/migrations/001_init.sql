@@ -1,18 +1,29 @@
--- Schéma initial. Les identifiants des tables métier sont des UUID générés côté client ou serveur.
-CREATE TABLE users (
+-- Schéma initial (décisions 0007, 0011). Les identifiants des tables métier sont des UUID générés côté client ou
+-- serveur. Dates : horodatages en ISO 8601 UTC, date d'une session en AAAA-MM-JJ.
+--
+-- Réécrite avant tout déploiement : les migrations sont en ajout seul à partir de la première mise en service
+-- (décision 0012). Pas de BEGIN, COMMIT ni PRAGMA : le Migrator ouvre la transaction et contrôle les clés étrangères.
+--
+-- Historique conservé : les clés étrangères des données de présence sont en RESTRICT (aucune suppression en
+-- cascade). Une personne ne se supprime pas, elle s'anonymise ; une inscription terminée reçoit left_at.
+
+-- Une personne = un contact Peps'up (animateur, référent, correspondant, administrateur ou simple inscrit). Seules
+-- les personnes qui administrent ou tiennent un rôle sur une activité peuvent se connecter. pepsup_id est vide
+-- seulement avant le rapprochement par e-mail avec Peps'up (administrateur d'amorçage créé à la main).
+CREATE TABLE people (
   id          TEXT PRIMARY KEY,
-  email       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  pepsup_id   TEXT UNIQUE,
   first_name  TEXT NOT NULL,
   last_name   TEXT NOT NULL,
-  role        TEXT NOT NULL CHECK (role IN ('animateur','correspondant','admin')),
-  pepsup_id   TEXT,
-  active      INTEGER NOT NULL DEFAULT 1,
+  email       TEXT UNIQUE COLLATE NOCASE,
+  is_admin    INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
+  active      INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
   created_at  TEXT NOT NULL
 );
 
 CREATE TABLE login_codes (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  person_id   TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   code_hash   TEXT NOT NULL,
   expires_at  TEXT NOT NULL,
   attempts    INTEGER NOT NULL DEFAULT 0,
@@ -27,10 +38,10 @@ CREATE TABLE auth_throttle (
 );
 CREATE INDEX idx_auth_throttle ON auth_throttle(key, at);
 
--- Un appareil = une session longue. Seul le hachage du jeton est stocké.
+-- Un appareil = une session de connexion longue. Seul le hachage du jeton est stocké.
 CREATE TABLE devices (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  person_id    TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   token_hash   TEXT NOT NULL UNIQUE,
   label        TEXT,
   created_at   TEXT NOT NULL,
@@ -38,47 +49,81 @@ CREATE TABLE devices (
   expires_at   TEXT NOT NULL,
   revoked_at   TEXT
 );
+CREATE INDEX idx_devices_person ON devices(person_id);
 
+-- Activités et créneaux sont créés dans l'application ; Peps'up ne donne que les inscrits (un groupe par créneau).
 CREATE TABLE activities (
   id         TEXT PRIMARY KEY,
   name       TEXT NOT NULL,
   category   TEXT NOT NULL DEFAULT '',
-  season     TEXT NOT NULL DEFAULT '',
-  pepsup_ref TEXT
+  season     TEXT NOT NULL DEFAULT ''
 );
 
--- Qui anime / suit quelle activité.
-CREATE TABLE activity_users (
+-- Créneau : récurrence hebdomadaire d'une activité (ex. lundi de 18:30 à 19:30), lié à un groupe Peps'up une fois
+-- celui-ci connu. Heures locales du foyer au format HH:MM ; un créneau ne passe pas minuit.
+CREATE TABLE slots (
+  id              TEXT PRIMARY KEY,
+  activity_id     TEXT NOT NULL REFERENCES activities(id) ON DELETE RESTRICT,
+  label           TEXT NOT NULL DEFAULT '',
+  weekday         INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),  -- 1 = lundi
+  start_time      TEXT NOT NULL CHECK (start_time GLOB '[0-2][0-9]:[0-5][0-9]'),
+  end_time        TEXT NOT NULL CHECK (end_time GLOB '[0-2][0-9]:[0-5][0-9]' AND end_time > start_time),
+  pepsup_group_id TEXT UNIQUE
+);
+CREATE INDEX idx_slots_activity ON slots(activity_id);
+
+-- Participation d'une personne à un créneau, venue de Peps'up. left_at renseigné = a quitté le créneau.
+CREATE TABLE enrollments (
+  id         TEXT PRIMARY KEY,
+  slot_id    TEXT NOT NULL REFERENCES slots(id) ON DELETE RESTRICT,
+  person_id  TEXT NOT NULL REFERENCES people(id) ON DELETE RESTRICT,
+  left_at    TEXT,
+  UNIQUE (slot_id, person_id)
+);
+CREATE INDEX idx_enrollments_person ON enrollments(person_id);
+
+-- Rôle d'une personne sur une activité (vaut pour tous ses créneaux). Propre à l'application : la synchronisation
+-- Peps'up n'y touche jamais. Au moins un animateur ou référent et un correspondant par activité : contrôle
+-- applicatif, pas une contrainte SQL (elle empêcherait de remplacer le dernier titulaire).
+CREATE TABLE activity_roles (
   activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
-  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  PRIMARY KEY (activity_id, user_id)
+  person_id   TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  role        TEXT NOT NULL CHECK (role IN ('animateur', 'referent', 'correspondant')),
+  PRIMARY KEY (activity_id, person_id, role)
 );
+CREATE INDEX idx_activity_roles_person ON activity_roles(person_id);
 
--- Inscrits à une activité (données minimales : nom et prénom, RGPD).
-CREATE TABLE members (
+-- Session : une date réelle d'un créneau (« séance » dans le cahier des charges).
+CREATE TABLE sessions (
   id          TEXT PRIMARY KEY,
-  activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+  slot_id     TEXT NOT NULL REFERENCES slots(id) ON DELETE RESTRICT,
+  date        TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  created_by  TEXT REFERENCES people(id) ON DELETE RESTRICT,
+  created_at  TEXT NOT NULL,
+  UNIQUE (slot_id, date)
+);
+
+-- Présence d'une inscription à une session. L'inscription doit être celle du créneau de la session (vérifié par
+-- le service de synchronisation).
+CREATE TABLE attendances (
+  id             TEXT PRIMARY KEY,
+  session_id     TEXT NOT NULL REFERENCES sessions(id) ON DELETE RESTRICT,
+  enrollment_id  TEXT NOT NULL REFERENCES enrollments(id) ON DELETE RESTRICT,
+  present        INTEGER NOT NULL CHECK (present IN (0, 1)),
+  updated_at     TEXT NOT NULL,
+  UNIQUE (session_id, enrollment_id)
+);
+CREATE INDEX idx_attendances_enrollment ON attendances(enrollment_id);
+
+-- Non-inscrits présents (cahier § 11) : lignes libres, hors du référentiel des personnes. person_id seulement si
+-- la personne est un contact Peps'up connu.
+CREATE TABLE guest_attendances (
+  id          TEXT PRIMARY KEY,
+  session_id  TEXT NOT NULL REFERENCES sessions(id) ON DELETE RESTRICT,
   first_name  TEXT NOT NULL,
   last_name   TEXT NOT NULL,
-  pepsup_id   TEXT
+  comment     TEXT NOT NULL DEFAULT '',
+  person_id   TEXT REFERENCES people(id) ON DELETE RESTRICT,
+  created_at  TEXT NOT NULL
 );
-CREATE INDEX idx_members_activity ON members(activity_id);
-
--- Une séance d'activité (exposée comme « sessions » dans l'API, « meetings » ici pour éviter la confusion avec l'authentification).
-CREATE TABLE meetings (
-  id          TEXT PRIMARY KEY,
-  activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
-  date        TEXT NOT NULL,
-  created_by  TEXT REFERENCES users(id),
-  created_at  TEXT NOT NULL,
-  UNIQUE (activity_id, date)
-);
-
-CREATE TABLE attendances (
-  id          TEXT PRIMARY KEY,
-  meeting_id  TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
-  member_id   TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
-  present     INTEGER NOT NULL,
-  updated_at  TEXT NOT NULL,
-  UNIQUE (meeting_id, member_id)
-);
+CREATE INDEX idx_guest_attendances_session ON guest_attendances(session_id);

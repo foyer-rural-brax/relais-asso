@@ -1,6 +1,6 @@
 # Acteurs et utilisateurs
 
-> **Statut : proposition.** Ce document décrit le modèle cible discuté pour les rôles. Il n'est pas encore appliqué : le code actuel a un rôle global par utilisateur (`users.role`). Le modèle de données associé est proposé dans la décision [0011](../technique/decisions/0011-roles-par-activite-et-historique.md), avant d'être codé.
+> **Statut : proposition.** Ce document décrit le modèle de rôles par activité de la décision [0011](../technique/decisions/0011-roles-par-activite-et-historique.md) (proposée). Le schéma de la base et l'API serveur le mettent en œuvre ; les écrans et l'administration restent à faire.
 
 ## 1. Objectif
 
@@ -14,7 +14,7 @@ Cahier des charges : [§ 3](../cahier-des-charges/README.md) (animateurs), [§ 4
 |---|---|
 | **Personne** | Un contact Peps'up connu de l'application. Tout acteur ci-dessous en est une. |
 | **Activité** | Une activité du foyer, créée dans l'application. Elle a un ou plusieurs créneaux. |
-| **Créneau** | Une récurrence hebdomadaire d'une activité (jour, heure, par exemple « lundi 18 h »). Il correspond à un groupe Peps'up et a ses propres inscrits. |
+| **Créneau** | Une récurrence hebdomadaire d'une activité (jour, heure de début et de fin, par exemple « lundi de 18 h à 19 h »). Il correspond à un groupe Peps'up et a ses propres inscrits. |
 | **Session** | Une date réelle d'un créneau, pour laquelle on fait l'appel (« séance » dans le cahier des charges). |
 | **Inscrit** (ou participant) | Une personne inscrite à un créneau dans Peps'up. Elle figure sur la feuille d'appel de ce créneau. |
 | **Animateur** | Personne qui encadre l'activité : en général salarié, auto-entrepreneur ou bénévole. Déclare les présences, qu'il soit ou non inscrit à un de ses créneaux. |
@@ -108,6 +108,7 @@ erDiagram
         text id PK
         int weekday
         text start_time
+        text end_time
         text pepsup_group_id UK
     }
     enrollments {
