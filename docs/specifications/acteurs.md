@@ -18,7 +18,7 @@ Cahier des charges : [§ 3](../cahier-des-charges/README.md) (animateurs), [§ 4
 | **Session** | Une date réelle d'un créneau, pour laquelle on fait l'appel (« séance » dans le cahier des charges). |
 | **Inscrit** (ou participant) | Une personne inscrite à un créneau dans Peps'up. Elle figure sur la feuille d'appel de ce créneau. |
 | **Animateur** | Personne qui encadre l'activité : en général salarié, auto-entrepreneur ou bénévole. Déclare les présences, qu'il soit ou non inscrit à un de ses créneaux. |
-| **Référent** | Participant de l'activité, **toujours bénévole**, qui déclare les présences, en particulier quand il n'y a pas d'animateur. |
+| **Référent** | Participant de l'activité, **toujours bénévole**, en général inscrit à un ou plusieurs de ses créneaux. Il déclare les présences, en particulier quand il n'y a pas d'animateur. |
 | **Correspondant** | Fait le lien entre une activité et le conseil d'administration (CA). Lecture seule. |
 | **Administrateur** | Gère l'application : activités suivies, affectations, relances, synchronisation. |
 | **Non-inscrit présent** | Personne présente à une session sans être inscrite (« vient tester »). Pas un acteur : une ligne saisie à la main. |
@@ -30,7 +30,7 @@ Les rôles sont **par activité** (ils valent pour tous ses créneaux), sauf adm
 | Rôle | Par activité | Inscrit à l'activité ? | Se connecte ? |
 |---|---|---|---|
 | Animateur | 0 à N | Indifférent (à un, plusieurs ou aucun créneau) | Oui |
-| Référent | 0 à N | Indifférent (à un, plusieurs ou aucun créneau) | Oui |
+| Référent | 0 à N | En général oui, à un ou plusieurs créneaux ; non obligatoire | Oui |
 | Correspondant | 0 à N | Indifférent | Oui |
 | Inscrit simple | N | Oui | Non (pas de compte) |
 | Administrateur | global | Indifférent | Oui |

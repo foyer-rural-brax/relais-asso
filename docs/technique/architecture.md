@@ -144,7 +144,7 @@ Les rôles dépendent de l'**activité** (voir [acteurs et utilisateurs](../spec
 | Rôle | Portée | Inscrit à un créneau de l'activité | Droits |
 |---|---|---|---|
 | `animateur` | une activité | indifférent (à un, plusieurs ou aucun créneau) | déclare les présences |
-| `referent` | une activité | indifférent (à un, plusieurs ou aucun créneau) | déclare les présences |
+| `referent` | une activité | en général oui, à un ou plusieurs créneaux (non obligatoire) | déclare les présences |
 | `correspondant` | une activité | indifférent | lit les présences et les relances |
 | `is_admin` | global | indifférent | tout, plus la configuration |
 
