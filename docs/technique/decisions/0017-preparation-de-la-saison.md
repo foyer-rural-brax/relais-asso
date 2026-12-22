@@ -1,6 +1,6 @@
 # 0017 — Saisons : préparation et validation des créneaux
 
-- **Statut** : Proposée
+- **Statut** : Acceptée
 - **Date** : 2026-12-22
 
 ## Contexte
