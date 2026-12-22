@@ -34,16 +34,25 @@ async function verify() {
 </script>
 
 <template>
-  <h1>Connexion</h1>
-  <form v-if="!sent" @submit.prevent="request">
-    <label>Adresse e-mail <input v-model="email" type="email" autocomplete="email" required /></label>
-    <button>Recevoir un code</button>
-    <p v-if="error" role="alert">{{ error }}</p>
-  </form>
-  <form v-else @submit.prevent="verify">
-    <p>Si cette adresse est connue, un code à 6 chiffres vient d'être envoyé.</p>
-    <label>Code <input v-model="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required /></label>
-    <button>Se connecter</button>
-    <p v-if="error" role="alert">{{ error }}</p>
-  </form>
+  <div class="mx-auto mt-4 max-w-sm sm:mt-12">
+    <UCard>
+      <h1 class="text-2xl font-bold">Connexion</h1>
+      <form v-if="!sent" class="mt-4 space-y-4" @submit.prevent="request">
+        <UFormField label="Adresse e-mail">
+          <UInput v-model="email" type="email" autocomplete="email" required size="xl" icon="i-lucide-mail" class="w-full" />
+        </UFormField>
+        <UButton type="submit" size="xl" block>Recevoir un code</UButton>
+        <UAlert v-if="error" color="error" variant="subtle" :description="error" />
+      </form>
+      <form v-else class="mt-4 space-y-4" @submit.prevent="verify">
+        <p class="text-sm text-muted">Si cette adresse est connue, un code à 6 chiffres vient d'être envoyé.</p>
+        <UFormField label="Code">
+          <UInput v-model="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required size="xl"
+            icon="i-lucide-key-round" class="w-full" />
+        </UFormField>
+        <UButton type="submit" size="xl" block>Se connecter</UButton>
+        <UAlert v-if="error" color="error" variant="subtle" :description="error" />
+      </form>
+    </UCard>
+  </div>
 </template>

@@ -36,29 +36,30 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <p class="hello">Bonjour {{ session.me?.firstName }}<span>{{ today }}</span></p>
-  <p v-if="error" class="error" role="alert">Lecture des activités impossible : {{ error }}</p>
+  <div class="mb-4">
+    <h1 class="text-2xl font-bold">Bonjour {{ session.me?.firstName }}</h1>
+    <p class="text-sm text-muted first-letter:uppercase">{{ today }}</p>
+  </div>
+  <UAlert v-if="error" color="error" variant="subtle" :description="`Lecture des activités impossible : ${error}`" />
   <template v-else-if="data">
-    <section v-for="g in groups" :key="g.title">
-      <h1>{{ g.title }}</h1>
-      <p v-if="g.items.length === 0">{{ g.empty }}</p>
-      <ul class="cards">
+    <section v-for="g in groups" :key="g.title" class="mb-6">
+      <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{{ g.title }}</h2>
+      <p v-if="g.items.length === 0" class="rounded-xl border border-dashed border-default p-4 text-muted">{{ g.empty }}</p>
+      <ul v-else class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="a in g.items" :key="a.id">
-          <RouterLink class="card" :to="{ name: 'sessions', params: { activityId: a.id } }">
-            <strong>{{ a.name }}</strong>
-            <span>{{ a.count }} adhérent{{ a.count > 1 ? 's' : '' }}</span>
-            <span class="action">Voir les séances</span>
+          <RouterLink :to="{ name: 'sessions', params: { activityId: a.id } }"
+            class="flex h-full min-h-20 items-center gap-3 rounded-xl border border-default bg-default px-3 py-3 transition hover:border-primary active:scale-[.99] focus-visible:outline-2 focus-visible:outline-primary">
+            <UAvatar :alt="a.name" size="lg" />
+            <span class="min-w-0 flex-1">
+              <strong class="block truncate font-semibold">{{ a.name }}</strong>
+              <span class="block text-sm text-muted">
+                {{ a.count }} adhérent{{ a.count > 1 ? 's' : '' }}<template v-if="!a.canWrite"> · consultation</template>
+              </span>
+            </span>
+            <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
           </RouterLink>
         </li>
       </ul>
     </section>
   </template>
 </template>
-
-<style scoped>
-.hello { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: space-between; margin: 0; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: .75rem; padding: 0; list-style: none; }
-.card { display: grid; gap: .25rem; height: 100%; box-sizing: border-box; padding: 1rem; border: 1px solid #d5d5d5; border-radius: .5rem; color: inherit; text-decoration: none; }
-.card:hover { border-color: #1f6f5c; }
-.action { color: #1f6f5c; font-weight: 600; }
-</style>
