@@ -56,3 +56,4 @@ Une décision peut être prise avant d'être écrite (réunion, échange de mail
 | [0011](0011-roles-par-activite-et-historique.md) | Créneaux, rôles par activité, identité unique, historique conservé | Acceptée |
 | [0012](0012-migrations-natives-et-sauvegardes.md) | Migrations natives, sauvegarde avant migration, restauration | Acceptée |
 | [0013](0013-api-auto-documentee-et-cles-d-api.md) | API auto-documentée (OpenAPI) et clés d'API pour les agents | Acceptée, MCP non fait |
+| [0014](0014-nuxt-ui.md) | Nuxt UI pour l'interface de la PWA | Acceptée |
