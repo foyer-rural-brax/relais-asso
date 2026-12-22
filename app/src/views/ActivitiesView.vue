@@ -44,10 +44,10 @@ const groups = computed(() => {
       <p v-if="g.items.length === 0">{{ g.empty }}</p>
       <ul class="cards">
         <li v-for="a in g.items" :key="a.id">
-          <RouterLink class="card" :to="{ name: 'call', params: { activityId: a.id } }">
+          <RouterLink class="card" :to="{ name: 'sessions', params: { activityId: a.id } }">
             <strong>{{ a.name }}</strong>
             <span>{{ a.count }} adhérent{{ a.count > 1 ? 's' : '' }}</span>
-            <span class="action">{{ a.canWrite ? "Faire l'appel" : 'Consulter' }}</span>
+            <span class="action">Voir les séances</span>
           </RouterLink>
         </li>
       </ul>

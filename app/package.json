@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "license": "AGPL-3.0-or-later",
   "type": "module",
-  "engines": { "node": ">=26" },
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
@@ -13,8 +15,11 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@iconify-json/lucide": "^1.2.168",
+    "@nuxt/ui": "^4.13.3",
     "dexie": "^4.4.7",
     "pinia": "^4.1.1",
+    "tailwindcss": "^4.3.5",
     "vue": "^3.5.48",
     "vue-router": "^5.7.5"
   },

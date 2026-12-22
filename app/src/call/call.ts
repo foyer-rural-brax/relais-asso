@@ -2,7 +2,7 @@
  * Logique de l'appel (docs/specifications/pointage.md). Chaque saisie est écrite en local puis mise en file :
  * rien n'attend la validation.
  */
-import { db, type Attendance, type Enrollment, type Slot } from '../db/schema'
+import { db, type Attendance, type Enrollment, type Session, type Slot } from '../db/schema'
 import { attendanceId, sessionId } from '../sync/ids'
 import { enqueue } from '../sync/outbox'
 
@@ -21,13 +21,30 @@ export function lastOccurrence(weekday: number, today: string): string {
   return localDate(d)
 }
 
-/** Créneau et date proposés : la séance du jour, sinon la plus récente. */
-export function propose(slots: Slot[], today: string): { slotId: string; date: string } | null {
-  const candidates = slots
-    .map((s) => ({ slotId: s.id, date: lastOccurrence(s.weekday, today), start: s.startTime }))
-    .sort((a, b) => b.date.localeCompare(a.date) || a.start.localeCompare(b.start))
-  const first = candidates[0]
-  return first ? { slotId: first.slotId, date: first.date } : null
+export interface Occurrence { slot: Slot; date: string }
+
+/**
+ * Séances à afficher, de la plus récente à la plus ancienne : les dates de chaque créneau sur les `weeks`
+ * dernières semaines, plus les séances déjà saisies sur cette période. Vacances et jours fériés : pas encore gérés.
+ */
+export function occurrences(slots: Slot[], recorded: Session[], today: string, weeks: number): Occurrence[] {
+  const day = (date: string, offset: number) => {
+    const d = new Date(`${date}T12:00:00`)
+    d.setDate(d.getDate() + offset)
+    return localDate(d)
+  }
+  const oldest = day(today, -7 * weeks)
+  const found = new Map<string, Occurrence>()
+  for (const slot of slots) {
+    for (let date = lastOccurrence(slot.weekday, today); date > oldest; date = day(date, -7)) {
+      found.set(`${slot.id}|${date}`, { slot, date })
+    }
+    for (const s of recorded) {
+      if (s.slotId === slot.id && s.date > oldest && s.date <= today) found.set(`${slot.id}|${s.date}`, { slot, date: s.date })
+    }
+  }
+  return [...found.values()]
+    .sort((a, b) => b.date.localeCompare(a.date) || a.slot.startTime.localeCompare(b.slot.startTime))
 }
 
 /** Les inscrits actuels, plus ceux partis depuis qui ont une ligne sur cette séance. */

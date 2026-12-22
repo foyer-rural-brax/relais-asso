@@ -25,8 +25,8 @@ Vocabulaire : « séance » à l'écran, `session` dans le code ; une séance es
 
 ### 3.1 Faire l'appel
 
-1. Depuis « Mes activités », toucher « Faire l'appel ».
-2. L'application propose le créneau et la date : la séance du jour s'il y en a une, sinon la dernière occurrence passée d'un créneau de l'activité. Les deux sont modifiables ; une date future est refusée *(proposé)*.
+1. Depuis « Mes activités », ouvrir une activité : ses séances s'affichent, de la plus récente à la plus ancienne (huit semaines, puis « Séances plus anciennes »), avec leur état *à faire*, *en cours* ou *terminé*.
+2. Toucher une séance ouvre sa feuille d'appel. **Aucune date n'est saisie** ; les séances futures ne sont pas proposées. Vacances et jours fériés ne sont pas encore pris en compte *(à faire)*. Les séances exceptionnelles ou déplacées, hors du jour habituel, seront traitées plus tard.
 3. La feuille liste les inscrits du créneau dont `leftAt` est vide, triés par nom puis prénom *(proposé)*, tous « non renseignés ».
 4. « Tous présents » marque présents **tous** les inscrits, y compris ceux déjà marqués absents.
 5. Chaque inscrit a trois états : **présent** (vert), **absent** (rouge), **non renseigné** (gris). Toucher une ligne les fait tourner : non renseigné → présent → absent → non renseigné.
