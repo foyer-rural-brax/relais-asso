@@ -14,7 +14,7 @@ Cahier des charges : [§ 3](../cahier-des-charges/README.md) (animateurs), [§ 4
 |---|---|
 | **Personne** | Un contact Peps'up connu de l'application. Tout acteur ci-dessous en est une. |
 | **Activité** | Une activité du foyer, créée dans l'application. Elle a un ou plusieurs créneaux. |
-| **Créneau** | Une récurrence hebdomadaire d'une activité (jour, heure de début et de fin, par exemple « lundi de 18 h à 19 h »). Il correspond à un groupe Peps'up et a ses propres inscrits. |
+| **Créneau** | Une récurrence hebdomadaire d'une activité (jour, heure de début et de fin, par exemple « lundi de 18 h à 19 h »). Il est relié à un produit Peps'up (voir [synchronisation](synchronisation-pepsup.md)) et a ses propres inscrits. |
 | **Session** | Une date réelle d'un créneau, pour laquelle on fait l'appel (« séance » dans le cahier des charges). |
 | **Inscrit** (ou participant) | Une personne inscrite à un créneau dans Peps'up. Elle figure sur la feuille d'appel de ce créneau. |
 | **Animateur** | Personne qui encadre l'activité : en général salarié, auto-entrepreneur ou bénévole. Déclare les présences, qu'il soit ou non inscrit à un de ses créneaux. |
@@ -69,11 +69,11 @@ L'inscrit simple n'a pas de compte : il ne voit rien dans l'application.
 | Information | Source | Modifiable dans l'application |
 |---|---|---|
 | Personnes (identité, e-mail) | Peps'up, synchronisation nocturne | Non |
-| Inscriptions à un créneau | Peps'up, déduites du groupe du créneau | Non |
-| Activités et créneaux (jour, heure, groupe Peps'up lié) | **L'application** | Oui, par l'administrateur |
+| Inscriptions à un créneau | Peps'up, déduites des dossiers d'adhésion du produit relié | Non |
+| Activités et créneaux (jour, heure, produit Peps'up relié) | **L'application** | Oui, par l'administrateur |
 | Rôles (animateur, référent, correspondant, administrateur) | **L'application** | Oui, par l'administrateur |
 
-Peps'up ne sait pas qui anime, référence ou suit une activité, ni quand elle a lieu. Les activités, les créneaux et les rôles sont donc propres à l'application, et la synchronisation avec Peps'up **ne les écrase jamais**. Si un référent quitte un groupe dans Peps'up, l'administrateur est averti : son rôle n'est pas retiré automatiquement.
+Peps'up ne sait pas qui anime, référence ou suit une activité, ni quand elle a lieu. Les activités, les créneaux et les rôles sont donc propres à l'application, et la synchronisation avec Peps'up **ne les écrase jamais**. Si un référent quitte un créneau ou l'équipe dans Peps'up, l'administrateur est averti : son rôle n'est pas retiré automatiquement.
 
 ## 6. Scénarios
 
@@ -133,7 +133,7 @@ Détail du schéma et des contraintes : [architecture](../technique/architecture
 
 - **L'administrateur est-il toujours un contact Peps'up ?** Le cahier le suppose (coordonnées des administrateurs lues dans Peps'up). À confirmer ; sinon, `pepsup_id` reste vide pour lui.
 - **Statut de l'animateur (salarié, auto-entrepreneur, bénévole) : le conserver ?** Animateur et référent ont les mêmes droits dans l'application ; ils se distinguent par leur nature, pas par le schéma. Le statut n'est pas stocké : il n'a pas d'usage dans l'application et relève des ressources humaines, ce qui irait au-delà des données minimales de la décision [0007](../technique/decisions/0007-donnees-minimales.md). À stocker seulement si un besoin précis apparaît (par exemple un état pour le CA), avec accord du CA et mention au registre RGPD.
-- **Vérifier le contenu de `groups` dans Peps'up** (voir [pepsup.md](../technique/pepsup.md)) : s'il permet de reconnaître les animateurs, référents et correspondants, les rôles pourraient être pré-remplis.
+- **Pré-remplir les rôles ?** Les groupes fixes de Peps'up désignent les animateurs, référents et correspondants, mais pas leur activité (voir [pepsup.md](../technique/pepsup.md)).
 - **Correspondant : relances** : reçoit-il le même e-mail que l'animateur, ou un récapitulatif séparé ?
 - **Administrateur : TOTP** obligatoire (voir [authentification](../technique/authentification.md)), non implémenté.
 - **Rôles par créneau ?** Ils valent ici pour toute l'activité. À rouvrir si un animateur ne couvre qu'un créneau (par exemple un niveau).
