@@ -55,7 +55,7 @@ describe('pertes de saisie', () => {
     await db.attendances.put({ id: 'at9', sessionId: 's9', enrollmentId: 'e9', present: false })
     await enqueue('attendance.upsert', { id: 'at9' })
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-      activities: [], team: [], slots: [], enrollments: [], sessions: [],
+      calendar: { zone: 'C', holidays: [] }, activities: [], team: [], slots: [], enrollments: [], sessions: [],
       attendances: [{ id: 'at9', sessionId: 's9', enrollmentId: 'e9', present: true }],
     }), { status: 200 })))
     await pull()
@@ -67,6 +67,7 @@ describe('pull', () => {
   it('stocke le référentiel reçu dans IndexedDB', async () => {
     await db.activities.clear()
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      calendar: { zone: 'C', holidays: [] },
       team: [{ id: 'a2:p9:animateur', activityId: 'a2', firstName: 'Ada', lastName: 'L', role: 'animateur' }],
       activities: [{ id: 'a2', name: 'Yoga', category: 'Sport' }, { id: 'a1', name: 'Théâtre', category: 'Culture' }],
       slots: [{ id: 'sl1', activityId: 'a2', label: '', weekday: 2, startTime: '18:30', endTime: '19:30' }],

@@ -96,5 +96,10 @@ foreach ($roles as [$activity, $who, $role]) {
     $insert('activity_roles', ['activity_id' => $activity, 'person_id' => $who, 'role' => $role]);
 }
 
+// La gym continue pendant les vacances, la randonnée les jours fériés ; le théâtre du samedi est forcé à part.
+$pdo->exec("UPDATE activities SET runs_school_holidays = 1 WHERE id = 'a-gym'");
+$pdo->exec("UPDATE activities SET runs_public_holidays = 1 WHERE id = 'a-rando'");
+$pdo->exec("UPDATE slots SET runs_school_holidays = 1 WHERE id = 's-theatre-sam'");
+
 $pdo->commit();
 echo "Données de démonstration créées (demo@example.org).\n";

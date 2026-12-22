@@ -74,7 +74,10 @@ CREATE TABLE activities (
   name       TEXT NOT NULL,
   category   TEXT NOT NULL DEFAULT '',
   season     TEXT NOT NULL DEFAULT '',
-  description TEXT NOT NULL DEFAULT ''
+  description TEXT NOT NULL DEFAULT '',
+  -- Séances pendant les vacances scolaires et les jours fériés : non par défaut.
+  runs_school_holidays INTEGER NOT NULL DEFAULT 0 CHECK (runs_school_holidays IN (0, 1)),
+  runs_public_holidays INTEGER NOT NULL DEFAULT 0 CHECK (runs_public_holidays IN (0, 1))
 );
 
 -- Créneau : récurrence hebdomadaire d'une activité (ex. lundi de 18:30 à 19:30), lié à un groupe Peps'up une fois
@@ -86,7 +89,15 @@ CREATE TABLE slots (
   weekday         INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),  -- 1 = lundi
   start_time      TEXT NOT NULL CHECK (start_time GLOB '[0-2][0-9]:[0-5][0-9]'),
   end_time        TEXT NOT NULL CHECK (end_time GLOB '[0-2][0-9]:[0-5][0-9]' AND end_time > start_time),
-  pepsup_group_id TEXT UNIQUE
+  pepsup_group_id TEXT UNIQUE,
+  -- NULL = comme l'activité ; 0 ou 1 = forcé pour ce créneau.
+  runs_school_holidays INTEGER CHECK (runs_school_holidays IN (0, 1)),
+  runs_public_holidays INTEGER CHECK (runs_public_holidays IN (0, 1))
+);
+-- Réglages de l'association (ex. school_zone : zone des vacances scolaires, C par défaut).
+CREATE TABLE settings (
+  key    TEXT PRIMARY KEY,
+  value  TEXT NOT NULL
 );
 CREATE INDEX idx_slots_activity ON slots(activity_id);
 

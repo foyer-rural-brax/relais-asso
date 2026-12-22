@@ -102,7 +102,14 @@ final class OpenApi
             ]),
             'AuthRequest' => $obj(['email' => ['type' => 'string', 'format' => 'email']]),
             'AuthVerify' => $obj(['email' => ['type' => 'string', 'format' => 'email'], 'code' => ['type' => 'string', 'pattern' => '^\d{6}$']]),
-            'Activity' => $obj(['id' => $str, 'name' => $str, 'category' => $str, 'description' => $str]),
+            'Activity' => $obj(['id' => $str, 'name' => $str, 'category' => $str, 'description' => $str,
+                'runsSchoolHolidays' => ['type' => 'boolean'], 'runsPublicHolidays' => ['type' => 'boolean']]),
+            'Calendar' => $obj([
+                'zone' => ['type' => 'string', 'enum' => ['A', 'B', 'C']],
+                'holidays' => ['type' => 'array', 'items' => $obj([
+                    'name' => $str, 'start' => ['type' => 'string', 'format' => 'date'], 'end' => ['type' => 'string', 'format' => 'date'],
+                ])],
+            ]),
             'TeamMember' => $obj([
                 'id' => $str, 'activityId' => $str, 'firstName' => $str, 'lastName' => $str,
                 'role' => ['type' => 'string', 'enum' => ['animateur', 'referent', 'correspondant']],
@@ -112,6 +119,8 @@ final class OpenApi
                 'weekday' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 7, 'description' => '1 = lundi'],
                 'startTime' => ['type' => 'string', 'pattern' => '^\d{2}:\d{2}$'],
                 'endTime' => ['type' => 'string', 'pattern' => '^\d{2}:\d{2}$'],
+                'runsSchoolHolidays' => ['type' => ['boolean', 'null'], 'description' => "null = comme l'activité."],
+                'runsPublicHolidays' => ['type' => ['boolean', 'null'], 'description' => "null = comme l'activité."],
             ]),
             'Enrollment' => $obj([
                 'id' => $str, 'slotId' => $str, 'personId' => $str, 'firstName' => $str, 'lastName' => $str,
@@ -123,7 +132,7 @@ final class OpenApi
             ]),
             'Attendance' => $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => ['boolean', 'null'], 'description' => 'null = non renseigné.']]),
             'SyncPull' => $obj([
-                'activities' => $rows('Activity'), 'team' => $rows('TeamMember'), 'slots' => $rows('Slot'), 'enrollments' => $rows('Enrollment'),
+                'calendar' => self::ref('Calendar'), 'activities' => $rows('Activity'), 'team' => $rows('TeamMember'), 'slots' => $rows('Slot'), 'enrollments' => $rows('Enrollment'),
                 'sessions' => $rows('Session'), 'attendances' => $rows('Attendance'),
             ]),
             'SyncPushItem' => $obj([

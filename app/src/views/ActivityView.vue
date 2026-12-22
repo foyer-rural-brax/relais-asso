@@ -2,7 +2,9 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { DAYS, members, slotName } from '../activity'
-import { db, type TeamMember } from '../db/schema'
+import { runs, schoolHoliday } from '../calendar'
+import { localDate } from '../call/call'
+import { db, type Slot, type TeamMember } from '../db/schema'
 import { useSession } from '../stores/session'
 import { useLive } from '../useLive'
 
@@ -12,15 +14,27 @@ const session = useSession()
 const allowed = computed(() => Boolean(session.me?.isAdmin || session.me?.roles.some((r) => r.activityId === activityId)))
 
 const { data } = useLive(() => null, async () => {
-  const [activity, slots, team] = await Promise.all([
+  const [activity, slots, team, calendar] = await Promise.all([
     db.activities.get(activityId),
     db.slots.where('activityId').equals(activityId).toArray(),
     db.team.where('activityId').equals(activityId).toArray(),
+    db.calendar.get('current'),
   ])
   const enrollments = await db.enrollments.where('slotId').anyOf(slots.map((s) => s.id)).toArray()
   slots.sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime))
-  return { activity, slots, team, enrollments }
+  return { activity, slots, team, enrollments, calendar }
 })
+
+const yesNo = (open: boolean) => (open ? 'séances maintenues' : 'pas de séance')
+/** Réglages d'un créneau qui diffèrent de ceux de l'activité. */
+function overrides(slot: Slot): string[] {
+  const own = runs(slot, data.value?.activity)
+  return [
+    ...(own.schoolHolidays !== Boolean(data.value?.activity?.runsSchoolHolidays) ? [`Vacances : ${yesNo(own.schoolHolidays)}`] : []),
+    ...(own.publicHolidays !== Boolean(data.value?.activity?.runsPublicHolidays) ? [`Jours fériés : ${yesNo(own.publicHolidays)}`] : []),
+  ]
+}
+const holidayNow = computed(() => schoolHoliday(localDate(), data.value?.calendar))
 
 const ROLES: { role: TeamMember['role']; label: string }[] = [
   { role: 'animateur', label: 'Animation' },
@@ -71,8 +85,23 @@ const plural = (n: number) => `${n} inscrit${n > 1 ? 's' : ''}`
             <span class="block text-sm text-muted">
               <template v-if="s.label">{{ s.label }} · </template>{{ plural(count(s.id)) }}
             </span>
+            <span v-for="o in overrides(s)" :key="o" class="block text-sm font-medium text-primary">{{ o }}</span>
           </li>
         </ul>
+      </section>
+      <section class="lg:col-span-2 lg:order-last">
+        <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Vacances et jours fériés</h2>
+        <dl class="rounded-xl border border-default px-3 py-2">
+          <div class="flex items-baseline justify-between gap-3">
+            <dt>Vacances scolaires<template v-if="data.calendar"> (zone {{ data.calendar.zone }})</template></dt>
+            <dd class="shrink-0 text-right font-semibold">{{ yesNo(Boolean(data.activity.runsSchoolHolidays)) }}</dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-3">
+            <dt>Jours fériés</dt>
+            <dd class="shrink-0 text-right font-semibold">{{ yesNo(Boolean(data.activity.runsPublicHolidays)) }}</dd>
+          </div>
+        </dl>
+        <p v-if="holidayNow" class="mt-1 text-sm text-muted">En ce moment : {{ holidayNow }}.</p>
       </section>
       <section>
         <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Équipe</h2>

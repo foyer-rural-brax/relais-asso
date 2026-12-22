@@ -1,9 +1,18 @@
 import Dexie, { type EntityTable } from 'dexie'
 
-export interface Activity { id: string; name: string; category: string; description?: string }
+export interface Activity {
+  id: string; name: string; category: string; description?: string
+  runsSchoolHolidays?: boolean; runsPublicHolidays?: boolean
+}
+/** Vacances scolaires de la zone de l'association ; une seule ligne, id « current ». */
+export interface Calendar { id: string; zone: string; holidays: { name: string; start: string; end: string }[] }
 export interface TeamMember { id: string; activityId: string; firstName: string; lastName: string; role: 'animateur' | 'referent' | 'correspondant' }
 /** Créneau hebdomadaire d'une activité : weekday 1 (lundi) à 7, startTime et endTime « HH:MM » (heure locale du foyer). */
-export interface Slot { id: string; activityId: string; label: string; weekday: number; startTime: string; endTime: string }
+export interface Slot {
+  id: string; activityId: string; label: string; weekday: number; startTime: string; endTime: string
+  /** null = comme l'activité. */
+  runsSchoolHolidays?: boolean | null; runsPublicHolidays?: boolean | null
+}
 /** Inscription d'une personne à un créneau ; leftAt renseigné = a quitté le créneau (reste visible dans les sessions passées). */
 export interface Enrollment { id: string; slotId: string; personId: string; firstName: string; lastName: string; leftAt: string | null }
 /** Une session = une date réelle d'un créneau (« séance » dans le cahier des charges). */
@@ -25,6 +34,7 @@ export interface OutboxItem {
 export const db = new Dexie('relais-asso') as Dexie & {
   activities: EntityTable<Activity, 'id'>
   team: EntityTable<TeamMember, 'id'>
+  calendar: EntityTable<Calendar, 'id'>
   slots: EntityTable<Slot, 'id'>
   enrollments: EntityTable<Enrollment, 'id'>
   sessions: EntityTable<Session, 'id'>
@@ -41,3 +51,4 @@ db.version(1).stores({
   outbox: 'id, createdAt',
 })
 db.version(2).stores({ team: 'id, activityId' })
+db.version(3).stores({ calendar: 'id' })
