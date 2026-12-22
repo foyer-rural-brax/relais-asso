@@ -18,6 +18,7 @@ final class SyncService
 {
     /** Rôles qui déclarent les présences d'une activité. */
     private const WRITE_ROLES = "('animateur','referent')";
+    private const ACTIVE_SEASON = "(SELECT id FROM seasons WHERE status = 'active')";
 
     public function __construct(private PDO $pdo) {}
 
@@ -31,8 +32,11 @@ final class SyncService
     {
         [$where, $args] = $this->isAdmin($user)
             ? ['', []]
-            : ['WHERE a.id IN (SELECT activity_id FROM activity_roles WHERE person_id = ?)', [$user['id']]];
+            : ['WHERE a.id IN (SELECT activity_id FROM activity_roles WHERE person_id = ? AND season_id = ' . self::ACTIVE_SEASON . ')', [$user['id']]];
         $q = fn(string $sql): array => $this->all($sql, $args);
+        // Créneaux utilisables : validés, de la saison active.
+        $slotWhere = ($where === '' ? 'WHERE' : "$where AND") . " s.status = 'approved' AND s.season_id = " . self::ACTIVE_SEASON;
+        $teamWhere = ($where === '' ? 'WHERE' : "$where AND") . ' r.season_id = ' . self::ACTIVE_SEASON;
 
         // SQLite rend des entiers : on renvoie des booléens (null = comme l'activité).
         $flags = static fn(array $rows): array => array_map(static function (array $r): array {
@@ -51,10 +55,10 @@ final class SyncService
             'team' => $q("SELECT r.activity_id || ':' || r.person_id || ':' || r.role AS id, r.activity_id AS activityId, p.id AS personId,
                                  p.first_name AS firstName, p.last_name AS lastName, p.email, p.phone, r.role
                           FROM activity_roles r JOIN activities a ON a.id = r.activity_id
-                          JOIN people p ON p.id = r.person_id $where ORDER BY p.last_name, p.first_name"),
+                          JOIN people p ON p.id = r.person_id $teamWhere ORDER BY p.last_name, p.first_name"),
             'slots' => $flags($q("SELECT s.id, s.activity_id AS activityId, s.label, s.weekday, s.start_time AS startTime,
                            s.end_time AS endTime, s.runs_school_holidays AS runsSchoolHolidays, s.runs_public_holidays AS runsPublicHolidays
-                           FROM slots s JOIN activities a ON a.id = s.activity_id $where ORDER BY s.weekday, s.start_time")),
+                           FROM slots s JOIN activities a ON a.id = s.activity_id $slotWhere ORDER BY s.weekday, s.start_time")),
             // Le proche à contacter accompagne l'inscription : il n'est pas forcément inscrit lui-même.
             'enrollments' => array_map(static function (array $r): array {
                 $contact = $r['cFirstName'] === null ? null : [
@@ -66,14 +70,15 @@ final class SyncService
                           p.first_name AS firstName, p.last_name AS lastName, p.email, p.phone, e.left_at AS leftAt,
                           c.first_name AS cFirstName, c.last_name AS cLastName, c.email AS cEmail, c.phone AS cPhone
                    FROM enrollments e JOIN slots s ON s.id = e.slot_id JOIN activities a ON a.id = s.activity_id
-                   JOIN people p ON p.id = e.person_id LEFT JOIN people c ON c.id = p.contact_id $where")),
+                   JOIN people p ON p.id = e.person_id LEFT JOIN people c ON c.id = p.contact_id $slotWhere")),
             'sessions' => $q("SELECT x.id, x.slot_id AS slotId, x.date, x.validated_at AS validatedAt
-                              FROM sessions x JOIN slots s ON s.id = x.slot_id JOIN activities a ON a.id = s.activity_id $where"),
+                              FROM sessions x JOIN slots s ON s.id = x.slot_id JOIN activities a ON a.id = s.activity_id $slotWhere"),
             'attendances' => array_map(
                 static fn(array $r): array => [...$r, 'present' => $r['present'] === null ? null : (bool) $r['present']],
-                $q("SELECT t.id, t.session_id AS sessionId, t.enrollment_id AS enrollmentId, t.present
+                $q("SELECT t.id, t.session_id AS sessionId, t.enrollment_id AS enrollmentId,
+                           CASE t.status WHEN 'present' THEN 1 WHEN 'absent' THEN 0 END AS present
                     FROM attendances t JOIN sessions x ON x.id = t.session_id JOIN slots s ON s.id = x.slot_id
-                    JOIN activities a ON a.id = s.activity_id $where"),
+                    JOIN activities a ON a.id = s.activity_id $slotWhere"),
             ),
         ];
     }
@@ -115,16 +120,20 @@ final class SyncService
     }
 
     /**
-     * Écriture des présences : animateur ou référent de l'activité seulement.
+     * Écriture des présences : animateur ou référent de l'activité, pour la saison du créneau.
      *
      * @param array{id:string} $user
      */
-    private function canWrite(array $user, string $activityId): bool
+    private function canWrite(array $user, string $slotId): bool
     {
+        // Un créneau non validé ou d'une saison en préparation ne se pointe pas.
         $st = $this->pdo->prepare(
-            'SELECT 1 FROM activity_roles WHERE activity_id = ? AND person_id = ? AND role IN ' . self::WRITE_ROLES
+            "SELECT 1 FROM slots s JOIN seasons n ON n.id = s.season_id
+             JOIN activity_roles r ON r.activity_id = s.activity_id AND r.season_id = s.season_id
+             WHERE s.id = ? AND r.person_id = ? AND s.status = 'approved' AND n.status <> 'preparation'
+             AND r.role IN " . self::WRITE_ROLES
         );
-        $st->execute([$activityId, $user['id']]);
+        $st->execute([$slotId, $user['id']]);
         return (bool) $st->fetchColumn();
     }
 
@@ -137,10 +146,7 @@ final class SyncService
         if (!is_string($id) || !is_string($slotId) || !is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
             return false;
         }
-        $st = $this->pdo->prepare('SELECT activity_id FROM slots WHERE id = ?');
-        $st->execute([$slotId]);
-        $activityId = $st->fetchColumn();
-        if (!is_string($activityId) || !$this->canWrite($user, $activityId)) {
+        if (!$this->canWrite($user, $slotId)) {
             return false;
         }
         $this->pdo->prepare('INSERT OR IGNORE INTO sessions (id, slot_id, date, created_by, created_at) VALUES (?,?,?,?,?)')
@@ -164,17 +170,17 @@ final class SyncService
         if (!is_string($id)) {
             return false;
         }
-        $st = $this->pdo->prepare('SELECT s.activity_id, x.slot_id FROM sessions x JOIN slots s ON s.id = x.slot_id WHERE x.id = ?');
+        $st = $this->pdo->prepare('SELECT slot_id FROM sessions WHERE id = ? AND cancelled_at IS NULL');
         $st->execute([$id]);
         $session = $st->fetch();
-        if ($session === false || !$this->canWrite($user, $session['activity_id'])) {
+        if ($session === false || !$this->canWrite($user, $session['slot_id'])) {
             return false;
         }
 
-        $this->pdo->prepare('UPDATE attendances SET present = 0, updated_at = ?, updated_by = ? WHERE session_id = ? AND present IS NULL')
+        $this->pdo->prepare('UPDATE attendances SET status = \'absent\', updated_at = ?, updated_by = ? WHERE session_id = ? AND status IS NULL')
             ->execute([$now, $user['id'], $id]);
         $insert = $this->pdo->prepare(
-            'INSERT OR IGNORE INTO attendances (id, session_id, enrollment_id, present, updated_at, updated_by) VALUES (?,?,?,0,?,?)'
+            'INSERT OR IGNORE INTO attendances (id, session_id, enrollment_id, status, updated_at, updated_by) VALUES (?,?,?,\'absent\',?,?)'
         );
         foreach ($this->all('SELECT id FROM enrollments WHERE slot_id = ? AND left_at IS NULL', [$session['slot_id']]) as $e) {
             $insert->execute([Ids::attendance($id, $e['id']), $id, $e['id'], $now, $user['id']]);
@@ -197,12 +203,12 @@ final class SyncService
         }
         // L'inscription doit appartenir au créneau de la session.
         $st = $this->pdo->prepare(
-            'SELECT s.activity_id, x.validated_at FROM sessions x JOIN slots s ON s.id = x.slot_id
-             JOIN enrollments e ON e.slot_id = x.slot_id WHERE x.id = ? AND e.id = ?'
+            'SELECT x.slot_id, x.validated_at FROM sessions x
+             JOIN enrollments e ON e.slot_id = x.slot_id WHERE x.id = ? AND e.id = ? AND x.cancelled_at IS NULL'
         );
         $st->execute([$sessionId, $enrollmentId]);
         $row = $st->fetch();
-        if ($row === false || !$this->canWrite($user, $row['activity_id'])) {
+        if ($row === false || !$this->canWrite($user, $row['slot_id'])) {
             return false;
         }
         // Appel terminé : « non renseigné » (envoi tardif d'un appareil hors ligne) vaut absent.
@@ -210,10 +216,10 @@ final class SyncService
             $present = false;
         }
         $this->pdo->prepare(
-            'INSERT INTO attendances (id, session_id, enrollment_id, present, updated_at, updated_by) VALUES (?,?,?,?,?,?)
-             ON CONFLICT (session_id, enrollment_id) DO UPDATE SET present = excluded.present,
+            'INSERT INTO attendances (id, session_id, enrollment_id, status, updated_at, updated_by) VALUES (?,?,?,?,?,?)
+             ON CONFLICT (session_id, enrollment_id) DO UPDATE SET status = excluded.status, made_up_on = NULL,
                updated_at = excluded.updated_at, updated_by = excluded.updated_by'
-        )->execute([$id, $sessionId, $enrollmentId, $present === null ? null : (int) $present, $now, $user['id']]);
+        )->execute([$id, $sessionId, $enrollmentId, $present === null ? null : ($present ? 'present' : 'absent'), $now, $user['id']]);
         return true;
     }
 

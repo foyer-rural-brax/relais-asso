@@ -23,9 +23,10 @@ final class AuthServiceTest extends TestCase
             ('u1','anim@example.org','Ada','Lovelace',0,'2026-01-01'),
             ('uin','inscrit@example.org','Léa','Martin',0,'2026-01-01'),
             ('uad','admin@example.org','Root','Admin',1,'2026-01-01');
+          INSERT INTO seasons VALUES ('n1','2026-2027','2026-07-01','2027-06-30','active');
           INSERT INTO activities (id,name) VALUES ('act1','Yoga');
-          INSERT INTO slots (id,activity_id,weekday,start_time,end_time) VALUES ('sl1','act1',2,'18:30','19:30');
-          INSERT INTO activity_roles VALUES ('act1','u1','animateur');
+          INSERT INTO slots (id,activity_id,season_id,status,weekday,start_time,end_time) VALUES ('sl1','act1','n1','approved',2,'18:30','19:30');
+          INSERT INTO activity_roles (activity_id,person_id,role,season_id) VALUES ('act1','u1','animateur','n1');
           INSERT INTO enrollments (id,slot_id,person_id) VALUES ('e1','sl1','uin');
         ");
         $this->mail = new class implements Mailer {
@@ -74,7 +75,7 @@ final class AuthServiceTest extends TestCase
 
     public function testProfileListsRolesPerActivity(): void
     {
-        $this->pdo->exec("INSERT INTO activities (id,name) VALUES ('act2','Théâtre'); INSERT INTO activity_roles VALUES ('act2','u1','correspondant'), ('act1','u1','referent')");
+        $this->pdo->exec("INSERT INTO activities (id,name) VALUES ('act2','Théâtre'); INSERT INTO activity_roles (activity_id,person_id,role,season_id) VALUES ('act2','u1','correspondant','n1'), ('act1','u1','referent','n1')");
         $s = $this->service();
         $profile = $s->authenticate($this->deviceTokenFor('anim@example.org', $s));
         $this->assertFalse($profile['isAdmin']);

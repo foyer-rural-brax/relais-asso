@@ -26,11 +26,12 @@ final class SyncServiceTest extends TestCase
             ('ur','r@x.org','R','R',0,'2026-01-01'), ('uc','c@x.org','C','C',0,'2026-01-01'),
             ('ua','adm@x.org','Z','Z',1,'2026-01-01'), ('ux','x@x.org','X','X',0,'2026-01-01'),
             ('pl','l@x.org','Léa','Martin',0,'2026-01-01'), ('pt','t@x.org','Tom','Durand',0,'2026-01-01');
+          INSERT INTO seasons VALUES ('n1','2026-2027','2026-07-01','2027-06-30','active');
           INSERT INTO activities (id,name) VALUES ('act1','Yoga'), ('act2','Théâtre');
-          INSERT INTO slots (id,activity_id,weekday,start_time,end_time) VALUES
-            ('sl1','act1',2,'18:30','19:30'), ('sl1b','act1',4,'10:00','11:00'), ('sl2','act2',3,'17:00','18:00');
-          INSERT INTO activity_roles VALUES
-            ('act1','u1','animateur'), ('act1','ur','referent'), ('act1','uc','correspondant'), ('act2','u2','animateur');
+          INSERT INTO slots (id,activity_id,season_id,status,weekday,start_time,end_time) VALUES
+            ('sl1','act1','n1','approved',2,'18:30','19:30'), ('sl1b','act1','n1','approved',4,'10:00','11:00'), ('sl2','act2','n1','approved',3,'17:00','18:00');
+          INSERT INTO activity_roles (activity_id,person_id,role,season_id) VALUES
+            ('act1','u1','animateur','n1'), ('act1','ur','referent','n1'), ('act1','uc','correspondant','n1'), ('act2','u2','animateur','n1');
           INSERT INTO enrollments (id,slot_id,person_id,left_at) VALUES
             ('m1','sl1','pl',NULL), ('m1b','sl1b','pl',NULL), ('mold','sl1','pt','2026-11-01'), ('m2','sl2','pt',NULL);
         ");
@@ -65,7 +66,7 @@ final class SyncServiceTest extends TestCase
     /** @return array<string,?int> inscription => présence */
     private function marks(): array
     {
-        return $this->pdo->query('SELECT enrollment_id, present FROM attendances')->fetchAll(PDO::FETCH_KEY_PAIR);
+        return $this->pdo->query("SELECT enrollment_id, status = 'present' FROM attendances")->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
     public function testAdminWithoutActivityRoleCannotWrite(): void
@@ -75,7 +76,7 @@ final class SyncServiceTest extends TestCase
         $this->assertSame(0, $res['applied']);
         $this->assertSame([], $this->marks());
 
-        $this->pdo->exec("INSERT INTO activity_roles VALUES ('act1','ua','animateur')");
+        $this->pdo->exec("INSERT INTO activity_roles (activity_id,person_id,role,season_id) VALUES ('act1','ua','animateur','n1')");
         $this->assertSame(1, $this->sync->push($this->user('ua'), [$this->mark(true)])['applied']);
     }
 
@@ -173,6 +174,26 @@ final class SyncServiceTest extends TestCase
         $this->assertNull($byId['mold']['contact']);
     }
 
+    public function testOnlyApprovedSlotsOfTheActiveSeasonAreUsed(): void
+    {
+        $this->pdo->exec("UPDATE slots SET status = 'proposed' WHERE id = 'sl1'");
+        $this->assertSame(['sl1b'], array_column($this->sync->pull($this->user('u1'))['slots'], 'id'));
+        $this->assertSame(0, $this->sync->push($this->user('u1'), [$this->session()])['applied']);
+
+        // Saison close : les rôles de cette saison ne donnent plus rien à voir.
+        $this->pdo->exec("UPDATE seasons SET status = 'closed'");
+        $this->assertSame([], $this->sync->pull($this->user('u1'))['activities']);
+    }
+
+    public function testCancelledSessionCannotBeMarkedOrValidated(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session()]);
+        $this->pdo->exec("UPDATE sessions SET cancelled_at = 't'");
+        $res = $this->sync->push($this->user('u1'), [$this->mark(true), $this->item('session.validate', ['id' => 's1'])]);
+        $this->assertSame(0, $res['applied']);
+        $this->assertSame([], $this->marks());
+    }
+
     public function testHolidaySettingsDefaultToClosedAndSlotsInherit(): void
     {
         $this->pdo->exec("UPDATE slots SET runs_school_holidays = 1 WHERE id = 'sl1'");
@@ -225,7 +246,7 @@ final class SyncServiceTest extends TestCase
         $this->assertSame(1, $this->rows('attendances'));
 
         $this->sync->push($u, [$this->item('attendance.upsert', ['id' => 'a2', 'sessionId' => 's1', 'enrollmentId' => 'm1', 'present' => false])]);
-        $this->assertSame(0, (int) $this->pdo->query('SELECT present FROM attendances')->fetchColumn());
+        $this->assertSame(0, (int) $this->pdo->query("SELECT status = 'present' FROM attendances")->fetchColumn());
     }
 
     public function testPushRejectsOtherActivities(): void

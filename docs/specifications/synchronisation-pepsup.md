@@ -61,25 +61,25 @@ L'API est limitée à 10 appels par minute : une lecture complète prend environ
 | Liste des offres à relier | Synchronisation |
 | Vacances scolaires et jours fériés | Déjà géré à part |
 | Activités : nom, catégorie, description, saison | Administrateur |
-| Créneaux : jour et heures, ou hebdomadaire sans horaire (4.3) ; libellé | Administrateur |
+| Créneaux : jour et heures, ou hebdomadaire sans horaire (4.3) ; libellé | Équipe de l'activité, validés par le correspondant |
 | Lien entre un créneau et une offre | Administrateur |
 | Rôles : animateur, référent, correspondant | Administrateur |
 | Séances pendant les vacances ou les jours fériés | Administrateur, si différent du défaut |
-| Saison suivie | Administrateur |
+| Ouverture et activation d'une saison | Administrateur |
 | Clé d'API, zone scolaire, premier administrateur | À l'installation |
 
 La synchronisation ne crée et ne modifie **jamais** les activités, les créneaux, les rôles ni les présences.
 
 ### 4.2 Mise en place, puis à chaque saison
 
-1. L'administrateur choisit la saison suivie et lance une première synchronisation : elle lit les offres et les membres de l'équipe.
-2. Il crée les activités et les créneaux.
-3. Il relie chaque créneau à une offre et attribue les rôles.
+1. La saison est préparée dans l'application : activités, rôles, créneaux proposés puis validés ([0017](../technique/decisions/0017-preparation-de-la-saison.md)).
+2. L'administrateur lance une première synchronisation : elle lit les offres et les membres de l'équipe.
+3. Il relie chaque créneau validé à une offre et active la saison.
 4. Il synchronise à nouveau, puis contrôle les effectifs.
 
 Les offres non reliées sont ignorées : les adhésions, licences et réductions de Peps'up ne demandent aucun réglage.
 
-La synchronisation ne traite que les créneaux de la saison suivie ; ceux des saisons passées restent en l'état.
+La synchronisation ne traite que les créneaux validés de la saison active ; ceux des autres saisons restent en l'état.
 
 ### 4.3 Cours à horaire individuel
 
@@ -158,13 +158,10 @@ Pour la mise en place initiale, un import par fichier des activités, créneaux 
 
 | Table | Champs écrits par la synchronisation |
 |---|---|
-| `people` | référence externe, prénom, nom, e-mail, téléphone, `contact_id` |
+| `people` | `external_id`, prénom, nom, e-mail, téléphone, `contact_id` |
 | `enrollments` | `slot_id`, `person_id`, `left_at` |
 
-Évolutions du schéma :
-- `people.pepsup_id` devient `external_id`, et `slots.pepsup_group_id` devient `external_offer` ;
-- une table des comptes rendus et une table des offres lues ;
-- un réglage pour la saison suivie.
+Le schéma porte déjà les références externes (`people.external_id`, `slots.external_offer`) et la saison suivie, qui est la saison `active` de `seasons` ([0017](../technique/decisions/0017-preparation-de-la-saison.md)). Restent à créer avec la synchronisation : la table des comptes rendus et celle des offres lues.
 
 ## 7. Critères d'acceptation
 

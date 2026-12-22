@@ -18,11 +18,13 @@ final class AuthService
     public const MAX_REQUESTS_PER_HOUR_IP = 20;
 
     /**
-     * Qui peut se connecter : une personne active qui est administrateur ou tient un rôle sur au moins une activité.
+     * Qui peut se connecter : une personne active qui est administrateur ou tient un rôle sur au moins une activité,
+     * pour la saison active ou en préparation.
      * Un simple inscrit n'a pas de compte (décision 0011). Évalué aussi à chaque requête : retirer ses rôles
      * à une personne coupe l'accès de ses appareils.
      */
-    private const CAN_LOGIN = 'p.active = 1 AND (p.is_admin = 1 OR EXISTS (SELECT 1 FROM activity_roles r WHERE r.person_id = p.id))';
+    private const CAN_LOGIN = 'p.active = 1 AND (p.is_admin = 1 OR EXISTS (SELECT 1 FROM activity_roles r '
+        . 'JOIN seasons n ON n.id = r.season_id WHERE r.person_id = p.id AND n.status <> \'closed\'))';
 
     public function __construct(
         private PDO $pdo,
@@ -221,7 +223,8 @@ final class AuthService
      */
     private function profile(array $user): array
     {
-        $st = $this->pdo->prepare('SELECT activity_id AS activityId, role FROM activity_roles WHERE person_id = ? ORDER BY activity_id, role');
+        $st = $this->pdo->prepare('SELECT r.activity_id AS activityId, r.role FROM activity_roles r JOIN seasons n ON n.id = r.season_id '
+            . 'WHERE r.person_id = ? AND n.status = \'active\' ORDER BY r.activity_id, r.role');
         $st->execute([$user['id']]);
         return [
             'id' => $user['id'],

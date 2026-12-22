@@ -23,7 +23,7 @@ $pdo = Bootstrap::database($root);
 
 $client = new PepsupClient($config->get('PEPSUP_API_KEY'), $config->get('PEPSUP_API_SECRET'));
 $contacts = array_values(array_filter(array_map(ContactMapper::map(...), $client->contacts())));
-$update = $pdo->prepare('UPDATE people SET pepsup_id = ?, first_name = ?, last_name = ? WHERE id = ?');
+$update = $pdo->prepare('UPDATE people SET external_id = ?, first_name = ?, last_name = ? WHERE id = ?');
 $n = $unmatched = 0;
 foreach ($pdo->query('SELECT id, email, first_name, last_name FROM people WHERE email IS NOT NULL')->fetchAll() as $p) {
     $c = PersonMatcher::match($contacts, $p['email'], $p['first_name'], $p['last_name']);
