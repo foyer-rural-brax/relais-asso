@@ -61,11 +61,20 @@ L'historique d'une activité liste les séances de la plus récente à la plus a
 
 Depuis la feuille : prénom, nom, commentaire (« vient tester », « va s'inscrire »). Aucune coordonnée. La personne n'entre pas dans le référentiel ; le correspondant peut la consulter.
 
+### 3.5 Remarque de séance
+
+Reprend le champ « Autres remarques » des formulaires actuels, qui sert par exemple à signaler un inscrit absent de la liste. Depuis la feuille : un texte libre, facultatif, **un seul par séance**, modifiable avant comme après validation *(proposé)*.
+
+- Écrite par les animateurs et référents ; lue aussi par le correspondant et les administrateurs, avec les mêmes droits que la feuille.
+- Fonctionne hors ligne ; le dernier envoi reçu par le serveur l'emporte *(proposé)*.
+- Saisir une remarque suffit à créer la séance, sans terminer l'appel *(proposé)*.
+- L'écran invite à ne rien y écrire de sensible sur une personne (santé, notamment) *(proposé)*.
+
 ## 4. Écrans
 
 Référence : [annexe A, écran 2](../cahier-des-charges/images/annexe-a-ihm-animateur.png).
 
-De haut en bas : activité, créneau et date ; compteur « n présents • n absents • n non renseignés » ; « Tous présents » ; liste ; « Valider l'appel », toujours visible. Un indicateur discret signale ce qui reste à envoyer.
+De haut en bas : activité, créneau et date ; compteur « n présents • n absents • n non renseignés » ; « Tous présents » ; liste ; « Remarque » ; « Valider l'appel », toujours visible. Un indicateur discret signale ce qui reste à envoyer.
 
 - Chaque état se distingue par la couleur (vert, rouge, gris) **et** par un libellé ou une icône *(proposé)*.
 - Toute la ligne est cliquable, hauteur d'au moins 44 px, utilisable au clavier *(proposé)*.
@@ -84,6 +93,7 @@ Existant : `slots`, `enrollments`, `sessions`, `attendances`, `guest_attendances
 | Qui a pointé | `attendances.updated_by`, en plus de `updated_at` |
 | Retour à « non renseigné » | `attendances.present` accepte `NULL`, dans la base et dans `push` |
 | Annulation | `sessions.cancelled_at`, `sessions.cancel_reason` |
+| Remarque de séance | `sessions.remark`, dans la base (fait), `push` et `pull` |
 | Trace des corrections | table d'historique (epic [#54](https://github.com/foyer-rural-brax/relais-asso/issues/54)) |
 | Synchronisation | validation et annulation dans `push` ; nouveaux champs et non-inscrits dans `pull` |
 
@@ -109,6 +119,11 @@ Appel (démo) : les critères de [#12](https://github.com/foyer-rural-brax/relai
 - [ ] Un envoi refusé reste visible et n'est pas supprimé.
 - [ ] Un correspondant ou un administrateur sans rôle d'animateur ou de référent ne peut rien modifier (vérifié côté serveur).
 - [ ] L'auteur et la date de chaque marque, puis de la validation, sont enregistrés.
+
+Remarque de séance :
+
+- [ ] Une remarque saisie hors ligne est conservée puis envoyée au retour du réseau.
+- [ ] Le correspondant et les administrateurs la lisent sans pouvoir la modifier (vérifié côté serveur).
 
 Correction, annulation et non-inscrits : les critères de [#13](https://github.com/foyer-rural-brax/relais-asso/issues/13), [#14](https://github.com/foyer-rural-brax/relais-asso/issues/14) et [#15](https://github.com/foyer-rural-brax/relais-asso/issues/15).
 

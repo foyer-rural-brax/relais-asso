@@ -156,6 +156,7 @@ CREATE TABLE sessions (
   date        TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
   created_by  TEXT REFERENCES people(id) ON DELETE RESTRICT,
   created_at  TEXT NOT NULL,
+  remark      TEXT NOT NULL DEFAULT '',  -- texte libre des animateurs et référents sur la séance
   -- Appel terminé : qui l'a validé et quand. Vide = appel en cours.
   validated_by TEXT REFERENCES people(id) ON DELETE RESTRICT,
   validated_at TEXT,
