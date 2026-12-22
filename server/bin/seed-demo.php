@@ -196,5 +196,10 @@ foreach ($people as $n => $p) {
     $contact->execute([$email, $n % 7 === 6 ? null : sprintf('06 39 98 %02d %02d', intdiv($n, 100), $n % 100), $p['id']]);
 }
 
+// Une famille : Léa et Tom sont inscrits par un parent, qu'on joint à leur place (décision 0015).
+$person('p-parent', 'demo-parent', 'Marie', 'Martin', 'marie.martin@example.org');
+$contact->execute(['marie.martin@example.org', '06 39 98 99 01', 'p-parent']);
+$pdo->exec("UPDATE people SET email = NULL, phone = NULL, contact_id = 'p-parent' WHERE id IN ('p-lea', 'p-tom')");
+
 $pdo->commit();
 echo "Données de démonstration créées (demo@example.org).\n";

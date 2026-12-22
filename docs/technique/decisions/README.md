@@ -57,3 +57,4 @@ Une décision peut être prise avant d'être écrite (réunion, échange de mail
 | [0012](0012-migrations-natives-et-sauvegardes.md) | Migrations natives, sauvegarde avant migration, restauration | Acceptée |
 | [0013](0013-api-auto-documentee-et-cles-d-api.md) | API auto-documentée (OpenAPI) et clés d'API pour les agents | Acceptée, MCP non fait |
 | [0014](0014-nuxt-ui.md) | Nuxt UI pour l'interface de la PWA | Acceptée |
+| [0015](0015-contact-familial.md) | Familles : un proche à contacter | Acceptée |

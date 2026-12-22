@@ -127,6 +127,9 @@ final class OpenApi
                 'id' => $str, 'slotId' => $str, 'personId' => $str, 'firstName' => $str, 'lastName' => $str,
                 'email' => ['type' => ['string', 'null']], 'phone' => ['type' => ['string', 'null']],
                 'leftAt' => ['type' => ['string', 'null'], 'description' => 'Renseigné : la personne a quitté le créneau.'],
+                'contact' => ['type' => ['object', 'null'], 'description' => "Membre de la famille qui l'a inscrite, à joindre à sa place ; null = elle-même.",
+                    'properties' => ['firstName' => $str, 'lastName' => $str,
+                        'email' => ['type' => ['string', 'null']], 'phone' => ['type' => ['string', 'null']]]],
             ]),
             'Session' => $obj([
                 'id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date'],

@@ -19,6 +19,8 @@ Peps'up est le référentiel des adhérents ; il contient des données sensibles
 
 Le **téléphone** et l'**e-mail** des inscrits, animateurs, référents et correspondants sont enregistrés, pour les contacter depuis l'application. Ils ne sont transmis qu'aux personnes ayant un rôle sur l'activité (et aux administrateurs), et sont conservés sur leur appareil pour servir hors ligne.
 
+Le **titulaire du dossier** qui a inscrit un proche est conservé de même, pour être joint à sa place ([0015](0015-contact-familial.md)).
+
 Reste à faire : accord du CA, mention au registre RGPD (les inscrits comptent des mineurs), import du téléphone depuis Peps'up (`ContactMapper` ne le reprend pas encore) et effacement des données de l'appareil à la déconnexion.
 
 ## Conséquences

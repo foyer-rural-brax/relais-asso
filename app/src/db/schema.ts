@@ -7,6 +7,7 @@ export interface Activity {
 /** Vacances scolaires de la zone de l'association ; une seule ligne, id « current ». */
 export interface Calendar { id: string; zone: string; holidays: { name: string; start: string; end: string }[] }
 export interface Contact { email?: string | null; phone?: string | null }
+export interface FamilyContact extends Contact { firstName: string; lastName: string }
 export interface TeamMember extends Contact {
   id: string; activityId: string; personId: string; firstName: string; lastName: string; role: 'animateur' | 'referent' | 'correspondant'
 }
@@ -17,7 +18,11 @@ export interface Slot {
   runsSchoolHolidays?: boolean | null; runsPublicHolidays?: boolean | null
 }
 /** Inscription d'une personne à un créneau ; leftAt renseigné = a quitté le créneau (reste visible dans les sessions passées). */
-export interface Enrollment extends Contact { id: string; slotId: string; personId: string; firstName: string; lastName: string; leftAt: string | null }
+export interface Enrollment extends Contact {
+  id: string; slotId: string; personId: string; firstName: string; lastName: string; leftAt: string | null
+  /** Membre de la famille qui l'a inscrite, à joindre à sa place ; null = elle-même. */
+  contact?: FamilyContact | null
+}
 /** Une session = une date réelle d'un créneau (« séance » dans le cahier des charges). */
 /** validatedAt renseigné = appel terminé. */
 export interface Session { id: string; slotId: string; date: string; validatedAt?: string | null }
