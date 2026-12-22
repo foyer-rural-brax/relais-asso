@@ -1,6 +1,6 @@
 # Planification du travail : issues, Project et Board
 
-Le travail est planifié sur GitHub : des **issues** (epics, stories, tâches, bugs), deux **jalons** et un **Project** (tableau) dans l'organisation `foyer-rural-brax`. Cette page sert aux contributeurs et aux agents IA.
+Le travail est planifié sur GitHub : des **issues** (epics, stories, tâches, bugs), des **jalons** et un **Project** (tableau) dans l'organisation `foyer-rural-brax`. Cette page sert aux contributeurs et aux agents IA.
 
 - Project : https://github.com/orgs/foyer-rural-brax/projects/1
 - Issues : https://github.com/foyer-rural-brax/relais-asso/issues
@@ -27,7 +27,8 @@ Un ticket « fini » respecte sa définition : critères d'acceptation vérifié
 
 ### Jalons (milestones)
 
-- **v1 — pointage hors-ligne** : connexion, synchronisation Peps'up, pointage, exploitation de base. C'est la première mise en service.
+- **Préparation 2027-2028** : préparer la saison suivante dans l'application (saisons, reprise de l'existant, créneaux proposés et validés). Elle précède la v1 et suppose l'application en ligne.
+- **v1 — pointage hors-ligne** : connexion, synchronisation Peps'up, pointage, exploitation de base.
 - **v2 — suivi, relances et administration** : tableau de bord, relances automatiques, configuration complète, conservation des données.
 
 Chaque story et chaque tâche appartient à un jalon.
