@@ -5,6 +5,7 @@ namespace RelaisAsso\Tests;
 
 use PDO;
 use PHPUnit\Framework\TestCase;
+use RelaisAsso\Calendar\SchoolCalendar;
 use RelaisAsso\Sync\{Ids, SyncService};
 use RelaisAsso\{Db, Migrator};
 
@@ -153,6 +154,29 @@ final class SyncServiceTest extends TestCase
         $this->assertEqualsCanonicalizing(['act1:u1:animateur', 'act1:ur:referent', 'act1:uc:correspondant'], array_column($team, 'id'));
         $this->assertSame(['id', 'activityId', 'firstName', 'lastName', 'role'], array_keys($team[0]));
         $this->assertSame([], $this->sync->pull($this->user('ux'))['team']);
+    }
+
+    public function testHolidaySettingsDefaultToClosedAndSlotsInherit(): void
+    {
+        $this->pdo->exec("UPDATE slots SET runs_school_holidays = 1 WHERE id = 'sl1'");
+        $data = $this->sync->pull($this->user('u1'));
+        $this->assertFalse($data['activities'][0]['runsSchoolHolidays']);
+        $this->assertFalse($data['activities'][0]['runsPublicHolidays']);
+        $slots = array_column($data['slots'], null, 'id');
+        $this->assertTrue($slots['sl1']['runsSchoolHolidays']);
+        $this->assertNull($slots['sl1b']['runsSchoolHolidays']);
+    }
+
+    public function testSchoolZoneIsCByDefaultAndCanBeChanged(): void
+    {
+        $calendar = $this->sync->pull($this->user('u1'))['calendar'];
+        $this->assertSame('C', $calendar['zone']);
+        $this->assertContains(['name' => 'Vacances de Noël', 'start' => '2026-12-20', 'end' => '2027-01-03'], $calendar['holidays']);
+
+        (new SchoolCalendar($this->pdo))->setZone('a');
+        $this->assertSame('A', $this->sync->pull($this->user('u1'))['calendar']['zone']);
+        $this->expectException(\InvalidArgumentException::class);
+        (new SchoolCalendar($this->pdo))->setZone('D');
     }
 
     public function testPullKeepsFormerEnrolmentsWithLeftAt(): void

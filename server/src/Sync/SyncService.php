@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace RelaisAsso\Sync;
 
 use PDO;
+use RelaisAsso\Calendar\SchoolCalendar;
 
 /**
  * Synchronisation avec l'appli hors-ligne.
@@ -24,7 +25,7 @@ final class SyncService
      * Les inscriptions terminées (`leftAt`) sont renvoyées : les sessions passées affichent leurs noms.
      *
      * @param array{id:string} $user
-     * @return array<string,list<array<string,mixed>>>
+     * @return array<string,mixed>
      */
     public function pull(array $user): array
     {
@@ -33,15 +34,27 @@ final class SyncService
             : ['WHERE a.id IN (SELECT activity_id FROM activity_roles WHERE person_id = ?)', [$user['id']]];
         $q = fn(string $sql): array => $this->all($sql, $args);
 
+        // SQLite rend des entiers : on renvoie des booléens (null = comme l'activité).
+        $flags = static fn(array $rows): array => array_map(static function (array $r): array {
+            foreach (['runsSchoolHolidays', 'runsPublicHolidays'] as $k) {
+                $r[$k] = $r[$k] === null ? null : (bool) $r[$k];
+            }
+            return $r;
+        }, $rows);
+
         return [
-            'activities' => $q("SELECT a.id, a.name, a.category, a.description FROM activities a $where ORDER BY a.name"),
+            'calendar' => (new SchoolCalendar($this->pdo))->current(),
+            'activities' => $flags($q("SELECT a.id, a.name, a.category, a.description,
+                    a.runs_school_holidays AS runsSchoolHolidays, a.runs_public_holidays AS runsPublicHolidays
+                    FROM activities a $where ORDER BY a.name")),
             // Équipe de l'activité : noms seulement, jamais d'e-mail.
             'team' => $q("SELECT r.activity_id || ':' || r.person_id || ':' || r.role AS id, r.activity_id AS activityId,
                                  p.first_name AS firstName, p.last_name AS lastName, r.role
                           FROM activity_roles r JOIN activities a ON a.id = r.activity_id
                           JOIN people p ON p.id = r.person_id $where ORDER BY p.last_name, p.first_name"),
-            'slots' => $q("SELECT s.id, s.activity_id AS activityId, s.label, s.weekday, s.start_time AS startTime, s.end_time AS endTime
-                           FROM slots s JOIN activities a ON a.id = s.activity_id $where ORDER BY s.weekday, s.start_time"),
+            'slots' => $flags($q("SELECT s.id, s.activity_id AS activityId, s.label, s.weekday, s.start_time AS startTime,
+                           s.end_time AS endTime, s.runs_school_holidays AS runsSchoolHolidays, s.runs_public_holidays AS runsPublicHolidays
+                           FROM slots s JOIN activities a ON a.id = s.activity_id $where ORDER BY s.weekday, s.start_time")),
             'enrollments' => $q("SELECT e.id, e.slot_id AS slotId, p.id AS personId,
                                         p.first_name AS firstName, p.last_name AS lastName, e.left_at AS leftAt
                                  FROM enrollments e JOIN slots s ON s.id = e.slot_id JOIN activities a ON a.id = s.activity_id

@@ -28,7 +28,7 @@ jobs:
           v="${{ steps.version.outputs.tag }}"
           out="relais-asso-${v}"
           mkdir -p "$out/var"
-          cp -r server/src server/connectors server/migrations server/bin server/vendor server/composer.json server/.env.example "$out/"
+          cp -r server/src server/connectors server/data server/migrations server/bin server/vendor server/composer.json server/.env.example "$out/"
           cp -r server/public "$out/public"
           cp -r app/dist/. "$out/public/"
           echo "$v" > "$out/VERSION"

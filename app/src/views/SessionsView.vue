@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { localDate, occurrences } from '../call/call'
+import { isClosed } from '../calendar'
 import { db } from '../db/schema'
 import { useLive } from '../useLive'
 
@@ -14,7 +15,9 @@ const { data } = useLive(() => weeks.value, async (span) => {
   const slots = await db.slots.where('activityId').equals(activityId).toArray()
   const sessions = await db.sessions.where('slotId').anyOf(slots.map((s) => s.id)).toArray()
   const marks = await db.attendances.where('sessionId').anyOf(sessions.map((s) => s.id)).toArray()
-  const items = occurrences(slots, sessions, today, span).map(({ slot, date }) => {
+  const calendar = await db.calendar.get('current')
+  const closed = (slot: typeof slots[number], date: string) => isClosed(date, slot, activity, calendar)
+  const items = occurrences(slots, sessions, today, span, closed).map(({ slot, date }) => {
     const session = sessions.find((s) => s.slotId === slot.id && s.date === date)
     const own = marks.filter((m) => m.sessionId === session?.id && m.present !== null)
     return {
@@ -43,7 +46,8 @@ const items = computed(() => data.value?.items ?? [])
   </UButton>
   <p v-if="data && !data.activity">Activité introuvable.</p>
   <template v-else-if="data">
-    <h1 class="mb-3 text-xl font-bold sm:text-2xl">{{ data.activity?.name }}</h1>
+    <h1 class="text-xl font-bold sm:text-2xl">{{ data.activity?.name }}</h1>
+    <p class="mb-3 text-sm text-muted">Les jours sans séance (vacances, jours fériés) ne sont pas listés.</p>
     <p v-if="items.length === 0">Aucune séance.</p>
     <ul class="grid gap-2">
       <li v-for="s in items" :key="`${s.slot.id}|${s.date}`">

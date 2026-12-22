@@ -21,6 +21,8 @@ php bin/migrate.php             # facultatif : l'API migre d'elle-même au déma
 php bin/create-user.php moi@exemple.fr Prénom Nom admin
 php bin/api-key.php create moi@exemple.fr "test" read   # clé d'API ; spec sur /api/openapi.json, interface sur /api/docs
 php bin/seed-demo.php           # données fictives (demo@example.org)
+php bin/school-zone.php         # zone des vacances scolaires (C par défaut) ; php bin/school-zone.php A pour changer
+php bin/update-school-holidays.php  # rafraîchit data/school-holidays.json depuis data.education.gouv.fr (réseau requis)
 php -S localhost:8080 -t public bin/dev-router.php   # API + PWA construite (DIST_DIR, défaut ../app/dist)
 vendor/bin/phpunit
 php bin/db-backup.php           # sauvegarde ; php bin/db-restore.php --list pour restaurer (voir deploiement.md)

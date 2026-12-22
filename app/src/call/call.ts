@@ -25,9 +25,12 @@ export interface Occurrence { slot: Slot; date: string }
 
 /**
  * Séances à afficher, de la plus récente à la plus ancienne : les dates de chaque créneau sur les `weeks`
- * dernières semaines, plus les séances déjà saisies sur cette période. Vacances et jours fériés : pas encore gérés.
+ * dernières semaines, plus les séances déjà saisies sur cette période. `closed` écarte les jours sans séance (vacances, jours fériés).
  */
-export function occurrences(slots: Slot[], recorded: Session[], today: string, weeks: number): Occurrence[] {
+export function occurrences(
+  slots: Slot[], recorded: Session[], today: string, weeks: number,
+  closed: (slot: Slot, date: string) => boolean = () => false,
+): Occurrence[] {
   const day = (date: string, offset: number) => {
     const d = new Date(`${date}T12:00:00`)
     d.setDate(d.getDate() + offset)
@@ -37,8 +40,9 @@ export function occurrences(slots: Slot[], recorded: Session[], today: string, w
   const found = new Map<string, Occurrence>()
   for (const slot of slots) {
     for (let date = lastOccurrence(slot.weekday, today); date > oldest; date = day(date, -7)) {
-      found.set(`${slot.id}|${date}`, { slot, date })
+      if (!closed(slot, date)) found.set(`${slot.id}|${date}`, { slot, date })
     }
+    // Un appel déjà saisi reste visible, même un jour sans séance.
     for (const s of recorded) {
       if (s.slotId === slot.id && s.date > oldest && s.date <= today) found.set(`${slot.id}|${s.date}`, { slot, date: s.date })
     }
