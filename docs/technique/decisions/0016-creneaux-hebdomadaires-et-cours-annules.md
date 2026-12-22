@@ -50,6 +50,7 @@ made_up_on TEXT CHECK (made_up_on IS NULL OR status = 'cancelled')              
 -- sur sessions
 cancelled_at        TEXT,  -- renseigné = séance annulée
 cancelled_by        TEXT REFERENCES people(id) ON DELETE RESTRICT,
+cancel_reason       TEXT NOT NULL DEFAULT '',  -- motif facultatif
 to_make_up          INTEGER NOT NULL DEFAULT 0 CHECK (to_make_up IN (0, 1) AND (to_make_up = 0 OR cancelled_at IS NOT NULL)),
 makes_up_session_id TEXT UNIQUE REFERENCES sessions(id) ON DELETE RESTRICT  -- sur la séance de rattrapage
 ```

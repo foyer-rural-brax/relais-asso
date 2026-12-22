@@ -23,7 +23,7 @@ sequenceDiagram
     Note over A,S: ensuite, appareil connecté 90 jours, renouvelés à chaque usage
 ```
 
-1. **Demande de code** `POST /api/auth/request {email}` : si l'e-mail correspond à une personne active qui est administrateur ou tient un rôle sur une activité (un simple inscrit n'a pas de compte, [0011](decisions/0011-roles-par-activite-et-historique.md)), un code à 6 chiffres (valable 10 min, usage unique) est envoyé. La réponse est toujours `204`, que l'e-mail soit connu ou non (pas d'énumération).
+1. **Demande de code** `POST /api/auth/request {email}` : si l'e-mail correspond à une personne active qui est administrateur ou tient un rôle sur une activité pour la saison active ou en préparation (un simple inscrit n'a pas de compte, [0011](decisions/0011-roles-par-activite-et-historique.md)), un code à 6 chiffres (valable 10 min, usage unique) est envoyé. La réponse est toujours `204`, que l'e-mail soit connu ou non (pas d'énumération).
 2. **Vérification** `POST /api/auth/verify {email, code}` : 5 essais maximum par code. En cas de succès, le serveur crée un **appareil** et pose un cookie `ra_device` (`HttpOnly; Secure; SameSite=Strict`).
 3. **Connexion longue** : jeton aléatoire de 256 bits ; seul son HMAC est stocké. Validité 90 jours, **prolongée à chaque usage**. Hors-ligne, l'app continue de fonctionner avec les données locales ; le jeton est revalidé à la prochaine synchro.
 4. **Déconnexion / révocation** : `POST /api/auth/logout` ou révocation d'un appareil par l'admin (`devices.revoked_at`).

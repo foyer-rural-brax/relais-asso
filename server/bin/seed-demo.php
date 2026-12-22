@@ -12,6 +12,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use RelaisAsso\Bootstrap;
+use RelaisAsso\Seasons;
 use RelaisAsso\Calendar\SchoolCalendar;
 use RelaisAsso\Sync\Ids;
 
@@ -24,11 +25,12 @@ $insert = static function (string $table, array $row) use ($pdo): void {
     $pdo->prepare("INSERT OR IGNORE INTO $table ($columns) VALUES ($marks)")->execute(array_values($row));
 };
 $person = static function (string $id, string $pepsupId, string $first, string $last, ?string $email = null) use ($insert, $now): void {
-    $insert('people', ['id' => $id, 'pepsup_id' => $pepsupId, 'first_name' => $first, 'last_name' => $last,
+    $insert('people', ['id' => $id, 'external_id' => $pepsupId, 'first_name' => $first, 'last_name' => $last,
         'email' => $email, 'created_at' => $now]);
 };
 
 $pdo->beginTransaction();
+$season = Seasons::activeId($pdo);
 
 $person('p-camille', 'demo-1', 'Camille', 'Demo', 'demo@example.org');
 $person('p-claude', 'demo-2', 'Claude', 'Correspondant', 'correspondant@example.org');
@@ -84,7 +86,7 @@ foreach (['e1' => ['s-yoga', 'p-lea'], 'e2' => ['s-yoga', 'p-tom'], 'e3' => ['s-
 }
 $next = 0;
 foreach ($slots as $slotId => [$activity, $label, $weekday, $start, $end, $count]) {
-    $insert('slots', ['id' => $slotId, 'activity_id' => $activity, 'label' => $label, 'weekday' => $weekday,
+    $insert('slots', ['id' => $slotId, 'activity_id' => $activity, 'season_id' => $season, 'status' => 'approved', 'label' => $label, 'weekday' => $weekday,
         'start_time' => $start, 'end_time' => $end]);
     for ($i = 0; $i < $count; $i++) {
         $who = $members[$next++ % count($members)];
@@ -110,7 +112,7 @@ foreach (array_keys($activities) as $activity) {
     $roles[] = [$activity, 'p-claude', 'correspondant'];
 }
 foreach ($roles as [$activity, $who, $role]) {
-    $insert('activity_roles', ['activity_id' => $activity, 'person_id' => $who, 'role' => $role]);
+    $insert('activity_roles', ['season_id' => $season, 'activity_id' => $activity, 'person_id' => $who, 'role' => $role]);
 }
 
 // La gym continue pendant les vacances, la randonnée les jours fériés ; le théâtre du samedi est forcé à part.
@@ -181,14 +183,14 @@ foreach ($slots as $slotId => [$activity, , $weekday, , $end]) {
             }
             // Environ 85 % de présents, identiques d'un lancement à l'autre.
             $insert('attendances', ['id' => Ids::attendance($session, $enrollmentId), 'session_id' => $session,
-                'enrollment_id' => $enrollmentId, 'present' => crc32("$date|$enrollmentId") % 100 < 85 ? 1 : 0,
+                'enrollment_id' => $enrollmentId, 'status' => crc32("$date|$enrollmentId") % 100 < 85 ? 'present' : 'absent',
                 'updated_at' => $at, 'updated_by' => $author]);
         }
     }
 }
 
 // Coordonnées fictives : adresses example.org et numéros réservés à la fiction (06 39 98). Quelques manques voulus.
-$people = $pdo->query("SELECT id, first_name, last_name, email FROM people WHERE pepsup_id LIKE 'demo-%' ORDER BY id")->fetchAll();
+$people = $pdo->query("SELECT id, first_name, last_name, email FROM people WHERE external_id LIKE 'demo-%' ORDER BY id")->fetchAll();
 $contact = $pdo->prepare('UPDATE people SET email = ?, phone = ? WHERE id = ?');
 $ascii = static fn(string $s): string => strtolower(strtr($s, ['é' => 'e', 'É' => 'e', 'è' => 'e', 'ë' => 'e', 'ï' => 'i', 'î' => 'i']));
 foreach ($people as $n => $p) {

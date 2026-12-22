@@ -48,7 +48,7 @@ Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/
 
 ## Modèle de données
 
-> **Modèle de la décision [0011](decisions/0011-roles-par-activite-et-historique.md), défini dans `server/migrations/001_init.sql`.** Il évolue ensuite par ajout de migrations ([0012](decisions/0012-migrations-natives-et-sauvegardes.md)).
+> **Modèle des décisions [0011](decisions/0011-roles-par-activite-et-historique.md), [0015](decisions/0015-contact-familial.md), [0016](decisions/0016-creneaux-hebdomadaires-et-cours-annules.md) et [0017](decisions/0017-preparation-de-la-saison.md), défini dans `server/migrations/001_init.sql`.** Il évolue ensuite par ajout de migrations ([0012](decisions/0012-migrations-natives-et-sauvegardes.md)).
 
 ```mermaid
 erDiagram
@@ -57,6 +57,8 @@ erDiagram
     people ||--o{ login_codes : "reçoit"
     people ||--o{ enrollments : "est inscrite"
     people ||--o{ activity_roles : "tient un rôle"
+    seasons ||--o{ slots : "comprend"
+    seasons ||--o{ activity_roles : "borne"
     activities ||--o{ slots : "se tient en"
     activities ||--o{ activity_roles : "a"
     slots ||--o{ enrollments : "compte"
@@ -64,10 +66,11 @@ erDiagram
     sessions ||--o{ attendances : "contient"
     enrollments ||--o{ attendances : "est pointée"
     sessions ||--o{ guest_attendances : "accueille"
+    sessions |o--o| sessions : "rattrape"
 
     people {
         text id PK
-        text pepsup_id UK "vide avant le rapprochement avec Peps'up"
+        text external_id UK "outil du foyer ; vide avant rapprochement"
         text first_name
         text last_name
         text email UK "propre à la personne"
@@ -79,16 +82,27 @@ erDiagram
         text id PK
         text name
         text category
-        text season
+    }
+    seasons {
+        text id PK
+        text label UK "ex. 2027-2028"
+        text starts_on
+        text ends_on
+        text status "preparation, active ou closed"
     }
     slots {
         text id PK
         text activity_id FK
+        text season_id FK
         text label "facultatif, ex. niveau 2"
-        int weekday "1 (lundi) à 7"
-        text start_time "HH:MM"
+        text recurrence "fixed ou weekly"
+        int weekday "1 (lundi) à 7 ; vide si weekly"
+        text start_time "HH:MM ; vide si weekly"
         text end_time "HH:MM, après le début"
-        text pepsup_group_id UK "groupe Peps'up, vide tant qu'il n'est pas lié"
+        text external_offer "produit relié, unique par saison"
+        text status "proposed, approved, rejected"
+        text review_comment
+        text reviewed_by FK
     }
     enrollments {
         text id PK
@@ -97,6 +111,7 @@ erDiagram
         text left_at "NULL = inscrite"
     }
     activity_roles {
+        text season_id PK
         text activity_id PK
         text person_id PK
         text role PK "animateur, referent, correspondant"
@@ -104,14 +119,19 @@ erDiagram
     sessions {
         text id PK
         text slot_id FK
-        text date "unique par créneau"
+        text date "unique par créneau ; lundi si weekly"
         text created_by FK
+        text cancelled_at "renseigné = annulée"
+        text cancel_reason
+        int to_make_up
+        text makes_up_session_id FK "séance rattrapée"
     }
     attendances {
         text id PK
         text session_id FK
         text enrollment_id FK
-        int present "unique par session et inscription"
+        text status "present, absent, no_class, cancelled"
+        text made_up_on "rattrapage d'un cours annulé"
         text updated_at
     }
     guest_attendances {
@@ -142,7 +162,7 @@ erDiagram
 
 **Migrations et sauvegardes.** Le schéma évolue par migrations numérotées, appliquées d'elles-mêmes au démarrage après une sauvegarde cohérente de la base, contrôlées (empreintes, clés étrangères) et annulées en bloc en cas d'erreur. `bin/db-backup.php` et `bin/db-restore.php` sauvegardent et restaurent ; revenir en arrière = restaurer la sauvegarde d'avant et redéployer le code précédent. Voir [0012](decisions/0012-migrations-natives-et-sauvegardes.md) et [déploiement](../deploiement.md).
 
-**Qui écrit quoi.** La synchronisation Peps'up écrit `people` et `enrollments`, à partir des groupes liés aux créneaux. L'application écrit `activities`, `slots`, `activity_roles`, `sessions`, `attendances` et `guest_attendances`. La synchronisation ne touche jamais aux activités, aux créneaux ni aux rôles.
+**Qui écrit quoi.** La synchronisation Peps'up écrit `people` et `enrollments`, à partir des produits reliés aux créneaux de la saison active. L'application écrit `seasons`, `activities`, `slots`, `activity_roles`, `sessions`, `attendances` et `guest_attendances`. La synchronisation ne touche jamais aux activités, aux créneaux ni aux rôles.
 
 **Clés étrangères.** `ON DELETE RESTRICT` vers tout ce qui porte de l'historique (`enrollments`, `sessions`, `slots`, `activities`, `people`) ; `CASCADE` seulement pour `activity_roles`, `devices` et `login_codes`. `PRAGMA foreign_keys = ON` est requis à chaque connexion.
 
@@ -170,7 +190,7 @@ sequenceDiagram
     actor N as Animateur
 
     Note over P,S: chaque nuit, ou à la demande
-    S->>P: lit contacts et groupes
+    S->>P: lit contacts et dossiers d'adhésion
     P-->>S: données de référence
     S->>S: ne garde que id, nom, prénom, e-mail
 
@@ -189,8 +209,8 @@ En cas d'échec de la synchronisation avec Peps'up, les données précédentes r
 
 ## Conception de la présence
 
-- Une activité a un ou plusieurs **créneaux** hebdomadaires (`slots`), chacun avec ses propres inscrits et lié à un groupe Peps'up. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session validée porte l'auteur et la date (`validated_by`, `validated_at`) : l'appel est terminé et les inscrits non renseignés deviennent absents. L'annulation reste à ajouter.
-- Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour. `present` vaut présent, absent ou `NULL` (non renseigné).
+- Une activité a, pour chaque saison, un ou plusieurs **créneaux** (`slots`), chacun avec ses propres inscrits et relié à un produit Peps'up. Seuls les créneaux validés de la saison active sont pointés. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session validée porte l'auteur et la date (`validated_by`, `validated_at`) : l'appel est terminé et les inscrits non renseignés deviennent absents. Le schéma prévoit l'annulation, le rattrapage et les créneaux hebdomadaires ([0016](decisions/0016-creneaux-hebdomadaires-et-cours-annules.md)) ; le serveur refuse déjà le pointage d'une séance annulée, le reste est à développer.
+- Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour. `status` vaut `present`, `absent`, `no_class`, `cancelled` ou `NULL` (non renseigné) ; l'API n'expose pour l'instant que `present` (vrai, faux ou nul).
 - Les identifiants des sessions et des présences sont **déterministes** (UUID v5 de créneau + date, puis de session + inscription) : deux appareils hors ligne produisent les mêmes.
 - Les inscrits d'une session sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite, quel que soit son rôle.
 - Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la session. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.

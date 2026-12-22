@@ -7,7 +7,7 @@ declare(strict_types=1);
 // Si la personne existe déjà (même e-mail), seul le rôle est ajouté.
 require __DIR__ . '/../vendor/autoload.php';
 
-use RelaisAsso\Bootstrap;
+use RelaisAsso\{Bootstrap, Seasons};
 
 [$_, $email, $first, $last, $role, $activity] = $argv + [null, null, null, null, 'animateur', null];
 $roles = ['admin', 'animateur', 'referent', 'correspondant'];
@@ -27,7 +27,9 @@ $pdo->prepare('INSERT OR IGNORE INTO people (id,email,first_name,last_name,creat
 if ($role === 'admin') {
     $pdo->prepare('UPDATE people SET is_admin = 1 WHERE id = ?')->execute([$id]);
 } else {
-    $pdo->prepare('INSERT OR IGNORE INTO activity_roles (activity_id,person_id,role) VALUES (?,?,?)')->execute([$activity, $id, $role]);
+    // Le rôle est donné pour la saison active.
+    $pdo->prepare('INSERT OR IGNORE INTO activity_roles (season_id,activity_id,person_id,role) VALUES (?,?,?,?)')
+        ->execute([Seasons::activeId($pdo), $activity, $id, $role]);
 }
 $pdo->commit();
 echo "$email : $role" . ($activity ? " de $activity" : '') . ".\n";

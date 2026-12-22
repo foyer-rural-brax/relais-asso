@@ -1,4 +1,4 @@
--- Schéma initial (décisions 0007, 0011). Les identifiants des tables métier sont des UUID générés côté client ou
+-- Schéma initial (décisions 0007, 0011, 0015, 0016, 0017). Les identifiants des tables métier sont des UUID générés côté client ou
 -- serveur. Dates : horodatages en ISO 8601 UTC, date d'une session en AAAA-MM-JJ.
 --
 -- Les migrations sont en ajout seul à partir de la première mise en service ; jusque-là ce fichier peut être modifié
@@ -8,13 +8,14 @@
 -- cascade). Une personne ne se supprime pas, elle s'anonymise ; une inscription terminée reçoit left_at.
 
 -- Une personne = un contact Peps'up (animateur, référent, correspondant, administrateur ou simple inscrit). Seules
--- les personnes qui administrent ou tiennent un rôle sur une activité peuvent se connecter. pepsup_id est vide
--- seulement avant le rapprochement par e-mail avec Peps'up (administrateur d'amorçage créé à la main).
+-- les personnes qui administrent ou tiennent un rôle sur une activité peuvent se connecter. external_id (identifiant
+-- dans l'outil du foyer, ex. Peps'up) est vide
+-- seulement avant le rapprochement par e-mail (administrateur d'amorçage créé à la main).
 -- L'e-mail est propre à la personne (il sert à la connexion). Une personne inscrite par un membre de sa famille n'en a
 -- pas : contact_id désigne ce proche, qu'on joint à sa place (décision 0015).
 CREATE TABLE people (
   id          TEXT PRIMARY KEY,
-  pepsup_id   TEXT UNIQUE,
+  external_id TEXT UNIQUE,
   first_name  TEXT NOT NULL,
   last_name   TEXT NOT NULL,
   email       TEXT UNIQUE COLLATE NOCASE,
@@ -72,31 +73,51 @@ CREATE TABLE api_keys (
 );
 CREATE INDEX idx_api_keys_person ON api_keys(person_id);
 
--- Activités et créneaux sont créés dans l'application ; Peps'up ne donne que les inscrits (un groupe par créneau).
+-- Saison (décision 0017) : la suivante se prépare pendant que la saison active se déroule. Au plus une saison active et
+-- une en préparation.
+CREATE TABLE seasons (
+  id        TEXT PRIMARY KEY,
+  label     TEXT NOT NULL UNIQUE,  -- ex. « 2027-2028 »
+  starts_on TEXT NOT NULL CHECK (starts_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  ends_on   TEXT NOT NULL CHECK (ends_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND ends_on > starts_on),
+  status    TEXT NOT NULL CHECK (status IN ('preparation', 'active', 'closed'))
+);
+CREATE UNIQUE INDEX idx_seasons_open ON seasons(status) WHERE status <> 'closed';
+
+-- Une activité est permanente et créée dans l'application ; ses créneaux et ses rôles sont propres à une saison.
 CREATE TABLE activities (
   id         TEXT PRIMARY KEY,
   name       TEXT NOT NULL,
   category   TEXT NOT NULL DEFAULT '',
-  season     TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
   -- Séances pendant les vacances scolaires et les jours fériés : non par défaut.
   runs_school_holidays INTEGER NOT NULL DEFAULT 0 CHECK (runs_school_holidays IN (0, 1)),
   runs_public_holidays INTEGER NOT NULL DEFAULT 0 CHECK (runs_public_holidays IN (0, 1))
 );
 
--- Créneau : récurrence hebdomadaire d'une activité (ex. lundi de 18:30 à 19:30), lié à un groupe Peps'up une fois
--- celui-ci connu. Heures locales du foyer au format HH:MM ; un créneau ne passe pas minuit.
+-- Créneau d'une activité pour une saison. « fixed » : jour et heures (locales, HH:MM, sans passer minuit).
+-- « weekly » : cours à horaire individuel, sans jour ni heure, une session par semaine (décision 0016).
+-- Proposé par l'équipe, validé par le correspondant (décision 0017) ; seul un créneau « approved » sert.
 CREATE TABLE slots (
   id              TEXT PRIMARY KEY,
   activity_id     TEXT NOT NULL REFERENCES activities(id) ON DELETE RESTRICT,
+  season_id       TEXT NOT NULL REFERENCES seasons(id) ON DELETE RESTRICT,
   label           TEXT NOT NULL DEFAULT '',
-  weekday         INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),  -- 1 = lundi
-  start_time      TEXT NOT NULL CHECK (start_time GLOB '[0-2][0-9]:[0-5][0-9]'),
-  end_time        TEXT NOT NULL CHECK (end_time GLOB '[0-2][0-9]:[0-5][0-9]' AND end_time > start_time),
-  pepsup_group_id TEXT UNIQUE,
+  recurrence      TEXT NOT NULL DEFAULT 'fixed' CHECK (recurrence IN ('fixed', 'weekly')),
+  weekday         INTEGER CHECK (weekday BETWEEN 1 AND 7),  -- 1 = lundi
+  start_time      TEXT CHECK (start_time GLOB '[0-2][0-9]:[0-5][0-9]'),
+  end_time        TEXT CHECK (end_time GLOB '[0-2][0-9]:[0-5][0-9]' AND end_time > start_time),
+  external_offer  TEXT,  -- offre reliée dans l'outil du foyer (Peps'up : nom du produit)
   -- NULL = comme l'activité ; 0 ou 1 = forcé pour ce créneau.
   runs_school_holidays INTEGER CHECK (runs_school_holidays IN (0, 1)),
-  runs_public_holidays INTEGER CHECK (runs_public_holidays IN (0, 1))
+  runs_public_holidays INTEGER CHECK (runs_public_holidays IN (0, 1)),
+  status          TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'approved', 'rejected')),
+  review_comment  TEXT NOT NULL DEFAULT '',
+  reviewed_by     TEXT REFERENCES people(id) ON DELETE RESTRICT,
+  reviewed_at     TEXT,
+  UNIQUE (season_id, external_offer),
+  CHECK ((recurrence = 'fixed' AND weekday IS NOT NULL AND start_time IS NOT NULL AND end_time IS NOT NULL)
+      OR (recurrence = 'weekly' AND weekday IS NULL AND start_time IS NULL AND end_time IS NULL))
 );
 -- Réglages de l'association (ex. school_zone : zone des vacances scolaires, C par défaut).
 CREATE TABLE settings (
@@ -115,18 +136,20 @@ CREATE TABLE enrollments (
 );
 CREATE INDEX idx_enrollments_person ON enrollments(person_id);
 
--- Rôle d'une personne sur une activité (vaut pour tous ses créneaux). Propre à l'application : la synchronisation
--- Peps'up n'y touche jamais. Au moins un animateur ou référent et un correspondant par activité : contrôle
+-- Rôle d'une personne sur une activité pour une saison (vaut pour tous ses créneaux). Propre à l'application : la
+-- synchronisation n'y touche jamais. Au moins un animateur ou référent et un correspondant par activité : contrôle
 -- applicatif, pas une contrainte SQL (elle empêcherait de remplacer le dernier titulaire).
 CREATE TABLE activity_roles (
+  season_id   TEXT NOT NULL REFERENCES seasons(id) ON DELETE RESTRICT,
   activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
   person_id   TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   role        TEXT NOT NULL CHECK (role IN ('animateur', 'referent', 'correspondant')),
-  PRIMARY KEY (activity_id, person_id, role)
+  PRIMARY KEY (season_id, activity_id, person_id, role)
 );
 CREATE INDEX idx_activity_roles_person ON activity_roles(person_id);
 
--- Session : une date réelle d'un créneau (« séance » dans le cahier des charges).
+-- Session : une date réelle d'un créneau (« séance » dans le cahier des charges) ; pour un créneau « weekly », une
+-- semaine, datée de son lundi. Annulée : aucun pointage ; « à rattraper » tant qu'aucune session ne la désigne.
 CREATE TABLE sessions (
   id          TEXT PRIMARY KEY,
   slot_id     TEXT NOT NULL REFERENCES slots(id) ON DELETE RESTRICT,
@@ -136,16 +159,25 @@ CREATE TABLE sessions (
   -- Appel terminé : qui l'a validé et quand. Vide = appel en cours.
   validated_by TEXT REFERENCES people(id) ON DELETE RESTRICT,
   validated_at TEXT,
+  cancelled_at  TEXT,
+  cancelled_by  TEXT REFERENCES people(id) ON DELETE RESTRICT,
+  cancel_reason TEXT NOT NULL DEFAULT '' CHECK (cancel_reason = '' OR cancelled_at IS NOT NULL),
+  to_make_up    INTEGER NOT NULL DEFAULT 0 CHECK (to_make_up IN (0, 1) AND (to_make_up = 0 OR cancelled_at IS NOT NULL)),
+  -- Sur la séance de rattrapage (même créneau, vérifié par le service).
+  makes_up_session_id TEXT UNIQUE REFERENCES sessions(id) ON DELETE RESTRICT CHECK (makes_up_session_id <> id),
   UNIQUE (slot_id, date)
 );
 
--- Présence d'une inscription à une session. L'inscription doit être celle du créneau de la session (vérifié par
+-- Présence d'une inscription à une session. status NULL = non renseigné ; « no_class » (pas de cours) et « cancelled »
+-- (annulé, à rattraper tant que made_up_on est vide) sont réservés aux créneaux « weekly » (vérifié par le service). L'inscription doit être celle du créneau de la session (vérifié par
 -- le service de synchronisation).
 CREATE TABLE attendances (
   id             TEXT PRIMARY KEY,
   session_id     TEXT NOT NULL REFERENCES sessions(id) ON DELETE RESTRICT,
   enrollment_id  TEXT NOT NULL REFERENCES enrollments(id) ON DELETE RESTRICT,
-  present        INTEGER CHECK (present IN (0, 1)),  -- NULL = non renseigné
+  status         TEXT CHECK (status IN ('present', 'absent', 'no_class', 'cancelled')),
+  made_up_on     TEXT CHECK (made_up_on IS NULL OR (status IS 'cancelled'
+                   AND made_up_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')),
   updated_at     TEXT NOT NULL,
   updated_by     TEXT REFERENCES people(id) ON DELETE RESTRICT,
   UNIQUE (session_id, enrollment_id)

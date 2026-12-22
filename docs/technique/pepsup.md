@@ -27,7 +27,7 @@ Constats sur les produits :
 
 ## Méthode proposée (à valider)
 
-1. Un créneau est lié au **nom d'un produit** (remplace `slots.pepsup_group_id`). L'administrateur choisit parmi les noms lus dans les dossiers ; les produits non liés sont ignorés, sans liste d'exclusion à maintenir.
+1. Un créneau est lié au **nom d'un produit** (`slots.external_offer`). L'administrateur choisit parmi les noms lus dans les dossiers ; les produits non liés sont ignorés, sans liste d'exclusion à maintenir.
 2. Retenir les demandes `VALIDATED` de la saison (`joinRequestDateStartJoin` / `EndJoin`), hors produits `inQueue`.
 3. Lire toutes les pages avant d'écrire : en cas d'échec, les dernières données restent.
 4. Signaler à l'administrateur un produit lié qui disparaît (renommage) et ne pas clore ses inscriptions.

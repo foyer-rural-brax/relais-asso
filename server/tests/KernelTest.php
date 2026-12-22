@@ -29,9 +29,10 @@ final class KernelTest extends TestCase
         (new Migrator($pdo, __DIR__ . '/../migrations'))->run();
         $pdo->exec("
           INSERT INTO people (id,email,first_name,last_name,is_admin,created_at) VALUES ('u1','a@example.org','Ada','L',0,'2026-01-01');
+          INSERT INTO seasons VALUES ('n1','2026-2027','2026-07-01','2027-06-30','active');
           INSERT INTO activities (id,name) VALUES ('act1','Yoga');
-          INSERT INTO slots (id,activity_id,weekday,start_time,end_time) VALUES ('sl1','act1',2,'18:30','19:30');
-          INSERT INTO activity_roles VALUES ('act1','u1','animateur');
+          INSERT INTO slots (id,activity_id,season_id,status,weekday,start_time,end_time) VALUES ('sl1','act1','n1','approved',2,'18:30','19:30');
+          INSERT INTO activity_roles (activity_id,person_id,role,season_id) VALUES ('act1','u1','animateur','n1');
         ");
         $mailer = new class implements Mailer { public function send(string $to, string $subject, string $body): void {} };
         $auth = new AuthService($pdo, $mailer, 's');

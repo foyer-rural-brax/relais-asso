@@ -13,7 +13,7 @@ Peps'up est le référentiel des adhérents ; il contient des données sensibles
 - **Synchronisation périodique** (cron nocturne `bin/pepsup-sync.php`, plus déclenchement manuel) ; aucun appel à Peps'up pendant le pointage ; en cas d'échec, on garde les dernières données valides.
 - **Minimisation** (`ContactMapper`) : on ne conserve que l'identifiant Peps'up, le nom, le prénom et l'e-mail. Jamais de date de naissance, de santé ni d'allergie.
 - Les présences sont **propres à l'application** et indépendantes des changements d'inscription dans Peps'up (cahier § 7).
-- Les identifiants Peps'up sont gardés (`pepsup_id`) pour rapprocher les personnes, les personnes ayant un rôle étant rapprochées par e-mail.
+- Les identifiants Peps'up sont gardés (`external_id`) pour rapprocher les personnes, les personnes ayant un rôle étant rapprochées par e-mail.
 
 ## Complément du 22 décembre 2026 : coordonnées
 
