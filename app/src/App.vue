@@ -10,35 +10,22 @@ sync.start()
 </script>
 
 <template>
-  <header class="bar">
-    <strong>Relais Asso</strong>
-    <span v-if="session.isAuthenticated" class="status">
-      {{ sync.online ? 'En ligne' : 'Hors ligne' }} · {{ sync.pending }} en attente<span v-if="sync.lastSync" class="last-sync"> · synchro {{ sync.lastSync }}</span>
-    </span>
-  </header>
-  <template v-if="session.isAuthenticated">
-    <p v-if="!sync.online" class="notice" role="status">{{ OFFLINE_MESSAGE }}</p>
-    <p v-else-if="sync.expired" class="error" role="alert">
-      Votre connexion a expiré : <RouterLink :to="{ name: 'login' }">reconnectez-vous</RouterLink>. Vos saisies sont conservées.
-    </p>
-    <p v-else-if="sync.error" class="error" role="alert">Synchronisation impossible : {{ sync.error }}</p>
-  </template>
-  <p v-if="sync.rejected" class="error" role="alert">{{ sync.rejected }} saisie(s) refusée(s) par le serveur : conservée(s) sur cet appareil, non enregistrée(s).</p>
-  <main><RouterView /></main>
+  <UApp>
+    <header class="flex items-center justify-between gap-3 border-b border-default bg-default px-4 py-2">
+      <strong class="text-primary">Relais Asso</strong>
+      <UBadge v-if="session.isAuthenticated" variant="subtle" :color="sync.online ? 'success' : 'warning'"
+        :icon="sync.online ? 'i-lucide-cloud-check' : 'i-lucide-cloud-off'">
+        {{ sync.online ? 'En ligne' : 'Hors ligne' }}<template v-if="sync.pending"> · {{ sync.pending }} en attente</template>
+      </UBadge>
+    </header>
+    <div v-if="session.isAuthenticated" class="mx-auto max-w-5xl px-3 pt-2 empty:hidden">
+      <UAlert v-if="!sync.online" color="warning" variant="subtle" :description="OFFLINE_MESSAGE" />
+      <UAlert v-else-if="sync.expired" color="error" variant="subtle" title="Votre connexion a expiré"
+        description="Vos saisies sont conservées." :actions="[{ label: 'Se reconnecter', to: { name: 'login' } }]" />
+      <UAlert v-else-if="sync.error" color="error" variant="subtle" title="Synchronisation impossible" :description="sync.error" />
+      <UAlert v-if="sync.rejected" color="error" variant="subtle"
+        :description="`${sync.rejected} saisie(s) refusée(s) par le serveur : conservée(s) sur cet appareil, non enregistrée(s).`" />
+    </div>
+    <main class="mx-auto max-w-5xl px-3 py-3 sm:px-4"><RouterView /></main>
+  </UApp>
 </template>
-
-<style>
-body { margin: 0; font-family: system-ui, sans-serif; color: #1c1c1c; }
-.bar { display: flex; justify-content: space-between; padding: .75rem 1rem; background: #1f6f5c; color: #fff; }
-.error { margin: 0; padding: .5rem 1rem; background: #fde8e8; color: #8a1c1c; font-size: .85rem; }
-.notice { margin: 0; padding: .5rem 1rem; background: #fff4d6; color: #6b4e00; font-size: .85rem; }
-.status { font-size: .85rem; opacity: .9; }
-main { padding: 1rem; max-width: 70rem; margin: 0 auto; }
-.bar { flex-wrap: wrap; gap: .25rem 1rem; }
-/* Petit écran : la place va à la feuille d'appel. */
-@media (max-width: 600px) {
-  .bar { padding: .5rem .75rem; }
-  .last-sync { display: none; }
-  main { padding: .5rem .75rem; }
-}
-</style>

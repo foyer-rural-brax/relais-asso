@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import ui from '@nuxt/ui/vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -6,6 +7,12 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   plugins: [
     vue(),
+    ui({
+      colorMode: false,
+      ui: { colors: { primary: 'teal', neutral: 'slate' } },
+      // Icônes embarquées à la compilation : rien n'est demandé au réseau.
+      icon: { clientBundle: { scan: true } },
+    }),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {

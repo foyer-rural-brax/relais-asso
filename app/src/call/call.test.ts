@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, type Enrollment } from '../db/schema'
-import { lastOccurrence, markAllPresent, propose, sheet, toggle, validate } from './call'
+import { lastOccurrence, markAllPresent, occurrences, sheet, toggle, validate } from './call'
 
 const enrolled = (id: string, lastName: string, leftAt: string | null = null): Enrollment =>
   ({ id, slotId: 'sl1', personId: id, firstName: 'A', lastName, leftAt })
@@ -14,14 +14,19 @@ async function lines() {
   return sheet([enrolled('e1', 'Durand'), enrolled('e2', 'Martin')], await db.attendances.toArray())
 }
 
-describe('date proposée', () => {
+describe('liste des séances', () => {
   // 2027-01-07 est un jeudi (4).
-  it('prend la séance du jour, sinon la plus récente', () => {
+  it('donne les dates passées des créneaux, la plus récente d’abord', () => {
     expect(lastOccurrence(4, '2027-01-07')).toBe('2027-01-07')
-    expect(lastOccurrence(5, '2027-01-07')).toBe('2027-01-01')
-    expect(propose([slot('mar', 2), slot('jeu', 4)], '2027-01-07')).toEqual({ slotId: 'jeu', date: '2027-01-07' })
-    expect(propose([slot('mar', 2), slot('sam', 6)], '2027-01-07')).toEqual({ slotId: 'mar', date: '2027-01-05' })
-    expect(propose([], '2027-01-07')).toBeNull()
+    const list = occurrences([slot('mar', 2), slot('jeu', 4)], [], '2027-01-07', 2)
+    expect(list.map((o) => `${o.slot.id} ${o.date}`))
+      .toEqual(['jeu 2027-01-07', 'mar 2027-01-05', 'jeu 2026-12-31', 'mar 2026-12-29'])
+  })
+
+  it('garde une séance saisie hors du jour habituel, sans doublon ni date future', () => {
+    const recorded = ['2027-01-06', '2027-01-07', '2027-01-09'].map((date) => ({ id: date, slotId: 'jeu', date }))
+    const list = occurrences([slot('jeu', 4)], recorded, '2027-01-07', 1)
+    expect(list.map((o) => o.date)).toEqual(['2027-01-07', '2027-01-06'])
   })
 })
 
