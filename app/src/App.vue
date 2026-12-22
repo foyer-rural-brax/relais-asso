@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { OFFLINE_MESSAGE } from './api/client'
+import AppNav from './AppNav.vue'
 import { useSession } from './stores/session'
 import { useSync } from './stores/sync'
 
@@ -11,6 +12,9 @@ sync.start()
 
 <template>
   <UApp>
+    <div class="md:flex">
+    <AppNav v-if="session.isAuthenticated && $route.meta.auth" />
+    <div class="min-w-0 flex-1" :class="{ 'max-md:pb-20': session.isAuthenticated && $route.meta.auth && !$route.meta.focus }">
     <header class="flex items-center justify-between gap-3 border-b border-default bg-default px-4 py-2">
       <strong class="text-primary">Relais Asso</strong>
       <UBadge v-if="session.isAuthenticated" variant="subtle" :color="sync.online ? 'success' : 'warning'"
@@ -27,5 +31,7 @@ sync.start()
         :description="`${sync.rejected} saisie(s) refusée(s) par le serveur : conservée(s) sur cet appareil, non enregistrée(s).`" />
     </div>
     <main class="mx-auto max-w-5xl px-3 py-3 sm:px-4"><RouterView /></main>
+    </div>
+    </div>
   </UApp>
 </template>
