@@ -10,6 +10,8 @@
 -- Une personne = un contact Peps'up (animateur, référent, correspondant, administrateur ou simple inscrit). Seules
 -- les personnes qui administrent ou tiennent un rôle sur une activité peuvent se connecter. pepsup_id est vide
 -- seulement avant le rapprochement par e-mail avec Peps'up (administrateur d'amorçage créé à la main).
+-- L'e-mail est propre à la personne (il sert à la connexion). Une personne inscrite par un membre de sa famille n'en a
+-- pas : contact_id désigne ce proche, qu'on joint à sa place (décision 0015).
 CREATE TABLE people (
   id          TEXT PRIMARY KEY,
   pepsup_id   TEXT UNIQUE,
@@ -17,6 +19,7 @@ CREATE TABLE people (
   last_name   TEXT NOT NULL,
   email       TEXT UNIQUE COLLATE NOCASE,
   phone       TEXT,
+  contact_id  TEXT REFERENCES people(id) ON DELETE RESTRICT CHECK (contact_id <> id),
   is_admin    INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
   active      INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
   created_at  TEXT NOT NULL

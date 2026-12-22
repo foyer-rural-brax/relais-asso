@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace RelaisAsso\Tests;
 
 use PHPUnit\Framework\TestCase;
-use RelaisAsso\Pepsup\{ContactMapper, PepsupClient};
+use RelaisAsso\Pepsup\{ContactMapper, PepsupClient, PersonMatcher};
 
 final class PepsupTest extends TestCase
 {
@@ -15,6 +15,19 @@ final class PepsupTest extends TestCase
             'dateOfBirth' => '2015-01-01', 'allergy' => 'arachides', 'address' => '1 rue X',
         ]);
         $this->assertSame(['pepsupId' => '42', 'firstName' => 'Léa', 'lastName' => 'Martin', 'email' => 'lea@x.org'], $c);
+    }
+
+    public function testSharedEmailNeedsMatchingName(): void
+    {
+        $c = static fn(string $id, string $first, string $email): array =>
+            ['pepsupId' => $id, 'firstName' => $first, 'lastName' => 'Martin', 'email' => $email];
+        $all = [$c('1', 'Marie', 'famille@x.org'), $c('2', 'Léa', 'famille@x.org'), $c('3', 'Paul', 'paul@x.org')];
+
+        $this->assertSame('1', PersonMatcher::match($all, 'Famille@x.org', 'marie', 'MARTIN')['pepsupId']);
+        $this->assertNull(PersonMatcher::match($all, 'famille@x.org', 'Camille', 'Martin'));
+        // Adresse personnelle : le nom suit Peps'up.
+        $this->assertSame('3', PersonMatcher::match($all, 'paul@x.org', 'Popaul', 'M.')['pepsupId']);
+        $this->assertNull(PersonMatcher::match($all, 'inconnu@x.org', 'Marie', 'Martin'));
     }
 
     public function testClientSendsKeyHeaders(): void

@@ -7,19 +7,26 @@ const openTile = ref('')
 
 <script setup lang="ts">
 import { computed, onUnmounted, useId } from 'vue'
-import type { Contact } from './db/schema'
+import type { Contact, FamilyContact } from './db/schema'
 
 /**
  * Tuile d'une personne. La glisser vers la gauche découvre « Appeler » et « Écrire » ; un toucher, un clic ou la
  * touche Entrée font de même, pour la souris et le clavier.
  */
-const props = defineProps<{ person: Contact & { firstName: string; lastName: string } }>()
+const props = defineProps<{ person: Contact & { firstName: string; lastName: string; contact?: FamilyContact | null } }>()
 
 const id = useId()
 const name = computed(() => `${props.person.firstName} ${props.person.lastName}`)
+// Ses propres coordonnées d'abord, à défaut celles du proche qui l'a inscrite.
+const phone = computed(() => props.person.phone || props.person.contact?.phone)
+const email = computed(() => props.person.email || props.person.contact?.email)
+const via = computed(() => {
+  const c = props.person.contact
+  return c && ((!props.person.phone && c.phone) || (!props.person.email && c.email)) ? `${c.firstName} ${c.lastName}` : ''
+})
 const actions = computed(() => [
-  ...(props.person.phone ? [{ href: `tel:${props.person.phone.replace(/[^+\d]/g, '')}`, icon: 'i-lucide-phone', label: 'Appeler' }] : []),
-  ...(props.person.email ? [{ href: `mailto:${props.person.email}`, icon: 'i-lucide-mail', label: 'Écrire' }] : []),
+  ...(phone.value ? [{ href: `tel:${phone.value.replace(/[^+\d]/g, '')}`, icon: 'i-lucide-phone', label: 'Appeler' }] : []),
+  ...(email.value ? [{ href: `mailto:${email.value}`, icon: 'i-lucide-mail', label: 'Écrire' }] : []),
 ])
 const width = computed(() => actions.value.length * 72)
 const open = computed(() => openTile.value === id)
@@ -73,6 +80,7 @@ onUnmounted(() => { if (open.value) openTile.value = '' })
       <span class="min-w-0 flex-1">
         <span class="block truncate">{{ person.firstName }} <strong class="font-semibold">{{ person.lastName }}</strong></span>
         <span v-if="!actions.length" class="block text-sm text-muted">Pas de coordonnées</span>
+        <span v-else-if="via" class="block truncate text-sm text-muted">Contact : {{ via }}</span>
       </span>
       <UIcon v-if="actions.length" name="i-lucide-chevrons-left" class="size-4 shrink-0 text-muted" />
     </button>

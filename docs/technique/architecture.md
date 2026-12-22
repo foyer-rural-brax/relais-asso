@@ -52,6 +52,7 @@ Raisons et alternatives : [0002](decisions/0002-php-pur.md) à [0007](decisions/
 
 ```mermaid
 erDiagram
+    people |o--o{ people : "est le contact de"
     people ||--o{ devices : "possède"
     people ||--o{ login_codes : "reçoit"
     people ||--o{ enrollments : "est inscrite"
@@ -69,7 +70,8 @@ erDiagram
         text pepsup_id UK "vide avant le rapprochement avec Peps'up"
         text first_name
         text last_name
-        text email UK
+        text email UK "propre à la personne"
+        text contact_id FK "proche à joindre, vide = elle-même"
         int is_admin "administrateur global"
         int active
     }

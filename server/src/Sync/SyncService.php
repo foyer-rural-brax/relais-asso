@@ -55,10 +55,18 @@ final class SyncService
             'slots' => $flags($q("SELECT s.id, s.activity_id AS activityId, s.label, s.weekday, s.start_time AS startTime,
                            s.end_time AS endTime, s.runs_school_holidays AS runsSchoolHolidays, s.runs_public_holidays AS runsPublicHolidays
                            FROM slots s JOIN activities a ON a.id = s.activity_id $where ORDER BY s.weekday, s.start_time")),
-            'enrollments' => $q("SELECT e.id, e.slot_id AS slotId, p.id AS personId,
-                                        p.first_name AS firstName, p.last_name AS lastName, p.email, p.phone, e.left_at AS leftAt
-                                 FROM enrollments e JOIN slots s ON s.id = e.slot_id JOIN activities a ON a.id = s.activity_id
-                                 JOIN people p ON p.id = e.person_id $where"),
+            // Le proche à contacter accompagne l'inscription : il n'est pas forcément inscrit lui-même.
+            'enrollments' => array_map(static function (array $r): array {
+                $contact = $r['cFirstName'] === null ? null : [
+                    'firstName' => $r['cFirstName'], 'lastName' => $r['cLastName'], 'email' => $r['cEmail'], 'phone' => $r['cPhone'],
+                ];
+                unset($r['cFirstName'], $r['cLastName'], $r['cEmail'], $r['cPhone']);
+                return [...$r, 'contact' => $contact];
+            }, $q("SELECT e.id, e.slot_id AS slotId, p.id AS personId,
+                          p.first_name AS firstName, p.last_name AS lastName, p.email, p.phone, e.left_at AS leftAt,
+                          c.first_name AS cFirstName, c.last_name AS cLastName, c.email AS cEmail, c.phone AS cPhone
+                   FROM enrollments e JOIN slots s ON s.id = e.slot_id JOIN activities a ON a.id = s.activity_id
+                   JOIN people p ON p.id = e.person_id LEFT JOIN people c ON c.id = p.contact_id $where")),
             'sessions' => $q("SELECT x.id, x.slot_id AS slotId, x.date, x.validated_at AS validatedAt
                               FROM sessions x JOIN slots s ON s.id = x.slot_id JOIN activities a ON a.id = s.activity_id $where"),
             'attendances' => array_map(

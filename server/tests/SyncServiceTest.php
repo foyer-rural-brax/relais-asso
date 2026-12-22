@@ -162,6 +162,17 @@ final class SyncServiceTest extends TestCase
         $this->assertSame([], $other['enrollments']);
     }
 
+    public function testPullGivesTheFamilyContactOfAnEnrolledPerson(): void
+    {
+        // Marie a inscrit Léa sans être inscrite elle-même.
+        $this->pdo->exec("INSERT INTO people (id,email,first_name,last_name,phone,created_at)
+                          VALUES ('pm','famille@x.org','Marie','Martin','06 39 98 00 02','2026-01-01');
+                          UPDATE people SET email = NULL, contact_id = 'pm' WHERE id = 'pl'");
+        $byId = array_column($this->sync->pull($this->user('u1'))['enrollments'], null, 'id');
+        $this->assertSame(['firstName' => 'Marie', 'lastName' => 'Martin', 'email' => 'famille@x.org', 'phone' => '06 39 98 00 02'], $byId['m1']['contact']);
+        $this->assertNull($byId['mold']['contact']);
+    }
+
     public function testHolidaySettingsDefaultToClosedAndSlotsInherit(): void
     {
         $this->pdo->exec("UPDATE slots SET runs_school_holidays = 1 WHERE id = 'sl1'");
