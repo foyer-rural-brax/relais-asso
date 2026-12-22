@@ -55,7 +55,7 @@ describe('pertes de saisie', () => {
     await db.attendances.put({ id: 'at9', sessionId: 's9', enrollmentId: 'e9', present: false })
     await enqueue('attendance.upsert', { id: 'at9' })
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-      activities: [], slots: [], enrollments: [], sessions: [],
+      activities: [], team: [], slots: [], enrollments: [], sessions: [],
       attendances: [{ id: 'at9', sessionId: 's9', enrollmentId: 'e9', present: true }],
     }), { status: 200 })))
     await pull()
@@ -67,6 +67,7 @@ describe('pull', () => {
   it('stocke le référentiel reçu dans IndexedDB', async () => {
     await db.activities.clear()
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      team: [{ id: 'a2:p9:animateur', activityId: 'a2', firstName: 'Ada', lastName: 'L', role: 'animateur' }],
       activities: [{ id: 'a2', name: 'Yoga', category: 'Sport' }, { id: 'a1', name: 'Théâtre', category: 'Culture' }],
       slots: [{ id: 'sl1', activityId: 'a2', label: '', weekday: 2, startTime: '18:30', endTime: '19:30' }],
       enrollments: [{ id: 'e1', slotId: 'sl1', personId: 'p1', firstName: 'Léa', lastName: 'Martin', leftAt: null }],
@@ -75,6 +76,7 @@ describe('pull', () => {
     }), { status: 200 })))
     expect(await pull()).toBe(2)
     expect((await db.activities.toArray()).map((a) => a.name).sort()).toEqual(['Théâtre', 'Yoga'])
+    expect(await db.team.where('activityId').equals('a2').count()).toBe(1)
     expect(await db.slots.where('activityId').equals('a2').count()).toBe(1)
     expect((await db.enrollments.get('e1'))?.firstName).toBe('Léa')
     expect((await db.attendances.where('enrollmentId').equals('e1').toArray())[0]?.present).toBe(true)

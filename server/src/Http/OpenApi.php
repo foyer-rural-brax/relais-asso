@@ -102,7 +102,11 @@ final class OpenApi
             ]),
             'AuthRequest' => $obj(['email' => ['type' => 'string', 'format' => 'email']]),
             'AuthVerify' => $obj(['email' => ['type' => 'string', 'format' => 'email'], 'code' => ['type' => 'string', 'pattern' => '^\d{6}$']]),
-            'Activity' => $obj(['id' => $str, 'name' => $str, 'category' => $str]),
+            'Activity' => $obj(['id' => $str, 'name' => $str, 'category' => $str, 'description' => $str]),
+            'TeamMember' => $obj([
+                'id' => $str, 'activityId' => $str, 'firstName' => $str, 'lastName' => $str,
+                'role' => ['type' => 'string', 'enum' => ['animateur', 'referent', 'correspondant']],
+            ]),
             'Slot' => $obj([
                 'id' => $str, 'activityId' => $str, 'label' => $str,
                 'weekday' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 7, 'description' => '1 = lundi'],
@@ -119,7 +123,7 @@ final class OpenApi
             ]),
             'Attendance' => $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => ['boolean', 'null'], 'description' => 'null = non renseigné.']]),
             'SyncPull' => $obj([
-                'activities' => $rows('Activity'), 'slots' => $rows('Slot'), 'enrollments' => $rows('Enrollment'),
+                'activities' => $rows('Activity'), 'team' => $rows('TeamMember'), 'slots' => $rows('Slot'), 'enrollments' => $rows('Enrollment'),
                 'sessions' => $rows('Session'), 'attendances' => $rows('Attendance'),
             ]),
             'SyncPushItem' => $obj([

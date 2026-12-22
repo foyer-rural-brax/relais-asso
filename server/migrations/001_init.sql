@@ -73,7 +73,8 @@ CREATE TABLE activities (
   id         TEXT PRIMARY KEY,
   name       TEXT NOT NULL,
   category   TEXT NOT NULL DEFAULT '',
-  season     TEXT NOT NULL DEFAULT ''
+  season     TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT ''
 );
 
 -- Créneau : récurrence hebdomadaire d'une activité (ex. lundi de 18:30 à 19:30), lié à un groupe Peps'up une fois

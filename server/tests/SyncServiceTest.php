@@ -147,6 +147,14 @@ final class SyncServiceTest extends TestCase
         $this->assertNotContains('m2', array_column($data['enrollments'], 'id'));
     }
 
+    public function testPullGivesTheTeamOfOwnActivitiesWithoutEmails(): void
+    {
+        $team = $this->sync->pull($this->user('u1'))['team'];
+        $this->assertEqualsCanonicalizing(['act1:u1:animateur', 'act1:ur:referent', 'act1:uc:correspondant'], array_column($team, 'id'));
+        $this->assertSame(['id', 'activityId', 'firstName', 'lastName', 'role'], array_keys($team[0]));
+        $this->assertSame([], $this->sync->pull($this->user('ux'))['team']);
+    }
+
     public function testPullKeepsFormerEnrolmentsWithLeftAt(): void
     {
         $members = array_column($this->sync->pull($this->user('u1'))['enrollments'], null, 'id');

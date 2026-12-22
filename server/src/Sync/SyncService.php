@@ -34,7 +34,12 @@ final class SyncService
         $q = fn(string $sql): array => $this->all($sql, $args);
 
         return [
-            'activities' => $q("SELECT a.id, a.name, a.category FROM activities a $where ORDER BY a.name"),
+            'activities' => $q("SELECT a.id, a.name, a.category, a.description FROM activities a $where ORDER BY a.name"),
+            // Équipe de l'activité : noms seulement, jamais d'e-mail.
+            'team' => $q("SELECT r.activity_id || ':' || r.person_id || ':' || r.role AS id, r.activity_id AS activityId,
+                                 p.first_name AS firstName, p.last_name AS lastName, r.role
+                          FROM activity_roles r JOIN activities a ON a.id = r.activity_id
+                          JOIN people p ON p.id = r.person_id $where ORDER BY p.last_name, p.first_name"),
             'slots' => $q("SELECT s.id, s.activity_id AS activityId, s.label, s.weekday, s.start_time AS startTime, s.end_time AS endTime
                            FROM slots s JOIN activities a ON a.id = s.activity_id $where ORDER BY s.weekday, s.start_time"),
             'enrollments' => $q("SELECT e.id, e.slot_id AS slotId, p.id AS personId,
