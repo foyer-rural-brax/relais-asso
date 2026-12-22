@@ -45,14 +45,14 @@ for ($i = 0; $i < 60; $i++) {
 }
 
 $activities = [
-    'a-yoga' => ['Yoga du mardi', 'Sport'],
-    'a-theatre' => ['Théâtre ados', 'Culture'],
-    'a-gym' => ['Gym douce', 'Sport'],
-    'a-robotique' => ['Robotique', 'Sciences'],
-    'a-rando' => ['Randonnée', 'Sport'],
+    'a-yoga' => ['Yoga du mardi', 'Sport', 'Yoga doux pour adultes, tous niveaux. Apporter un tapis et une tenue souple.'],
+    'a-theatre' => ['Théâtre ados', 'Culture', 'Improvisation et mise en scène pour les 12-17 ans, avec un spectacle en juin.'],
+    'a-gym' => ['Gym douce', 'Sport', 'Entretien musculaire et équilibre, sans impact. Ouvert aux seniors.'],
+    'a-robotique' => ['Robotique', 'Sciences', 'Construire et programmer des robots, en deux groupes de niveau.'],
+    'a-rando' => ['Randonnée', 'Sport', 'Sorties à la demi-journée autour de Brax.'],
 ];
-foreach ($activities as $id => [$name, $category]) {
-    $insert('activities', ['id' => $id, 'name' => $name, 'category' => $category]);
+foreach ($activities as $id => [$name, $category, $description]) {
+    $insert('activities', ['id' => $id, 'name' => $name, 'category' => $category, 'description' => $description]);
 }
 
 // id => activité, libellé, jour (1 = lundi), début, fin, nombre d'adhérents supplémentaires.

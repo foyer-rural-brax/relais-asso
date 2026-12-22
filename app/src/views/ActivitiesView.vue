@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { db } from '../db/schema'
 import { useSession } from '../stores/session'
 import { useLive } from '../useLive'
 
+// Le même écran sert à l'appel (accueil) et à la consultation : seule la destination change.
+const catalog = useRoute().meta.section === 'catalog'
 const session = useSession()
 const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -36,7 +39,8 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <div class="mb-4">
+  <h1 v-if="catalog" class="mb-4 text-2xl font-bold">Activités</h1>
+  <div v-else class="mb-4">
     <h1 class="text-2xl font-bold">Bonjour {{ session.me?.firstName }}</h1>
     <p class="text-sm text-muted first-letter:uppercase">{{ today }}</p>
   </div>
@@ -47,13 +51,13 @@ const groups = computed(() => {
       <p v-if="g.items.length === 0" class="rounded-xl border border-dashed border-default p-4 text-muted">{{ g.empty }}</p>
       <ul v-else class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="a in g.items" :key="a.id">
-          <RouterLink :to="{ name: 'sessions', params: { activityId: a.id } }"
+          <RouterLink :to="{ name: catalog ? 'activity' : 'sessions', params: { activityId: a.id } }"
             class="flex h-full min-h-20 items-center gap-3 rounded-xl border border-default bg-default px-3 py-3 transition hover:border-primary active:scale-[.99] focus-visible:outline-2 focus-visible:outline-primary">
             <UAvatar :alt="a.name" size="lg" />
             <span class="min-w-0 flex-1">
               <strong class="block truncate font-semibold">{{ a.name }}</strong>
               <span class="block text-sm text-muted">
-                {{ a.count }} adhérent{{ a.count > 1 ? 's' : '' }}<template v-if="!a.canWrite"> · consultation</template>
+                {{ a.count }} adhérent{{ a.count > 1 ? 's' : '' }}<template v-if="!catalog && !a.canWrite"> · consultation</template>
               </span>
             </span>
             <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
