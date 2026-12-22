@@ -59,3 +59,4 @@ Une décision peut être prise avant d'être écrite (réunion, échange de mail
 | [0014](0014-nuxt-ui.md) | Nuxt UI pour l'interface de la PWA | Acceptée |
 | [0015](0015-contact-familial.md) | Familles : un proche à contacter | Acceptée |
 | [0016](0016-creneaux-hebdomadaires-et-cours-annules.md) | Créneaux hebdomadaires sans horaire et cours annulés | Acceptée |
+| [0017](0017-preparation-de-la-saison.md) | Saisons : préparation et validation des créneaux | Proposée |
