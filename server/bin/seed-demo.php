@@ -6,9 +6,14 @@ declare(strict_types=1);
 // demo@example.org (Camille) : animatrice du yoga, de la gym et de la robotique, référente du théâtre (où elle est
 // aussi inscrite). La randonnée n'est pas à elle : elle ne doit pas apparaître dans sa liste.
 // correspondant@example.org (Claude, du CA) : suit toutes les activités, en lecture seule.
+//
+// Les appels des 8 dernières semaines sont saisis et terminés, sauf le dernier yoga (en cours) et la dernière
+// robotique du jeudi (manquant), pour montrer les trois états.
 require __DIR__ . '/../vendor/autoload.php';
 
 use RelaisAsso\Bootstrap;
+use RelaisAsso\Calendar\SchoolCalendar;
+use RelaisAsso\Sync\Ids;
 
 $pdo = Bootstrap::database(dirname(__DIR__));
 $now = gmdate('c');
@@ -100,6 +105,75 @@ foreach ($roles as [$activity, $who, $role]) {
 $pdo->exec("UPDATE activities SET runs_school_holidays = 1 WHERE id = 'a-gym'");
 $pdo->exec("UPDATE activities SET runs_public_holidays = 1 WHERE id = 'a-rando'");
 $pdo->exec("UPDATE slots SET runs_school_holidays = 1 WHERE id = 's-theatre-sam'");
+
+// Jours fériés de l'année (mêmes règles que app/src/calendar.ts).
+$publicHolidays = static function (int $year): array {
+    $a = $year % 19;
+    $b = intdiv($year, 100);
+    $c = $year % 100;
+    $h = (19 * $a + $b - intdiv($b, 4) - intdiv($b - intdiv($b + 8, 25) + 1, 3) + 15) % 30;
+    $l = (32 + 2 * ($b % 4) + 2 * intdiv($c, 4) - $h - ($c % 4)) % 7;
+    $m = intdiv($a + 11 * $h + 22 * $l, 451);
+    $n = $h + $l - 7 * $m + 114;
+    $easter = new DateTimeImmutable(sprintf('%d-%02d-%02d', $year, intdiv($n, 31), $n % 31 + 1));
+    $days = array_map(static fn(string $d): string => "$year-$d",
+        ['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25']);
+    foreach ([1, 39, 50] as $offset) {
+        $days[] = $easter->modify("+$offset days")->format('Y-m-d');
+    }
+    return $days;
+};
+
+$schoolHolidays = (new SchoolCalendar($pdo))->current()['holidays'];
+$settings = $pdo->query('SELECT s.id, s.weekday, s.end_time,
+        COALESCE(s.runs_school_holidays, a.runs_school_holidays) AS school,
+        COALESCE(s.runs_public_holidays, a.runs_public_holidays) AS public
+    FROM slots s JOIN activities a ON a.id = s.activity_id')->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+$today = new DateTimeImmutable('today', new DateTimeZone('Europe/Paris'));
+
+foreach ($slots as $slotId => [$activity, , $weekday, , $end]) {
+    $dates = [];
+    for ($back = 1; $back <= 56; $back++) {
+        $day = $today->modify("-$back days");
+        $date = $day->format('Y-m-d');
+        $inHolidays = array_filter($schoolHolidays, static fn(array $h): bool => $date >= $h['start'] && $date <= $h['end']);
+        if ((int) $day->format('N') !== $weekday
+            || (!$settings[$slotId]['school'] && $inHolidays)
+            || (!$settings[$slotId]['public'] && in_array($date, $publicHolidays((int) $day->format('Y')), true))) {
+            continue;
+        }
+        $dates[] = $date; // de la plus récente à la plus ancienne
+    }
+    $author = $activity === 'a-rando' ? 'p-a60' : 'p-camille';
+    foreach ($dates as $rank => $date) {
+        if ($rank === 0 && $slotId === 's-robot-jeu') {
+            continue; // appel manquant
+        }
+        $started = $rank === 0 && $slotId === 's-yoga';
+        $session = Ids::session($slotId, $date);
+        $exists = $pdo->prepare('SELECT 1 FROM sessions WHERE slot_id = ? AND date = ?');
+        $exists->execute([$slotId, $date]);
+        if ($exists->fetchColumn()) {
+            continue; // ne pas toucher à un appel déjà saisi
+        }
+        $at = "{$date}T$end:00+01:00";
+        $insert('sessions', ['id' => $session, 'slot_id' => $slotId, 'date' => $date, 'created_by' => $author,
+            'created_at' => $at, 'validated_by' => $started ? null : $author, 'validated_at' => $started ? null : $at]);
+        $position = 0;
+        foreach ($enrolment as $enrollmentId => [$slot]) {
+            if ($slot !== $slotId) {
+                continue;
+            }
+            if ($started && $position++ >= 6) {
+                break;
+            }
+            // Environ 85 % de présents, identiques d'un lancement à l'autre.
+            $insert('attendances', ['id' => Ids::attendance($session, $enrollmentId), 'session_id' => $session,
+                'enrollment_id' => $enrollmentId, 'present' => crc32("$date|$enrollmentId") % 100 < 85 ? 1 : 0,
+                'updated_at' => $at, 'updated_by' => $author]);
+        }
+    }
+}
 
 $pdo->commit();
 echo "Données de démonstration créées (demo@example.org).\n";
