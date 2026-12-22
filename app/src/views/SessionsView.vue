@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { localDate, occurrences } from '../call/call'
+import { callState, localDate, occurrences } from '../call/call'
 import { isClosed } from '../calendar'
 import { db } from '../db/schema'
 import { useLive } from '../useLive'
@@ -24,7 +24,7 @@ const { data } = useLive(() => weeks.value, async (span) => {
       slot, date,
       present: own.filter((m) => m.present).length,
       absent: own.filter((m) => !m.present).length,
-      state: session?.validatedAt ? 'done' as const : own.length ? 'started' as const : 'todo' as const,
+      state: callState(session, own),
     }
   })
   return { activity, items }

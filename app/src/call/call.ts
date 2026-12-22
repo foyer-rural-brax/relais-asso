@@ -23,6 +23,14 @@ export function lastOccurrence(weekday: number, today: string): string {
 
 export interface Occurrence { slot: Slot; date: string }
 
+export type CallState = 'done' | 'started' | 'todo'
+
+/** État de l'appel d'une séance : terminé (validé), commencé ou pas encore saisi. */
+export function callState(session: Session | undefined, marks: Attendance[]): CallState {
+  if (session?.validatedAt) return 'done'
+  return marks.some((m) => m.sessionId === session?.id && m.present !== null) ? 'started' : 'todo'
+}
+
 /**
  * Séances à afficher, de la plus récente à la plus ancienne : les dates de chaque créneau sur les `weeks`
  * dernières semaines, plus les séances déjà saisies sur cette période. `closed` écarte les jours sans séance (vacances, jours fériés).

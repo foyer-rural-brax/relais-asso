@@ -73,6 +73,9 @@ const plural = (n: number) => `${n} inscrit${n > 1 ? 's' : ''}`
       <h1 class="text-xl font-bold sm:text-2xl">{{ data.activity.name }}</h1>
       <UBadge v-if="data.activity.category" variant="subtle" color="neutral">{{ data.activity.category }}</UBadge>
     </div>
+    <UButton :to="{ name: 'calendar', query: { activite: activityId } }" variant="outline" icon="i-lucide-calendar-days" class="mb-3">
+      Voir le calendrier
+    </UButton>
     <UTabs v-model="tab" :items="TABS" :content="false" size="lg" class="mb-4" />
 
     <div v-if="tab === 'about'" class="grid gap-4 lg:grid-cols-2">
