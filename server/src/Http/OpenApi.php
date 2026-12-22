@@ -111,7 +111,8 @@ final class OpenApi
                 ])],
             ]),
             'TeamMember' => $obj([
-                'id' => $str, 'activityId' => $str, 'firstName' => $str, 'lastName' => $str,
+                'id' => $str, 'activityId' => $str, 'personId' => $str, 'firstName' => $str, 'lastName' => $str,
+                'email' => ['type' => ['string', 'null']], 'phone' => ['type' => ['string', 'null']],
                 'role' => ['type' => 'string', 'enum' => ['animateur', 'referent', 'correspondant']],
             ]),
             'Slot' => $obj([
@@ -124,6 +125,7 @@ final class OpenApi
             ]),
             'Enrollment' => $obj([
                 'id' => $str, 'slotId' => $str, 'personId' => $str, 'firstName' => $str, 'lastName' => $str,
+                'email' => ['type' => ['string', 'null']], 'phone' => ['type' => ['string', 'null']],
                 'leftAt' => ['type' => ['string', 'null'], 'description' => 'Renseigné : la personne a quitté le créneau.'],
             ]),
             'Session' => $obj([

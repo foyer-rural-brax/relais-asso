@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { DAYS, members, slotName } from '../activity'
+import { DAYS, members, myPart, slotName } from '../activity'
 import { runs, schoolHoliday } from '../calendar'
+import PersonTile from '../PersonTile.vue'
 import { localDate } from '../call/call'
 import { db, type Slot, type TeamMember } from '../db/schema'
 import { useSession } from '../stores/session'
@@ -34,17 +35,33 @@ function overrides(slot: Slot): string[] {
     ...(own.publicHolidays !== Boolean(data.value?.activity?.runsPublicHolidays) ? [`Jours fériés : ${yesNo(own.publicHolidays)}`] : []),
   ]
 }
+/** Réglage de l'activité en une phrase, affichée discrètement sous les créneaux. */
+const holidayRule = computed(() => {
+  const school = `les vacances scolaires${data.value?.calendar ? ` (zone ${data.value.calendar.zone})` : ''}`
+  const open = { school: Boolean(data.value?.activity?.runsSchoolHolidays), public: Boolean(data.value?.activity?.runsPublicHolidays) }
+  if (open.school === open.public) {
+    return open.school ? `Séances maintenues pendant ${school} et les jours fériés.` : `Pas de séance pendant ${school} ni les jours fériés.`
+  }
+  return open.school
+    ? `Séances maintenues pendant ${school}, pas les jours fériés.`
+    : `Séances maintenues les jours fériés, pas pendant ${school}.`
+})
 const holidayNow = computed(() => schoolHoliday(localDate(), data.value?.calendar))
 
-const ROLES: { role: TeamMember['role']; label: string }[] = [
-  { role: 'animateur', label: 'Animation' },
-  { role: 'referent', label: 'Référents' },
-  { role: 'correspondant', label: 'Correspondants du CA' },
+// `others` remplace le titre quand la personne connectée tient ce rôle : sa propre tuile n'est pas affichée.
+const ROLES: { role: TeamMember['role']; label: string; others: string }[] = [
+  { role: 'animateur', label: 'Animation', others: 'Autres animateurs' },
+  { role: 'referent', label: 'Référents', others: 'Autres référents' },
+  { role: 'correspondant', label: 'Correspondants du CA', others: 'Autres correspondants du CA' },
 ]
+const myRoles = computed(() => (data.value?.team ?? []).filter((m) => m.personId === session.me?.id).map((m) => m.role))
+const enrolled = computed(() => members(data.value?.enrollments ?? []).some((m) => m.personId === session.me?.id))
+const part = computed(() => myPart(myRoles.value, enrolled.value))
 const groups = computed(() => ROLES
   .map((r) => ({
-    ...r,
-    people: (data.value?.team ?? []).filter((m) => m.role === r.role)
+    role: r.role,
+    title: myRoles.value.includes(r.role) ? r.others : r.label,
+    people: (data.value?.team ?? []).filter((m) => m.role === r.role && m.personId !== session.me?.id)
       .sort((a, b) => a.lastName.localeCompare(b.lastName, 'fr')),
   }))
   .filter((r) => r.people.length))
@@ -61,6 +78,11 @@ const filters = computed(() => [
   ...(data.value?.slots ?? []).map((s) => ({ value: s.id, label: slotName(s) })),
 ])
 const list = computed(() => members(data.value?.enrollments ?? [], filter.value === ALL ? undefined : filter.value))
+const others = computed(() => list.value.filter((m) => m.personId !== session.me?.id))
+// Sur un créneau où la personne n'est pas inscrite, ce ne sont pas des « autres ».
+const othersLabel = computed(() => (others.value.length === list.value.length
+  ? plural(others.value.length)
+  : `${others.value.length} autre${others.value.length > 1 ? 's' : ''} inscrit${others.value.length > 1 ? 's' : ''}`))
 const count = (slotId: string) => members(data.value?.enrollments ?? [], slotId).length
 const plural = (n: number) => `${n} inscrit${n > 1 ? 's' : ''}`
 </script>
@@ -88,45 +110,35 @@ const plural = (n: number) => `${n} inscrit${n > 1 ? 's' : ''}`
             <span class="block text-sm text-muted">
               <template v-if="s.label">{{ s.label }} · </template>{{ plural(count(s.id)) }}
             </span>
-            <span v-for="o in overrides(s)" :key="o" class="block text-sm font-medium text-primary">{{ o }}</span>
+            <span v-for="o in overrides(s)" :key="o" class="block text-xs text-muted">{{ o }}</span>
           </li>
         </ul>
-      </section>
-      <section class="lg:col-span-2 lg:order-last">
-        <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Vacances et jours fériés</h2>
-        <dl class="rounded-xl border border-default px-3 py-2">
-          <div class="flex items-baseline justify-between gap-3">
-            <dt>Vacances scolaires<template v-if="data.calendar"> (zone {{ data.calendar.zone }})</template></dt>
-            <dd class="shrink-0 text-right font-semibold">{{ yesNo(Boolean(data.activity.runsSchoolHolidays)) }}</dd>
-          </div>
-          <div class="flex items-baseline justify-between gap-3">
-            <dt>Jours fériés</dt>
-            <dd class="shrink-0 text-right font-semibold">{{ yesNo(Boolean(data.activity.runsPublicHolidays)) }}</dd>
-          </div>
-        </dl>
-        <p v-if="holidayNow" class="mt-1 text-sm text-muted">En ce moment : {{ holidayNow }}.</p>
+        <p class="mt-2 flex gap-1.5 text-xs text-muted">
+          <UIcon name="i-lucide-calendar-off" class="mt-0.5 size-3.5 shrink-0" />
+          <span>{{ holidayRule }}<template v-if="holidayNow"> En ce moment : {{ holidayNow }}.</template></span>
+        </p>
       </section>
       <section>
         <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Équipe</h2>
-        <p v-if="groups.length === 0" class="text-muted">Pas encore d'équipe désignée.</p>
-        <dl class="grid gap-2">
-          <div v-for="g in groups" :key="g.role" class="rounded-xl border border-default px-3 py-2">
-            <dt class="text-sm text-muted">{{ g.label }}</dt>
-            <dd v-for="m in g.people" :key="m.id">{{ m.firstName }} <strong class="font-semibold">{{ m.lastName }}</strong></dd>
-          </div>
-        </dl>
+        <p v-if="part" class="mb-3 font-semibold text-primary">{{ part }}</p>
+        <p v-if="groups.length === 0" class="text-muted">
+          {{ myRoles.length ? "Pas d'autre personne dans l'équipe." : "Pas encore d'équipe désignée." }}
+        </p>
+        <div v-for="g in groups" :key="g.role" class="mb-3">
+          <h3 class="mb-1 text-sm text-muted">{{ g.title }}</h3>
+          <ul class="grid gap-2">
+            <li v-for="m in g.people" :key="m.id"><PersonTile :person="m" /></li>
+          </ul>
+        </div>
       </section>
     </div>
 
     <template v-else>
       <USelect v-if="data.slots.length > 1" v-model="filter" :items="filters" size="xl" aria-label="Créneau"
         class="mb-2 w-full sm:max-w-72" />
-      <p class="mb-2 text-sm text-muted">{{ plural(list.length) }}</p>
+      <p class="mb-2 text-sm text-muted">{{ othersLabel }}</p>
       <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        <li v-for="m in list" :key="m.personId" class="flex items-center gap-3 rounded-xl border border-default px-3 py-2">
-          <UAvatar :alt="`${m.firstName} ${m.lastName}`" />
-          <span class="min-w-0 truncate">{{ m.firstName }} <strong class="font-semibold">{{ m.lastName }}</strong></span>
-        </li>
+        <li v-for="m in others" :key="m.personId"><PersonTile :person="m" /></li>
       </ul>
     </template>
   </template>

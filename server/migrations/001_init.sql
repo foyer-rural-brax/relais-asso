@@ -16,6 +16,7 @@ CREATE TABLE people (
   first_name  TEXT NOT NULL,
   last_name   TEXT NOT NULL,
   email       TEXT UNIQUE COLLATE NOCASE,
+  phone       TEXT,
   is_admin    INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
   active      INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
   created_at  TEXT NOT NULL

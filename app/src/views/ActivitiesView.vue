@@ -6,7 +6,9 @@ import { useSession } from '../stores/session'
 import { useLive } from '../useLive'
 
 // Le même écran sert à l'appel (accueil) et à la consultation : seule la destination change.
-const catalog = useRoute().meta.section === 'catalog'
+// Le composant est réutilisé d'une route à l'autre : la valeur doit suivre la route.
+const route = useRoute()
+const catalog = computed(() => route.meta.section === 'catalog')
 const session = useSession()
 const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
