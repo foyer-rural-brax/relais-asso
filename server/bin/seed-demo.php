@@ -49,6 +49,12 @@ for ($i = 0; $i < 60; $i++) {
     $person($id, 'demo-' . (100 + $i), $firstNames[$i % count($firstNames)], $lastNames[$i % count($lastNames)]);
 }
 
+// Équipes plus fournies : plusieurs personnes par rôle.
+foreach (['p-r1' => ['Marion', 'Cazes'], 'p-r2' => ['Olivier', 'Serres'], 'p-r3' => ['Nadia', 'Benali'], 'p-r4' => ['Paul', 'Ricard']]
+    as $id => [$first, $last]) {
+    $person($id, "demo-$id", $first, $last);
+}
+
 $activities = [
     'a-yoga' => ['Yoga du mardi', 'Sport', 'Yoga doux pour adultes, tous niveaux. Apporter un tapis et une tenue souple.'],
     'a-theatre' => ['Théâtre ados', 'Culture', 'Improvisation et mise en scène pour les 12-17 ans, avec un spectacle en juin.'],
@@ -94,6 +100,12 @@ $roles = [
     ['a-gym', 'p-camille', 'animateur'], ['a-robotique', 'p-camille', 'animateur'],
     ['a-rando', 'p-a60', 'referent'],
 ];
+array_push($roles,
+    ['a-yoga', 'p-r1', 'animateur'], ['a-yoga', 'p-r2', 'referent'], ['a-yoga', 'p-r3', 'referent'], ['a-yoga', 'p-r4', 'correspondant'],
+    ['a-theatre', 'p-r3', 'animateur'], ['a-theatre', 'p-r4', 'animateur'], ['a-theatre', 'p-r1', 'referent'],
+    ['a-theatre', 'p-r2', 'correspondant'],
+    ['a-gym', 'p-r2', 'animateur'], ['a-gym', 'p-r1', 'referent'],
+);
 foreach (array_keys($activities) as $activity) {
     $roles[] = [$activity, 'p-claude', 'correspondant'];
 }
@@ -173,6 +185,15 @@ foreach ($slots as $slotId => [$activity, , $weekday, , $end]) {
                 'updated_at' => $at, 'updated_by' => $author]);
         }
     }
+}
+
+// Coordonnées fictives : adresses example.org et numéros réservés à la fiction (06 39 98). Quelques manques voulus.
+$people = $pdo->query("SELECT id, first_name, last_name, email FROM people WHERE pepsup_id LIKE 'demo-%' ORDER BY id")->fetchAll();
+$contact = $pdo->prepare('UPDATE people SET email = ?, phone = ? WHERE id = ?');
+$ascii = static fn(string $s): string => strtolower(strtr($s, ['é' => 'e', 'É' => 'e', 'è' => 'e', 'ë' => 'e', 'ï' => 'i', 'î' => 'i']));
+foreach ($people as $n => $p) {
+    $email = $p['email'] ?? ($n % 11 === 10 ? null : $ascii("{$p['first_name']}.{$p['last_name']}") . ".$n@example.org");
+    $contact->execute([$email, $n % 7 === 6 ? null : sprintf('06 39 98 %02d %02d', intdiv($n, 100), $n % 100), $p['id']]);
 }
 
 $pdo->commit();

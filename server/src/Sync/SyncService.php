@@ -47,16 +47,16 @@ final class SyncService
             'activities' => $flags($q("SELECT a.id, a.name, a.category, a.description,
                     a.runs_school_holidays AS runsSchoolHolidays, a.runs_public_holidays AS runsPublicHolidays
                     FROM activities a $where ORDER BY a.name")),
-            // Équipe de l'activité : noms seulement, jamais d'e-mail.
-            'team' => $q("SELECT r.activity_id || ':' || r.person_id || ':' || r.role AS id, r.activity_id AS activityId,
-                                 p.first_name AS firstName, p.last_name AS lastName, r.role
+            // Coordonnées (équipe et inscrits) : uniquement pour les activités visibles de la personne (voir $where).
+            'team' => $q("SELECT r.activity_id || ':' || r.person_id || ':' || r.role AS id, r.activity_id AS activityId, p.id AS personId,
+                                 p.first_name AS firstName, p.last_name AS lastName, p.email, p.phone, r.role
                           FROM activity_roles r JOIN activities a ON a.id = r.activity_id
                           JOIN people p ON p.id = r.person_id $where ORDER BY p.last_name, p.first_name"),
             'slots' => $flags($q("SELECT s.id, s.activity_id AS activityId, s.label, s.weekday, s.start_time AS startTime,
                            s.end_time AS endTime, s.runs_school_holidays AS runsSchoolHolidays, s.runs_public_holidays AS runsPublicHolidays
                            FROM slots s JOIN activities a ON a.id = s.activity_id $where ORDER BY s.weekday, s.start_time")),
             'enrollments' => $q("SELECT e.id, e.slot_id AS slotId, p.id AS personId,
-                                        p.first_name AS firstName, p.last_name AS lastName, e.left_at AS leftAt
+                                        p.first_name AS firstName, p.last_name AS lastName, p.email, p.phone, e.left_at AS leftAt
                                  FROM enrollments e JOIN slots s ON s.id = e.slot_id JOIN activities a ON a.id = s.activity_id
                                  JOIN people p ON p.id = e.person_id $where"),
             'sessions' => $q("SELECT x.id, x.slot_id AS slotId, x.date, x.validated_at AS validatedAt

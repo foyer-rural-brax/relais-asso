@@ -15,6 +15,12 @@ Peps'up est le référentiel des adhérents ; il contient des données sensibles
 - Les présences sont **propres à l'application** et indépendantes des changements d'inscription dans Peps'up (cahier § 7).
 - Les identifiants Peps'up sont gardés (`pepsup_id`) pour rapprocher les personnes, les personnes ayant un rôle étant rapprochées par e-mail.
 
+## Complément du 22 décembre 2026 : coordonnées
+
+Le **téléphone** et l'**e-mail** des inscrits, animateurs, référents et correspondants sont enregistrés, pour les contacter depuis l'application. Ils ne sont transmis qu'aux personnes ayant un rôle sur l'activité (et aux administrateurs), et sont conservés sur leur appareil pour servir hors ligne.
+
+Reste à faire : accord du CA, mention au registre RGPD (les inscrits comptent des mineurs), import du téléphone depuis Peps'up (`ContactMapper` ne le reprend pas encore) et effacement des données de l'appareil à la déconnexion.
+
 ## Conséquences
 
 - **Écart à traiter** : l'export de la liste des adhérents avec e-mail et téléphone (cahier § 3) demande des données que l'on ne stocke pas. Options : ne pas les stocker et les relire dans Peps'up à la demande (réservé aux animateurs de l'activité, jamais mis en cache hors-ligne), ou étendre la minimisation avec accord du CA et mention dans le registre RGPD. À décider avant de développer l'export.

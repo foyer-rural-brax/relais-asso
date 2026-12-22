@@ -68,7 +68,7 @@ describe('pull', () => {
     await db.activities.clear()
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       calendar: { zone: 'C', holidays: [] },
-      team: [{ id: 'a2:p9:animateur', activityId: 'a2', firstName: 'Ada', lastName: 'L', role: 'animateur' }],
+      team: [{ id: 'a2:p9:animateur', activityId: 'a2', personId: 'p9', firstName: 'Ada', lastName: 'L', role: 'animateur' }],
       activities: [{ id: 'a2', name: 'Yoga', category: 'Sport' }, { id: 'a1', name: 'Théâtre', category: 'Culture' }],
       slots: [{ id: 'sl1', activityId: 'a2', label: '', weekday: 2, startTime: '18:30', endTime: '19:30' }],
       enrollments: [{ id: 'e1', slotId: 'sl1', personId: 'p1', firstName: 'Léa', lastName: 'Martin', leftAt: null }],

@@ -1,4 +1,21 @@
-import type { Enrollment, Slot } from './db/schema'
+import type { Enrollment, Slot, TeamMember } from './db/schema'
+
+/** Ce que la personne connectée est pour l'activité, en une phrase ; vide si elle n'y a aucune part. */
+export function myPart(roles: TeamMember['role'][], enrolled: boolean): string {
+  const parts: string[] = []
+  if (roles.includes('animateur')) parts.push('animez cette activité')
+  const others = [
+    ...(roles.includes('referent') ? ['de référent'] : []),
+    ...(roles.includes('correspondant') ? ['de correspondant du CA'] : []),
+  ]
+  if (others.length) {
+    parts.push(`assurez le rôle ${others.join(' et ')}${parts.length ? '' : ' de cette activité'}`)
+  }
+  if (enrolled) parts.push(parts.length ? 'faites partie des inscrits' : 'faites partie des inscrits de cette activité')
+  if (!parts.length) return ''
+  const last = parts.pop()!
+  return `Vous ${parts.length ? `${parts.join(', ')} et ${last}` : last}.`
+}
 
 export const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
 

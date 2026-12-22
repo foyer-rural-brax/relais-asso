@@ -148,12 +148,18 @@ final class SyncServiceTest extends TestCase
         $this->assertNotContains('m2', array_column($data['enrollments'], 'id'));
     }
 
-    public function testPullGivesTheTeamOfOwnActivitiesWithoutEmails(): void
+    public function testPullGivesContactsOnlyForOwnActivities(): void
     {
         $team = $this->sync->pull($this->user('u1'))['team'];
         $this->assertEqualsCanonicalizing(['act1:u1:animateur', 'act1:ur:referent', 'act1:uc:correspondant'], array_column($team, 'id'));
-        $this->assertSame(['id', 'activityId', 'firstName', 'lastName', 'role'], array_keys($team[0]));
-        $this->assertSame([], $this->sync->pull($this->user('ux'))['team']);
+        $this->assertSame(['id', 'activityId', 'personId', 'firstName', 'lastName', 'email', 'phone', 'role'], array_keys($team[0]));
+        $this->pdo->exec("UPDATE people SET phone = '06 39 98 00 01'");
+        $data = $this->sync->pull($this->user('u1'));
+        $this->assertSame('06 39 98 00 01', $data['enrollments'][0]['phone']);
+        $this->assertArrayHasKey('email', $data['enrollments'][0]);
+        $other = $this->sync->pull($this->user('ux'));
+        $this->assertSame([], $other['team']);
+        $this->assertSame([], $other['enrollments']);
     }
 
     public function testHolidaySettingsDefaultToClosedAndSlotsInherit(): void
