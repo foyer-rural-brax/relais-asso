@@ -74,6 +74,19 @@ final class Kernel
             new Route('GET', '/me', 'Données', 'Personne authentifiée et ses rôles',
                 fn(Request $r, ?array $user) => Response::json($user),
                 responses: [200 => ['description' => 'Profil', 'schema' => 'Profile']]),
+            new Route('GET', '/devices', 'Authentification', 'Mes appareils connectés',
+                fn(Request $r, ?array $user) => Response::json($this->auth->devices($user['id'], $r->cookies[self::COOKIE] ?? '')),
+                responses: [200 => ['description' => 'Appareils, le dernier utilisé en tête', 'schema' => 'Devices']]),
+            new Route('POST', '/devices/revoke', 'Authentification', "Coupe l'accès d'un appareil",
+                function (Request $r, ?array $user): Response {
+                    $id = $r->json['id'] ?? null;
+                    $owner = $user['isAdmin'] ? null : $user['id'];
+                    return is_int($id) && $this->auth->revokeDevice($id, $owner)
+                        ? new Response(204) : Response::error(404, 'Appareil inconnu');
+                },
+                body: 'DeviceRevoke',
+                description: "Chacun révoque ses appareils ; un administrateur, ceux de n'importe qui.",
+                responses: [204 => ['description' => 'Révoqué'], 404 => ['description' => "Appareil inconnu, déjà révoqué ou d'une autre personne", 'schema' => 'Error']]),
             new Route('GET', '/sync/pull', 'Données', 'Référentiel visible par la personne',
                 fn(Request $r, ?array $user) => Response::json($this->sync->pull($user)),
                 description: "Activités, créneaux, inscriptions (y compris terminées), sessions et présences du périmètre de la personne : toutes pour un administrateur, celles de ses rôles sinon.",
