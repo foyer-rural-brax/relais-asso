@@ -33,12 +33,12 @@ export function monthDays(month: string, data: AgendaData, today: string): Day[]
       const activity = activities.get(slot.activityId)
       const session = recorded.get(`${slot.id}|${date}`)
       // Une séance saisie reste visible, même un jour sans séance ou hors du jour habituel.
-      if (!activity || (!session && (slot.weekday !== weekday || isClosed(date, slot, activity, data.calendar)))) return []
+      if (!activity || (!session && ((slot.weekday ?? 1) !== weekday || isClosed(date, slot, activity, data.calendar)))) return []
       // À venir : pas d'appel attendu, sauf à signaler une annulation.
       const state = date <= today || session?.cancelledAt ? callState(session, data.attendances) : 'upcoming'
       return [{ slot, activity, date, state }]
     })
-    events.sort((a, b) => a.slot.startTime.localeCompare(b.slot.startTime) || a.activity.name.localeCompare(b.activity.name, 'fr'))
+    events.sort((a, b) => (a.slot.startTime ?? '').localeCompare(b.slot.startTime ?? '') || a.activity.name.localeCompare(b.activity.name, 'fr'))
     return { date, publicHoliday: publicHoliday(date), schoolHoliday: schoolHoliday(date, data.calendar), events }
   })
 }

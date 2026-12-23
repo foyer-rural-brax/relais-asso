@@ -57,6 +57,10 @@ L'historique d'une activité liste les séances de la plus récente à la plus a
 
 « Déclarer une annulation » (liste des séances) ou « La séance n'a pas lieu » (feuille d'appel) : créneau, date (future admise), motif facultatif de 200 caractères au plus. Réservée aux animateurs et référents, possible hors ligne. Une séance annulée n'est pas un appel manquant et ne déclenche pas de relance. L'annulation est réversible ; les présences déjà saisies sont conservées mais exclues des statistiques *(proposé)*.
 
+Une séance annulée peut être **à rattraper** : elle reste due tant qu'un rattrapage n'est pas programmé, à une autre date du même créneau. L'annulation n'est plus réversible une fois la séance rattrapée.
+
+**Cours à horaire individuel** ([0016](../technique/decisions/0016-creneaux-hebdomadaires-et-cours-annules.md)) : une feuille par semaine. Le toucher fait tourner présent, absent et non renseigné ; le bouton « autres états » propose aussi « pas de cours » et « cours annulé, à rattraper », avec la date du rattrapage. La validation de la semaine en cours demande confirmation s'il reste des élèves non renseignés. La liste des séances affiche ce qui reste à rattraper.
+
 ### 3.4 Non-inscrits présents
 
 Depuis la feuille : prénom, nom, commentaire (« vient tester », « va s'inscrire »). Aucune coordonnée. La personne n'entre pas dans le référentiel ; le correspondant peut la consulter.

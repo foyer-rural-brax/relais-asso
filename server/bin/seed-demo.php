@@ -203,5 +203,37 @@ $person('p-parent', 'demo-parent', 'Marie', 'Martin', 'marie.martin@example.org'
 $contact->execute(['marie.martin@example.org', '06 39 98 99 01', 'p-parent']);
 $pdo->exec("UPDATE people SET email = NULL, phone = NULL, contact_id = 'p-parent' WHERE id IN ('p-lea', 'p-tom')");
 
+// Cours d'instrument à horaire individuel : une feuille par semaine (décision 0016).
+$insert('activities', ['id' => 'a-guitare', 'name' => 'Guitare', 'category' => 'Musique', 'description' => 'Cours individuels de 30 minutes, à l’horaire de chacun.', 'recurrence' => 'weekly']);
+$insert('slots', ['id' => 's-guitare', 'activity_id' => 'a-guitare', 'season_id' => $season, 'status' => 'approved']);
+foreach (['p-camille' => 'animateur', 'p-claude' => 'correspondant'] as $who => $role) {
+    $insert('activity_roles', ['season_id' => $season, 'activity_id' => 'a-guitare', 'person_id' => $who, 'role' => $role]);
+}
+$students = array_slice($members, 0, 6);
+foreach ($students as $who) {
+    $insert('enrollments', ['id' => "e-guitare-$who", 'slot_id' => 's-guitare', 'person_id' => $who]);
+}
+$weeks = [];
+for ($back = 1; count($weeks) < 3 && $back <= 12; $back++) {
+    $monday = $today->modify('monday this week')->modify("-$back weeks");
+    $date = $monday->format('Y-m-d');
+    $friday = $monday->modify('+4 days')->format('Y-m-d');
+    if (!array_filter($schoolHolidays, static fn(array $h): bool => $date >= $h['start'] && $friday <= $h['end'])) {
+        $weeks[] = $date;
+    }
+}
+foreach ($weeks as $rank => $date) {
+    $session = Ids::session('s-guitare', $date);
+    $at = "{$date}T18:00:00+01:00";
+    $insert('sessions', ['id' => $session, 'slot_id' => 's-guitare', 'date' => $date, 'created_by' => 'p-camille',
+        'created_at' => $at, 'validated_by' => 'p-camille', 'validated_at' => $at]);
+    foreach ($students as $n => $who) {
+        // Un cours annulé à rattraper et un « pas de cours » sur la dernière semaine.
+        $status = $rank === 0 && $n === 1 ? 'cancelled' : ($rank === 0 && $n === 2 ? 'no_class' : 'present');
+        $insert('attendances', ['id' => Ids::attendance($session, "e-guitare-$who"), 'session_id' => $session,
+            'enrollment_id' => "e-guitare-$who", 'status' => $status, 'updated_at' => $at, 'updated_by' => 'p-camille']);
+    }
+}
+
 $pdo->commit();
 echo "Données de démonstration créées (demo@example.org).\n";

@@ -60,7 +60,8 @@ final class SyncServiceTest extends TestCase
 
     private function mark(?bool $present, string $id = 'a1'): array
     {
-        return $this->item('attendance.upsert', ['id' => $id, 'sessionId' => 's1', 'enrollmentId' => 'm1', 'present' => $present]);
+        return $this->item('attendance.upsert', ['id' => $id, 'sessionId' => 's1', 'enrollmentId' => 'm1',
+            'status' => $present === null ? null : ($present ? 'present' : 'absent')]);
     }
 
     /** @return array<string,?int> inscription => présence */
@@ -94,7 +95,7 @@ final class SyncServiceTest extends TestCase
         $this->assertSame(3, $this->sync->push($u, [$this->session(), $this->mark(true), $this->mark(null)])['applied']);
         $this->assertSame(['m1' => null], $this->marks());
         $this->assertSame('u1', $this->pdo->query('SELECT updated_by FROM attendances')->fetchColumn());
-        $this->assertNull($this->sync->pull($u)['attendances'][0]['present']);
+        $this->assertNull($this->sync->pull($u)['attendances'][0]['status']);
     }
 
     public function testValidationMarksOnlyNotFilledAsAbsent(): void
@@ -106,7 +107,7 @@ final class SyncServiceTest extends TestCase
         $this->sync->push($this->user('u1'), [
             $this->session(),
             $this->mark(true),
-            $this->item('attendance.upsert', ['id' => 'a3', 'sessionId' => 's1', 'enrollmentId' => 'm3', 'present' => null]),
+            $this->item('attendance.upsert', ['id' => 'a3', 'sessionId' => 's1', 'enrollmentId' => 'm3', 'status' => null]),
         ]);
         $validate = $this->item('session.validate', ['id' => 's1']);
         $this->assertSame(1, $this->sync->push($this->user('ur'), [$validate])['applied']);
@@ -239,13 +240,13 @@ final class SyncServiceTest extends TestCase
         $u = $this->user('u1');
         $batch = [
             $this->item('session.upsert', ['id' => 's1', 'slotId' => 'sl1', 'date' => '2026-12-17']),
-            $this->item('attendance.upsert', ['id' => 'a1', 'sessionId' => 's1', 'enrollmentId' => 'm1', 'present' => true]),
+            $this->item('attendance.upsert', ['id' => 'a1', 'sessionId' => 's1', 'enrollmentId' => 'm1', 'status' => 'present']),
         ];
         $this->assertSame(2, $this->sync->push($u, $batch)['applied']);
         $this->sync->push($u, $batch); // rejeu après coupure réseau
         $this->assertSame(1, $this->rows('attendances'));
 
-        $this->sync->push($u, [$this->item('attendance.upsert', ['id' => 'a2', 'sessionId' => 's1', 'enrollmentId' => 'm1', 'present' => false])]);
+        $this->sync->push($u, [$this->item('attendance.upsert', ['id' => 'a2', 'sessionId' => 's1', 'enrollmentId' => 'm1', 'status' => 'absent'])]);
         $this->assertSame(0, (int) $this->pdo->query("SELECT status = 'present' FROM attendances")->fetchColumn());
     }
 
@@ -264,7 +265,7 @@ final class SyncServiceTest extends TestCase
         $this->assertSame(0, $this->sync->push($this->user('uc'), [$session])['applied'], 'le correspondant ne crée pas de session');
 
         $this->assertSame(1, $this->sync->push($this->user('ur'), [$session])['applied'], 'le référent crée la session');
-        $attendance = $this->item('attendance.upsert', ['id' => 'a1', 'sessionId' => 's1', 'enrollmentId' => 'm1', 'present' => true]);
+        $attendance = $this->item('attendance.upsert', ['id' => 'a1', 'sessionId' => 's1', 'enrollmentId' => 'm1', 'status' => 'present']);
         $this->assertSame(0, $this->sync->push($this->user('uc'), [$attendance])['applied'], 'le correspondant ne pointe pas');
         $this->assertSame(1, $this->sync->push($this->user('ur'), [$attendance])['applied']);
 
@@ -290,7 +291,7 @@ final class SyncServiceTest extends TestCase
         $u = $this->user('u1');
         $this->sync->push($u, [$this->item('session.upsert', ['id' => 's1', 'slotId' => 'sl1', 'date' => '2026-12-17'])]);
         // m1b est inscrite au créneau sl1b de la même activité, pas à sl1.
-        $res = $this->sync->push($u, [$this->item('attendance.upsert', ['id' => 'a1', 'sessionId' => 's1', 'enrollmentId' => 'm1b', 'present' => true])]);
+        $res = $this->sync->push($u, [$this->item('attendance.upsert', ['id' => 'a1', 'sessionId' => 's1', 'enrollmentId' => 'm1b', 'status' => 'present'])]);
         $this->assertSame(0, $res['applied']);
         $this->assertSame(0, $this->rows('attendances'));
     }
@@ -329,5 +330,76 @@ final class SyncServiceTest extends TestCase
         $this->assertNull($this->cancelled()['cancelledAt']);
         $long = $this->item('session.cancel', ['id' => 's1', 'reason' => str_repeat('é', 201)]);
         $this->assertSame(0, $this->sync->push($this->user('u1'), [$long, $this->item('session.cancel', ['id' => 'inconnue'])])['applied']);
+    }
+
+    private function weekly(): void
+    {
+        $this->pdo->exec("INSERT INTO activities (id,name,recurrence) VALUES ('actw','Guitare','weekly');
+            INSERT INTO activity_roles (activity_id,person_id,role,season_id) VALUES ('actw','u1','animateur','n1');
+            INSERT INTO slots (id,activity_id,season_id,status) VALUES ('slw','actw','n1','approved');
+            INSERT INTO enrollments (id,slot_id,person_id) VALUES ('w1','slw','pl'), ('w2','slw','pt')");
+    }
+
+    private function lesson(string $enrollment, ?string $status, ?string $madeUpOn = null): array
+    {
+        return $this->item('attendance.upsert', ['id' => "a$enrollment", 'sessionId' => 'w', 'enrollmentId' => $enrollment,
+            'status' => $status, 'madeUpOn' => $madeUpOn]);
+    }
+
+    public function testWeeklySheetIsDatedOnMondayAndKeepsNoClassAtValidation(): void
+    {
+        $this->weekly();
+        $wrong = $this->item('session.upsert', ['id' => 'w', 'slotId' => 'slw', 'date' => '2026-12-15']);
+        $this->assertSame(0, $this->sync->push($this->user('u1'), [$wrong])['applied']);
+        $res = $this->sync->push($this->user('u1'), [
+            $this->item('session.upsert', ['id' => 'w', 'slotId' => 'slw', 'date' => '2026-12-14']),
+            $this->lesson('w1', 'cancelled', '2026-12-19'),
+            $this->item('session.validate', ['id' => 'w']),
+        ]);
+        $this->assertSame(3, $res['applied']);
+        $this->assertSame(['w1' => 'cancelled', 'w2' => 'absent'],
+            $this->pdo->query('SELECT enrollment_id, status FROM attendances')->fetchAll(PDO::FETCH_KEY_PAIR));
+        $data = $this->sync->pull($this->user('u1'));
+        $this->assertSame('weekly', array_column($data['activities'], null, 'id')['actw']['recurrence']);
+        $this->assertNull(array_column($data['slots'], null, 'id')['slw']['weekday']);
+        $marks = array_column($this->sync->pull($this->user('u1'))['attendances'], null, 'enrollmentId');
+        $this->assertSame('2026-12-19', $marks['w1']['madeUpOn']);
+
+        // Pas d'annulation de la semaine entière, ni de date de rattrapage sur autre chose qu'un cours annulé.
+        $this->assertSame(0, $this->sync->push($this->user('u1'), [
+            $this->item('session.cancel', ['id' => 'w']), $this->lesson('w2', 'absent', '2026-12-19'),
+        ])['applied']);
+    }
+
+    public function testFixedSlotRefusesLessonStates(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session()]);
+        foreach (['no_class', 'cancelled', 'n importe quoi'] as $status) {
+            $item = $this->item('attendance.upsert', ['id' => 'a1', 'sessionId' => 's1', 'enrollmentId' => 'm1', 'status' => $status]);
+            $this->assertSame(0, $this->sync->push($this->user('u1'), [$item])['applied'], $status);
+        }
+    }
+
+    public function testMakeUpSessionSettlesACancellation(): void
+    {
+        $makeUp = fn(string $id, string $date) => $this->item('session.upsert',
+            ['id' => $id, 'slotId' => 'sl1', 'date' => $date, 'makesUpSessionId' => 's1']);
+        $push = fn(array $item): int => $this->sync->push($this->user('u1'), [$item])['applied'];
+        $push($this->session());
+
+        $this->assertSame(0, $push($makeUp('r1', '2026-12-19')), 'séance non annulée');
+        $push($this->item('session.cancel', ['id' => 's1', 'toMakeUp' => true]));
+        $this->assertSame(1, $push($makeUp('r1', '2026-12-19')));
+        $this->assertSame(1, $push($makeUp('r1', '2026-12-19')), 'rejeu');
+        $this->assertSame(0, $push($makeUp('r2', '2026-12-20')), 'déjà rattrapée');
+        $this->assertSame(0, $push($this->item('session.restore', ['id' => 's1'])), 'déjà rattrapée');
+
+        // Le rattrapage annulé à son tour : la séance redevient due.
+        $push($this->item('session.cancel', ['id' => 'r1']));
+        $this->assertSame(1, $push($makeUp('r2', '2026-12-20')));
+        $sessions = array_column($this->sync->pull($this->user('u1'))['sessions'], null, 'id');
+        $this->assertTrue($sessions['s1']['toMakeUp']);
+        $this->assertNull($sessions['r1']['makesUpSessionId']);
+        $this->assertSame('s1', $sessions['r2']['makesUpSessionId']);
     }
 }

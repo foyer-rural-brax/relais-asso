@@ -2,8 +2,9 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { addMonths, leadingBlanks, monthDays, type AgendaEvent, type EventState } from '../agenda'
-import { localDate } from '../call/call'
-import { db } from '../db/schema'
+import { slotTime } from '../activity'
+import { localDate, monday } from '../call/call'
+import { db, isWeekly } from '../db/schema'
 import { useSession } from '../stores/session'
 import { useLive } from '../useLive'
 
@@ -65,7 +66,7 @@ const STATES: Record<EventState, { label: string; color: 'success' | 'warning' |
   cancelled: { label: 'Annulée', color: 'neutral', icon: 'i-lucide-ban', text: 'text-muted' },
 }
 const badge = (e: AgendaEvent) =>
-  e.state === 'todo' && e.date === today ? { label: 'À faire', color: 'neutral' as const, icon: 'i-lucide-circle-dashed' } : STATES[e.state]
+  e.state === 'todo' && (e.date === today || (isWeekly(e.slot) && e.date === monday(today))) ? { label: 'À faire', color: 'neutral' as const, icon: 'i-lucide-circle-dashed' } : STATES[e.state]
 // Toute la case est colorée : jour férié, vacances, ou les deux couleurs en hachures.
 const background = (d: { publicHoliday?: string; schoolHoliday?: string }) => {
   if (d.publicHoliday) return d.schoolHoliday ? 'day-both' : 'day-public'
@@ -137,7 +138,7 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
                 <span class="min-w-0 flex-1">
                   <strong class="block truncate font-semibold">{{ e.activity.name }}</strong>
                   <span class="block truncate text-sm text-muted">
-                    {{ e.slot.startTime }} – {{ e.slot.endTime }}<template v-if="e.slot.label"> · {{ e.slot.label }}</template>
+                    {{ slotTime(e.slot) }}<template v-if="e.slot.label"> · {{ e.slot.label }}</template>
                   </span>
                 </span>
                 <UBadge variant="subtle" :color="badge(e).color" :icon="badge(e).icon">{{ badge(e).label }}</UBadge>

@@ -30,7 +30,7 @@ sync.start()
       <UAlert v-if="sync.rejected" color="error" variant="subtle"
         :description="`${sync.rejected} saisie(s) refusée(s) par le serveur : conservée(s) sur cet appareil, non enregistrée(s).`" />
     </div>
-    <main class="mx-auto max-w-5xl px-3 py-3 sm:px-4"><RouterView /></main>
+    <main class="mx-auto max-w-5xl px-3 py-3 sm:px-4"><RouterView v-slot="{ Component }"><component :is="Component" :key="$route.path" /></RouterView></main>
     </div>
     </div>
   </UApp>

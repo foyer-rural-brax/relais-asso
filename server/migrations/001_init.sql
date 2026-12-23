@@ -92,18 +92,19 @@ CREATE TABLE activities (
   description TEXT NOT NULL DEFAULT '',
   -- Séances pendant les vacances scolaires et les jours fériés : non par défaut.
   runs_school_holidays INTEGER NOT NULL DEFAULT 0 CHECK (runs_school_holidays IN (0, 1)),
-  runs_public_holidays INTEGER NOT NULL DEFAULT 0 CHECK (runs_public_holidays IN (0, 1))
+  runs_public_holidays INTEGER NOT NULL DEFAULT 0 CHECK (runs_public_holidays IN (0, 1)),
+  -- « fixed » : créneaux à jour et heures fixes. « weekly » : cours à horaire individuel, une feuille par semaine (0016).
+  recurrence TEXT NOT NULL DEFAULT 'fixed' CHECK (recurrence IN ('fixed', 'weekly'))
 );
 
--- Créneau d'une activité pour une saison. « fixed » : jour et heures (locales, HH:MM, sans passer minuit).
--- « weekly » : cours à horaire individuel, sans jour ni heure, une session par semaine (décision 0016).
+-- Créneau d'une activité pour une saison : il porte les inscrits et l'offre reliée. Jour et heures (locales, HH:MM, sans
+-- passer minuit) ; tous vides si et seulement si l'activité est hebdomadaire (déclencheurs ci-dessous, décision 0016).
 -- Proposé par l'équipe, validé par le correspondant (décision 0017) ; seul un créneau « approved » sert.
 CREATE TABLE slots (
   id              TEXT PRIMARY KEY,
   activity_id     TEXT NOT NULL REFERENCES activities(id) ON DELETE RESTRICT,
   season_id       TEXT NOT NULL REFERENCES seasons(id) ON DELETE RESTRICT,
   label           TEXT NOT NULL DEFAULT '',
-  recurrence      TEXT NOT NULL DEFAULT 'fixed' CHECK (recurrence IN ('fixed', 'weekly')),
   weekday         INTEGER CHECK (weekday BETWEEN 1 AND 7),  -- 1 = lundi
   start_time      TEXT CHECK (start_time GLOB '[0-2][0-9]:[0-5][0-9]'),
   end_time        TEXT CHECK (end_time GLOB '[0-2][0-9]:[0-5][0-9]' AND end_time > start_time),
@@ -116,9 +117,17 @@ CREATE TABLE slots (
   reviewed_by     TEXT REFERENCES people(id) ON DELETE RESTRICT,
   reviewed_at     TEXT,
   UNIQUE (season_id, external_offer),
-  CHECK ((recurrence = 'fixed' AND weekday IS NOT NULL AND start_time IS NOT NULL AND end_time IS NOT NULL)
-      OR (recurrence = 'weekly' AND weekday IS NULL AND start_time IS NULL AND end_time IS NULL))
+  CHECK ((weekday IS NULL) = (start_time IS NULL) AND (weekday IS NULL) = (end_time IS NULL))
 );
+CREATE TRIGGER slots_recurrence_insert BEFORE INSERT ON slots
+WHEN (NEW.weekday IS NULL) <> ((SELECT recurrence FROM activities WHERE id = NEW.activity_id) = 'weekly')
+BEGIN SELECT RAISE(ABORT, 'jour et heures incompatibles avec la récurrence de l''activité'); END;
+CREATE TRIGGER slots_recurrence_update BEFORE UPDATE OF weekday, activity_id ON slots
+WHEN (NEW.weekday IS NULL) <> ((SELECT recurrence FROM activities WHERE id = NEW.activity_id) = 'weekly')
+BEGIN SELECT RAISE(ABORT, 'jour et heures incompatibles avec la récurrence de l''activité'); END;
+CREATE TRIGGER activities_recurrence_update BEFORE UPDATE OF recurrence ON activities
+WHEN NEW.recurrence <> OLD.recurrence AND EXISTS (SELECT 1 FROM slots WHERE activity_id = OLD.id)
+BEGIN SELECT RAISE(ABORT, 'la récurrence ne change pas tant que l''activité a des créneaux'); END;
 -- Réglages de l'association (ex. school_zone : zone des vacances scolaires, C par défaut).
 CREATE TABLE settings (
   key    TEXT PRIMARY KEY,
@@ -148,7 +157,7 @@ CREATE TABLE activity_roles (
 );
 CREATE INDEX idx_activity_roles_person ON activity_roles(person_id);
 
--- Session : une date réelle d'un créneau (« séance » dans le cahier des charges) ; pour un créneau « weekly », une
+-- Session : une date réelle d'un créneau (« séance » dans le cahier des charges) ; pour une activité « weekly », une
 -- semaine, datée de son lundi. Annulée : aucun pointage ; « à rattraper » tant qu'aucune session ne la désigne.
 CREATE TABLE sessions (
   id          TEXT PRIMARY KEY,
@@ -169,7 +178,7 @@ CREATE TABLE sessions (
 );
 
 -- Présence d'une inscription à une session. status NULL = non renseigné ; « no_class » (pas de cours) et « cancelled »
--- (annulé, à rattraper tant que made_up_on est vide) sont réservés aux créneaux « weekly » (vérifié par le service). L'inscription doit être celle du créneau de la session (vérifié par
+-- (annulé, à rattraper tant que made_up_on est vide) sont réservés aux activités « weekly » (vérifié par le service). L'inscription doit être celle du créneau de la session (vérifié par
 -- le service de synchronisation).
 CREATE TABLE attendances (
   id             TEXT PRIMARY KEY,

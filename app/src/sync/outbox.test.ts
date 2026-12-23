@@ -52,14 +52,14 @@ describe('pertes de saisie', () => {
   })
 
   it('n’écrase pas une saisie pas encore envoyée avec l’état du serveur', async () => {
-    await db.attendances.put({ id: 'at9', sessionId: 's9', enrollmentId: 'e9', present: false })
+    await db.attendances.put({ id: 'at9', sessionId: 's9', enrollmentId: 'e9', status: 'absent' })
     await enqueue('attendance.upsert', { id: 'at9' })
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       calendar: { zone: 'C', holidays: [] }, activities: [], team: [], slots: [], enrollments: [], sessions: [],
-      attendances: [{ id: 'at9', sessionId: 's9', enrollmentId: 'e9', present: true }],
+      attendances: [{ id: 'at9', sessionId: 's9', enrollmentId: 'e9', status: 'present' }],
     }), { status: 200 })))
     await pull()
-    expect((await db.attendances.get('at9'))?.present).toBe(false)
+    expect((await db.attendances.get('at9'))?.status).toBe('absent')
   })
 })
 
@@ -73,13 +73,13 @@ describe('pull', () => {
       slots: [{ id: 'sl1', activityId: 'a2', label: '', weekday: 2, startTime: '18:30', endTime: '19:30' }],
       enrollments: [{ id: 'e1', slotId: 'sl1', personId: 'p1', firstName: 'Léa', lastName: 'Martin', leftAt: null }],
       sessions: [{ id: 's1', slotId: 'sl1', date: '2026-12-17' }],
-      attendances: [{ id: 'at1', sessionId: 's1', enrollmentId: 'e1', present: true }],
+      attendances: [{ id: 'at1', sessionId: 's1', enrollmentId: 'e1', status: 'present' }],
     }), { status: 200 })))
     expect(await pull()).toBe(2)
     expect((await db.activities.toArray()).map((a) => a.name).sort()).toEqual(['Théâtre', 'Yoga'])
     expect(await db.team.where('activityId').equals('a2').count()).toBe(1)
     expect(await db.slots.where('activityId').equals('a2').count()).toBe(1)
     expect((await db.enrollments.get('e1'))?.firstName).toBe('Léa')
-    expect((await db.attendances.where('enrollmentId').equals('e1').toArray())[0]?.present).toBe(true)
+    expect((await db.attendances.where('enrollmentId').equals('e1').toArray())[0]?.status).toBe('present')
   })
 })

@@ -83,6 +83,8 @@ final class OpenApi
     private static function schemas(): array
     {
         $str = ['type' => 'string'];
+        $status = ['type' => ['string', 'null'], 'enum' => ['present', 'absent', 'no_class', 'cancelled', null],
+            'description' => 'null = non renseigné. no_class (pas de cours) et cancelled (à rattraper) : activités hebdomadaires seulement.'];
         $rows = static fn(string $schema): array => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/' . $schema]];
         $obj = static fn(array $props, ?array $required = null): array => [
             'type' => 'object', 'properties' => $props, 'required' => $required ?? array_keys($props),
@@ -103,6 +105,7 @@ final class OpenApi
             'AuthRequest' => $obj(['email' => ['type' => 'string', 'format' => 'email']]),
             'AuthVerify' => $obj(['email' => ['type' => 'string', 'format' => 'email'], 'code' => ['type' => 'string', 'pattern' => '^\d{6}$']]),
             'Activity' => $obj(['id' => $str, 'name' => $str, 'category' => $str, 'description' => $str,
+                'recurrence' => ['type' => 'string', 'enum' => ['fixed', 'weekly'], 'description' => 'weekly : sans jour ni heure, une session par semaine.'],
                 'runsSchoolHolidays' => ['type' => 'boolean'], 'runsPublicHolidays' => ['type' => 'boolean']]),
             'Calendar' => $obj([
                 'zone' => ['type' => 'string', 'enum' => ['A', 'B', 'C']],
@@ -117,9 +120,9 @@ final class OpenApi
             ]),
             'Slot' => $obj([
                 'id' => $str, 'activityId' => $str, 'label' => $str,
-                'weekday' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 7, 'description' => '1 = lundi'],
-                'startTime' => ['type' => 'string', 'pattern' => '^\d{2}:\d{2}$'],
-                'endTime' => ['type' => 'string', 'pattern' => '^\d{2}:\d{2}$'],
+                'weekday' => ['type' => ['integer', 'null'], 'minimum' => 1, 'maximum' => 7, 'description' => '1 = lundi ; null pour une activité hebdomadaire.'],
+                'startTime' => ['type' => ['string', 'null'], 'pattern' => '^\d{2}:\d{2}$'],
+                'endTime' => ['type' => ['string', 'null'], 'pattern' => '^\d{2}:\d{2}$'],
                 'runsSchoolHolidays' => ['type' => ['boolean', 'null'], 'description' => "null = comme l'activité."],
                 'runsPublicHolidays' => ['type' => ['boolean', 'null'], 'description' => "null = comme l'activité."],
             ]),
@@ -136,8 +139,11 @@ final class OpenApi
                 'validatedAt' => ['type' => ['string', 'null'], 'description' => 'Renseigné : appel terminé.'],
                 'cancelledAt' => ['type' => ['string', 'null'], 'description' => "Renseigné : la séance n'a pas eu lieu."],
                 'cancelReason' => ['type' => 'string', 'description' => "Motif de l'annulation, éventuellement vide."],
+                'toMakeUp' => ['type' => 'boolean', 'description' => 'Séance annulée à rattraper.'],
+                'makesUpSessionId' => ['type' => ['string', 'null'], 'description' => 'Renseigné : rattrapage de cette séance.'],
             ]),
-            'Attendance' => $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => ['boolean', 'null'], 'description' => 'null = non renseigné.']]),
+            'Attendance' => $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'status' => $status,
+                'madeUpOn' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => "Rattrapage d'un cours annulé."]]),
             'SyncPull' => $obj([
                 'calendar' => self::ref('Calendar'), 'activities' => $rows('Activity'), 'team' => $rows('TeamMember'), 'slots' => $rows('Slot'), 'enrollments' => $rows('Enrollment'),
                 'sessions' => $rows('Session'), 'attendances' => $rows('Attendance'),
@@ -146,11 +152,11 @@ final class OpenApi
                 'id' => ['type' => 'string', 'description' => "Identifiant de l'élément (UUID du client), repris dans `rejected`."],
                 'type' => ['type' => 'string', 'enum' => ['session.upsert', 'attendance.upsert', 'session.validate', 'session.cancel', 'session.restore']],
                 'payload' => [
-                    'description' => "`session.upsert` : {id, slotId, date}. `attendance.upsert` : {id, sessionId, enrollmentId, present}, present = true, false ou null (non renseigné). `session.validate` : {id de la session}, termine l'appel et passe les non renseignés à absent. `session.cancel` : {id de la session, reason}, motif facultatif de 200 caractères au plus. `session.restore` : {id de la session}, revient sur l'annulation. Idempotent. Les id sont des UUID v5 (voir docs/technique/architecture.md).",
+                    'description' => "`session.upsert` : {id, slotId, date, makesUpSessionId?} ; activité hebdomadaire : date = lundi. `attendance.upsert` : {id, sessionId, enrollmentId, status, madeUpOn?}. `session.validate` : {id de la session}, termine l'appel et passe les non renseignés à absent. `session.cancel` : {id de la session, reason?, toMakeUp?}, activités à jour fixe, motif de 200 caractères au plus. `session.restore` : {id de la session}, revient sur l'annulation. Idempotent. Les id sont des UUID v5 (voir docs/technique/architecture.md).",
                     'anyOf' => [
-                        $obj(['id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date']]),
-                        $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => ['boolean', 'null']]]),
-                        $obj(['id' => $str, 'reason' => $str], ['id']),
+                        $obj(['id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date'], 'makesUpSessionId' => $str], ['id', 'slotId', 'date']),
+                        $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'status' => $status, 'madeUpOn' => $str], ['id', 'sessionId', 'enrollmentId', 'status']),
+                        $obj(['id' => $str, 'reason' => $str, 'toMakeUp' => ['type' => 'boolean']], ['id']),
                     ],
                 ],
             ]),

@@ -15,7 +15,7 @@ Cahier des charges : [§ 3](../cahier-des-charges/README.md) (animateurs), [§ 4
 | **Personne** | Un contact Peps'up connu de l'application. Tout acteur ci-dessous en est une. |
 | **Activité** | Une activité du foyer, permanente, créée dans l'application par l'administrateur. |
 | **Saison** | Année d'activité. La suivante se prépare pendant que la saison active se déroule. |
-| **Créneau** | Pour une saison, une récurrence hebdomadaire d'une activité (jour et heures, par exemple « lundi de 18 h à 19 h », ou sans horaire pour les cours individuels). Il est relié à un produit Peps'up (voir [synchronisation](synchronisation-pepsup.md)) et a ses propres inscrits. |
+| **Créneau** | Pour une saison, une récurrence hebdomadaire d'une activité (jour et heures, par exemple « lundi de 18 h à 19 h », ou sans horaire pour une activité hebdomadaire de cours individuels). Il est relié à un produit Peps'up (voir [synchronisation](synchronisation-pepsup.md)) et a ses propres inscrits. |
 | **Session** | Une date réelle d'un créneau, pour laquelle on fait l'appel (« séance » dans le cahier des charges). |
 | **Inscrit** (ou participant) | Une personne inscrite à un créneau dans Peps'up. Elle figure sur la feuille d'appel de ce créneau. |
 | **Animateur** | Personne qui encadre l'activité : en général salarié, auto-entrepreneur ou bénévole. Déclare les présences, qu'il soit ou non inscrit à un de ses créneaux. |

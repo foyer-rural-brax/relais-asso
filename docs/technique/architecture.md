@@ -81,6 +81,7 @@ erDiagram
     activities {
         text id PK
         text name
+        text recurrence "fixed ou weekly"
         text category
     }
     seasons {
@@ -95,9 +96,8 @@ erDiagram
         text activity_id FK
         text season_id FK
         text label "facultatif, ex. niveau 2"
-        text recurrence "fixed ou weekly"
-        int weekday "1 (lundi) à 7 ; vide si weekly"
-        text start_time "HH:MM ; vide si weekly"
+        int weekday "1 (lundi) à 7 ; vide si activité weekly"
+        text start_time "HH:MM ; vide si activité weekly"
         text end_time "HH:MM, après le début"
         text external_offer "produit relié, unique par saison"
         text status "proposed, approved, rejected"
@@ -119,7 +119,7 @@ erDiagram
     sessions {
         text id PK
         text slot_id FK
-        text date "unique par créneau ; lundi si weekly"
+        text date "unique par créneau ; lundi si activité weekly"
         text created_by FK
         text cancelled_at "renseigné = annulée"
         text cancel_reason
@@ -210,7 +210,7 @@ En cas d'échec de la synchronisation avec Peps'up, les données précédentes r
 ## Conception de la présence
 
 - Une activité a, pour chaque saison, un ou plusieurs **créneaux** (`slots`), chacun avec ses propres inscrits et relié à un produit Peps'up. Seuls les créneaux validés de la saison active sont pointés. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session validée porte l'auteur et la date (`validated_by`, `validated_at`) : l'appel est terminé et les inscrits non renseignés deviennent absents. Le schéma prévoit l'annulation, le rattrapage et les créneaux hebdomadaires ([0016](decisions/0016-creneaux-hebdomadaires-et-cours-annules.md)) ; le serveur refuse déjà le pointage d'une séance annulée, le reste est à développer.
-- Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour. `status` vaut `present`, `absent`, `no_class`, `cancelled` ou `NULL` (non renseigné) ; l'API n'expose pour l'instant que `present` (vrai, faux ou nul).
+- Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour. `status` vaut `present`, `absent`, `no_class`, `cancelled` ou `NULL` (non renseigné).
 - Les identifiants des sessions et des présences sont **déterministes** (UUID v5 de créneau + date, puis de session + inscription) : deux appareils hors ligne produisent les mêmes.
 - Les inscrits d'une session sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite, quel que soit son rôle.
 - Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la session. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.

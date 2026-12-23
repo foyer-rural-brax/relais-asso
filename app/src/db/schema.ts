@@ -3,7 +3,11 @@ import Dexie, { type EntityTable } from 'dexie'
 export interface Activity {
   id: string; name: string; category: string; description?: string
   runsSchoolHolidays?: boolean; runsPublicHolidays?: boolean
+  /** weekly : cours à horaire individuel, une feuille par semaine (datée du lundi). */
+  recurrence?: 'fixed' | 'weekly'
 }
+/** Créneau d'une activité hebdomadaire : sans jour ni heure. */
+export const isWeekly = (slot: Slot | undefined) => slot !== undefined && slot.weekday === null
 /** Vacances scolaires de la zone de l'association ; une seule ligne, id « current ». */
 export interface Calendar { id: string; zone: string; holidays: { name: string; start: string; end: string }[] }
 export interface Contact { email?: string | null; phone?: string | null }
@@ -11,9 +15,11 @@ export interface FamilyContact extends Contact { firstName: string; lastName: st
 export interface TeamMember extends Contact {
   id: string; activityId: string; personId: string; firstName: string; lastName: string; role: 'animateur' | 'referent' | 'correspondant'
 }
-/** Créneau hebdomadaire d'une activité : weekday 1 (lundi) à 7, startTime et endTime « HH:MM » (heure locale du foyer). */
+/** Créneau d'une activité : weekday 1 (lundi) à 7, startTime et endTime « HH:MM » (heure locale du foyer). */
 export interface Slot {
-  id: string; activityId: string; label: string; weekday: number; startTime: string; endTime: string
+  id: string; activityId: string; label: string
+  /** null (avec les heures) si et seulement si l'activité est hebdomadaire : voir isWeekly. */
+  weekday: number | null; startTime: string | null; endTime: string | null
   /** null = comme l'activité. */
   runsSchoolHolidays?: boolean | null; runsPublicHolidays?: boolean | null
 }
@@ -29,9 +35,14 @@ export interface Enrollment extends Contact {
 export interface Session {
   id: string; slotId: string; date: string; validatedAt?: string | null
   cancelledAt?: string | null; cancelReason?: string
+  toMakeUp?: boolean
+  /** Renseigné : rattrapage de cette séance annulée. */
+  makesUpSessionId?: string | null
 }
-/** Une présence = une inscription à une session. present null = non renseigné. Id déterministe (sync/ids.ts). */
-export interface Attendance { id: string; sessionId: string; enrollmentId: string; present: boolean | null }
+/** no_class (pas de cours) et cancelled (à rattraper) : activités hebdomadaires seulement ; null = non renseigné. */
+export type Status = 'present' | 'absent' | 'no_class' | 'cancelled'
+/** Une présence = une inscription à une session. Id déterministe (sync/ids.ts). */
+export interface Attendance { id: string; sessionId: string; enrollmentId: string; status: Status | null; madeUpOn?: string | null }
 /** File d'envoi : chaque mutation locale y est empilée jusqu'à acquittement du serveur. */
 export interface OutboxItem {
   id: string
@@ -64,3 +75,15 @@ db.version(1).stores({
 })
 db.version(2).stores({ team: 'id, activityId' })
 db.version(3).stores({ calendar: 'id' })
+// Le booléen `present` devient l'état `status`, y compris dans la file d'envoi.
+db.version(4).stores({}).upgrade(async (tx) => {
+  const convert = (row: { present?: boolean | null; status?: Status | null }) => {
+    if (!('present' in row)) return
+    row.status = row.present === null ? null : row.present ? 'present' : 'absent'
+    delete row.present
+  }
+  await tx.table('attendances').toCollection().modify(convert)
+  await tx.table('outbox').where('id').notEqual('').modify((item: OutboxItem) => {
+    if (item.type === 'attendance.upsert') convert(item.payload as Parameters<typeof convert>[0])
+  })
+})
