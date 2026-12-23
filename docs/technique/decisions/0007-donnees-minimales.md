@@ -25,6 +25,7 @@ Reste à faire : accord du CA, mention au registre RGPD (les inscrits comptent d
 
 ## Conséquences
 
-- **Écart à traiter** : l'export de la liste des adhérents avec e-mail et téléphone (cahier § 3) demande des données que l'on ne stocke pas. Options : ne pas les stocker et les relire dans Peps'up à la demande (réservé aux animateurs de l'activité, jamais mis en cache hors-ligne), ou étendre la minimisation avec accord du CA et mention dans le registre RGPD. À décider avant de développer l'export.
+- **Export de la liste des adhérents** (tranché le 23 décembre 2026) : les coordonnées étant désormais enregistrées (complément ci-dessus), le serveur fabrique à la demande un fichier CSV pour les seuls animateurs et référents de l'activité ; il n'est ni mis en cache ni gardé dans l'application.
+- **Écart initial** : l'export de la liste des adhérents avec e-mail et téléphone (cahier § 3) demande des données que l'on ne stocke pas. Options : ne pas les stocker et les relire dans Peps'up à la demande (réservé aux animateurs de l'activité, jamais mis en cache hors-ligne), ou étendre la minimisation avec accord du CA et mention dans le registre RGPD. À décider avant de développer l'export.
 - Le travail réel dépend du contenu du champ `groups` de `/contacts` : si les groupes dynamiques n'y figurent pas, il faudra un repli (groupe fixe par créneau, champ personnalisé, ou import manuel).
 - Les animateurs, référents et correspondants doivent être des contacts Peps'up avec une adresse e-mail ; sinon l'administrateur les ajoute à la main. Les activités et les créneaux se créent dans l'application, seuls les inscrits et le lien créneau-groupe viennent de Peps'up ([0011](0011-roles-par-activite-et-historique.md)).

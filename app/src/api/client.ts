@@ -16,6 +16,12 @@ async function errorFrom(res: Response): Promise<ApiError> {
 
 /** Appel JSON vers l'API. Le cookie de session (HttpOnly) est envoyé automatiquement. Erreurs en français. */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init)
+  return (res.status === 204 ? undefined : await res.json()) as T
+}
+
+/** La réponse brute (un fichier, par exemple), avec les mêmes erreurs. */
+export async function send(path: string, init: RequestInit = {}): Promise<Response> {
   let res: Response
   try {
     res = await fetch(`/api${path}`, {
@@ -27,5 +33,5 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(0, 'Serveur injoignable. Vérifiez votre connexion puis réessayez.')
   }
   if (!res.ok) throw await errorFrom(res)
-  return (res.status === 204 ? undefined : await res.json()) as T
+  return res
 }
