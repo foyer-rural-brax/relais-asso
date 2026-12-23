@@ -56,7 +56,7 @@ describe('pertes de saisie', () => {
     await enqueue('attendance.upsert', { id: 'at9' })
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       calendar: { zone: 'C', holidays: [] }, activities: [], team: [], slots: [], enrollments: [], sessions: [],
-      attendances: [{ id: 'at9', sessionId: 's9', enrollmentId: 'e9', status: 'present' }],
+      attendances: [{ id: 'at9', sessionId: 's9', enrollmentId: 'e9', status: 'present' }], guests: [],
     }), { status: 200 })))
     await pull()
     expect((await db.attendances.get('at9'))?.status).toBe('absent')
@@ -73,7 +73,7 @@ describe('pull', () => {
       slots: [{ id: 'sl1', activityId: 'a2', label: '', weekday: 2, startTime: '18:30', endTime: '19:30' }],
       enrollments: [{ id: 'e1', slotId: 'sl1', personId: 'p1', firstName: 'Léa', lastName: 'Martin', leftAt: null }],
       sessions: [{ id: 's1', slotId: 'sl1', date: '2026-12-17' }],
-      attendances: [{ id: 'at1', sessionId: 's1', enrollmentId: 'e1', status: 'present' }],
+      attendances: [{ id: 'at1', sessionId: 's1', enrollmentId: 'e1', status: 'present' }], guests: [],
     }), { status: 200 })))
     expect(await pull()).toBe(2)
     expect((await db.activities.toArray()).map((a) => a.name).sort()).toEqual(['Théâtre', 'Yoga'])

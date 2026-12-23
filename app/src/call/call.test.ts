@@ -1,14 +1,14 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, type Enrollment } from '../db/schema'
-import { callState, cancelSession, dues, scheduleMakeUp, setStatus, lastOccurrence, markAllPresent, occurrences, restoreSession, sheet, toggle, upcoming, validate } from './call'
+import { addGuest, callState, cancelSession, removeGuest, dues, scheduleMakeUp, setStatus, lastOccurrence, markAllPresent, occurrences, restoreSession, sheet, toggle, upcoming, validate } from './call'
 
 const enrolled = (id: string, lastName: string, leftAt: string | null = null): Enrollment =>
   ({ id, slotId: 'sl1', personId: id, firstName: 'A', lastName, leftAt })
 const slot = (id: string, weekday: number) =>
   ({ id, activityId: 'a', label: '', weekday, startTime: '18:00', endTime: '19:00' })
 
-beforeEach(async () => { await Promise.all([db.outbox.clear(), db.sessions.clear(), db.attendances.clear()]) })
+beforeEach(async () => { await Promise.all([db.outbox.clear(), db.sessions.clear(), db.attendances.clear(), db.guests.clear()]) })
 
 async function lines() {
   return sheet([enrolled('e1', 'Durand'), enrolled('e2', 'Martin')], await db.attendances.toArray())
@@ -119,5 +119,17 @@ describe('cours hebdomadaires et rattrapages', () => {
     await scheduleMakeUp('jeu', '2027-01-09', cancelled!.id)
     expect(await due()).toEqual([])
     await expect(scheduleMakeUp('jeu', '2027-01-07', cancelled!.id)).rejects.toThrow('existe déjà')
+  })
+})
+
+describe('non-inscrits', () => {
+  it('note puis retire une personne, après avoir mis la séance en file', async () => {
+    await addGuest('sl1', '2027-01-07', { firstName: ' Zoé ', lastName: 'Blanc', comment: '' })
+    const [guest] = await db.guests.toArray()
+    expect(guest!.firstName).toBe('Zoé')
+    await removeGuest(guest!.id)
+    expect(await db.guests.count()).toBe(0)
+    const types = (await db.outbox.orderBy('createdAt').toArray()).map((i) => i.type)
+    expect(types).toEqual(['session.upsert', 'guest.upsert', 'guest.delete'])
   })
 })

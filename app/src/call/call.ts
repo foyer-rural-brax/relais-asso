@@ -2,7 +2,7 @@
  * Logique de l'appel (docs/specifications/pointage.md). Chaque saisie est écrite en local puis mise en file :
  * rien n'attend la validation.
  */
-import { db, isWeekly, type Attendance, type Enrollment, type Session, type Slot, type Status } from '../db/schema'
+import { db, isWeekly, type Attendance, type Enrollment, type Guest, type Session, type Slot, type Status } from '../db/schema'
 import { attendanceId, sessionId } from '../sync/ids'
 import { enqueue } from '../sync/outbox'
 
@@ -181,6 +181,27 @@ export function validate(slotId: string, date: string, lines: Line[]): Promise<v
       await db.attendances.put({ id, sessionId: session, enrollmentId: enrollment.id, status: 'absent' })
     }
     await db.sessions.update(session, { validatedAt: new Date().toISOString() })
+  })
+}
+
+/** Note une personne présente mais non inscrite. */
+export function addGuest(
+  slotId: string, date: string, person: Pick<Guest, 'firstName' | 'lastName' | 'comment'>,
+): Promise<void> {
+  return serially(async () => {
+    const guest: Guest = {
+      id: crypto.randomUUID(), sessionId: await ensureSession(slotId, date),
+      firstName: person.firstName.trim(), lastName: person.lastName.trim(), comment: person.comment.trim(),
+    }
+    await enqueue('guest.upsert', guest)
+    await db.guests.put(guest)
+  })
+}
+
+export function removeGuest(id: string): Promise<void> {
+  return serially(async () => {
+    await enqueue('guest.delete', { id })
+    await db.guests.delete(id)
   })
 }
 

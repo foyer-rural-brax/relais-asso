@@ -43,10 +43,12 @@ export interface Session {
 export type Status = 'present' | 'absent' | 'no_class' | 'cancelled'
 /** Une présence = une inscription à une session. Id déterministe (sync/ids.ts). */
 export interface Attendance { id: string; sessionId: string; enrollmentId: string; status: Status | null; madeUpOn?: string | null }
+/** Personne présente mais non inscrite : hors du référentiel, sans coordonnées. */
+export interface Guest { id: string; sessionId: string; firstName: string; lastName: string; comment: string }
 /** File d'envoi : chaque mutation locale y est empilée jusqu'à acquittement du serveur. */
 export interface OutboxItem {
   id: string
-  type: 'session.upsert' | 'attendance.upsert' | 'session.validate' | 'session.cancel' | 'session.restore'
+  type: 'session.upsert' | 'attendance.upsert' | 'session.validate' | 'session.cancel' | 'session.restore' | 'guest.upsert' | 'guest.delete'
   /** Toujours un objet avec l'id de la ligne visée. */
   payload: unknown
   createdAt: number
@@ -62,6 +64,7 @@ export const db = new Dexie('relais-asso') as Dexie & {
   enrollments: EntityTable<Enrollment, 'id'>
   sessions: EntityTable<Session, 'id'>
   attendances: EntityTable<Attendance, 'id'>
+  guests: EntityTable<Guest, 'id'>
   outbox: EntityTable<OutboxItem, 'id'>
 }
 
@@ -87,3 +90,4 @@ db.version(4).stores({}).upgrade(async (tx) => {
     if (item.type === 'attendance.upsert') convert(item.payload as Parameters<typeof convert>[0])
   })
 })
+db.version(5).stores({ guests: 'id, sessionId' })

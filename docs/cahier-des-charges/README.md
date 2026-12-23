@@ -122,7 +122,7 @@ Contrainte ajoutée le 21 décembre 2026, **à valider avec le président** :
 | Liste des activités de l'animateur (§ 3, écran 1) | **Fait** | `ActivitiesView` |
 | Appel et validation (§ 3, écran 2) | **Fait**, à essayer sur de vrais appareils | `CallView`, [pointage](../specifications/pointage.md) |
 | Correction d'appels précédents, séance annulée (§ 3) | **Fait** | `SessionsView`, `CallView`, [pointage](../specifications/pointage.md) |
-| Commentaire pour les non-inscrits (§ 3, § 11) | À faire | |
+| Commentaire pour les non-inscrits (§ 3, § 11) | **Fait** | `CallView`, [pointage](../specifications/pointage.md) § 3.4 |
 | Export de la liste des adhérents du cours (§ 3) | À faire | ⚠ demande l'e-mail et le téléphone, voir [ADR 0007](../technique/decisions/0007-donnees-minimales.md) |
 | Synchronisation Peps'up (§ 8) | Client et mapping faits | [pepsup.md](../technique/pepsup.md) ; **bloqué par la clé d'API** |
 | Tableau de bord administrateur (§ 4) | À faire | administration PHP |

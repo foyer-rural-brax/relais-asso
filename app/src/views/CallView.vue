@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { localDate, markAll, markAllPresent, monday, restoreSession, setStatus, sheet, toggle, validate, type Line } from '../call/call'
 import CancelDialog from '../CancelDialog.vue'
+import GuestList from '../GuestList.vue'
 import { db, isWeekly, type Status } from '../db/schema'
 import LessonDialog from '../LessonDialog.vue'
 import MakeUpDialog from '../MakeUpDialog.vue'
@@ -36,12 +37,13 @@ const { data: current } = useLive(() => null, async () => {
   // Pas de crypto.subtle ici : une attente hors Dexie ferait perdre à liveQuery le suivi des écritures.
   const sessions = await db.sessions.where('slotId').equals(slotId).toArray()
   const row = sessions.find((x) => x.date === date)
-  const [enrollments, attendances] = await Promise.all([
+  const [enrollments, attendances, guests] = await Promise.all([
     db.enrollments.where('slotId').equals(slotId).toArray(),
     row ? db.attendances.where('sessionId').equals(row.id).toArray() : [],
+    row ? db.guests.where('sessionId').equals(row.id).toArray() : [],
   ])
   return {
-    id: row?.id, lines: sheet(enrollments, attendances), validated: Boolean(row?.validatedAt),
+    id: row?.id, guests, lines: sheet(enrollments, attendances), validated: Boolean(row?.validatedAt),
     cancelled: Boolean(row?.cancelledAt), reason: row?.cancelReason ?? '', toMakeUp: Boolean(row?.toMakeUp),
     makeUp: row && sessions.find((x) => x.makesUpSessionId === row.id && !x.cancelledAt)?.date,
     origin: sessions.find((x) => x.id === row?.makesUpSessionId)?.date,
@@ -145,7 +147,10 @@ function askValidation() {
           </div>
         </template>
         <p v-else-if="future">Séance à venir : l’appel se fera le jour même.</p>
-        <p v-else-if="current.lines.length === 0">Aucun inscrit sur ce créneau.</p>
+        <template v-else-if="current.lines.length === 0">
+          <p>Aucun inscrit sur ce créneau.</p>
+          <GuestList :slot-id="slotId" :date="date" :guests="current.guests" :can-write="canWrite" />
+        </template>
         <template v-else>
           <dl class="mb-3 grid grid-cols-3 divide-x divide-default rounded-xl border border-default bg-default py-2 text-center" aria-live="polite">
             <div v-for="t in tiles" :key="t.label" class="flex flex-col-reverse px-1">
@@ -179,6 +184,7 @@ function askValidation() {
             @click="save(() => markAll(slotId, date, unmarked(), 'cancelled'))">
             Annuler les cours non renseignés
           </UButton>
+          <GuestList :slot-id="slotId" :date="date" :guests="current.guests" :can-write="canWrite" />
           <UAlert v-if="error" color="error" variant="subtle" :description="error" class="mt-3" />
           <div v-if="canWrite"
             class="sticky bottom-0 -mx-3 mt-3 border-t border-default bg-default/95 px-3 py-2 backdrop-blur pb-[calc(.5rem+env(safe-area-inset-bottom))] sm:-mx-4 sm:px-4">
