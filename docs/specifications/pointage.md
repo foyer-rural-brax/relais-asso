@@ -26,7 +26,7 @@ Vocabulaire : « séance » à l'écran, `session` dans le code ; une séance es
 ### 3.1 Faire l'appel
 
 1. Depuis « Mes activités », ouvrir une activité : ses séances s'affichent, de la plus récente à la plus ancienne (huit semaines, puis « Séances plus anciennes »), avec leur état *à faire*, *en cours* ou *terminé*.
-2. Toucher une séance ouvre sa feuille d'appel. **Aucune date n'est saisie** ; les séances futures ne sont pas proposées. Les jours sans séance (vacances scolaires, jours fériés) ne sont pas listés, sauf si un appel y est déjà saisi. Par défaut il n'y a pas de séance ces jours-là ; l'activité peut dire le contraire, et chaque créneau peut forcer son propre réglage. Les séances exceptionnelles ou déplacées, hors du jour habituel, seront traitées plus tard.
+2. Toucher une séance ouvre sa feuille d'appel. **Aucune date n'est saisie** ; les séances futures ne sont pas proposées. Les jours sans séance (vacances scolaires, jours fériés) ne sont pas listés, sauf si un appel y est déjà saisi. Par défaut il n'y a pas de séance ces jours-là ; l'activité peut dire le contraire, et chaque créneau peut forcer son propre réglage. Les animateurs, référents et administrateurs le modifient depuis la fiche d'activité, en ligne seulement. Les séances exceptionnelles ou déplacées, hors du jour habituel, seront traitées plus tard.
 3. La feuille liste les inscrits du créneau dont `leftAt` est vide, triés par nom puis prénom *(proposé)*, tous « non renseignés ».
 4. « Tous présents » marque présents **tous** les inscrits, y compris ceux déjà marqués absents.
 5. Chaque inscrit a trois états : **présent** (vert), **absent** (rouge), **non renseigné** (gris). Toucher une ligne les fait tourner : non renseigné → présent → absent → non renseigné.

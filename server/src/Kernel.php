@@ -5,6 +5,7 @@ namespace RelaisAsso;
 
 use PDO;
 use RelaisAsso\Auth\AuthService;
+use RelaisAsso\Calendar\HolidaySettings;
 use RelaisAsso\Http\OpenApi;
 use RelaisAsso\Http\Request;
 use RelaisAsso\Http\Response;
@@ -82,6 +83,21 @@ final class Kernel
                 body: 'SyncPushRequest',
                 description: "Idempotent (clé = id fourni par le client, un UUID). Écriture réservée aux animateurs et référents de l'activité (le statut d'administrateur ne suffit pas) ; les éléments refusés sont listés dans `rejected` sans faire échouer le lot.",
                 responses: [200 => ['description' => 'Résultat', 'schema' => 'SyncPushResult']]),
+            new Route('POST', '/activities/holidays', 'Données', 'Règle les séances pendant les vacances et les jours fériés',
+                function (Request $r, ?array $user): Response {
+                    $settings = new HolidaySettings($this->pdo);
+                    if (!$settings->canEdit($user['id'], $r->str('activityId'))) {
+                        return Response::error(403, "Réglage réservé aux animateurs, aux référents et aux administrateurs");
+                    }
+                    return $settings->save($r->json) ? new Response(204) : Response::error(400, 'Réglage invalide');
+                },
+                body: 'HolidaySettings',
+                description: "Réglage de l'activité et de ses créneaux validés de la saison active, enregistré en tout ou rien. Réservé aux animateurs et référents de l'activité et aux administrateurs.",
+                responses: [
+                    204 => ['description' => 'Enregistré'],
+                    400 => ['description' => 'Valeur invalide, ou créneau étranger à l\'activité', 'schema' => 'Error'],
+                    403 => ['description' => "Rôle insuffisant, ou clé d'API en lecture seule", 'schema' => 'Error'],
+                ]),
         ];
     }
 
