@@ -461,6 +461,30 @@ final class SyncServiceTest extends TestCase
         $this->assertSame(['s1'], array_column($pull['sessions'], 'id'));
     }
 
+    private function seen(?string $previous, string $status): array
+    {
+        return $this->item('attendance.upsert', ['id' => 'a1', 'sessionId' => 's1', 'enrollmentId' => 'm1',
+            'status' => $status, 'previous' => $previous]);
+    }
+
+    public function testReplacingAnUnseenMarkOfSomeoneElseIsReported(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session(), $this->seen(null, 'present')]);
+        // Le référent, hors ligne, n'avait pas vu la marque.
+        $res = $this->sync->push($this->user('ur'), [$this->session(), $this->seen(null, 'absent')]);
+        $this->assertSame([['sessionId' => 's1', 'enrollmentId' => 'm1', 'by' => 'A A']], $res['conflicts']);
+        $this->assertSame(['m1' => 0], $this->marks(), 'le dernier envoi l’emporte');
+    }
+
+    public function testKnownCorrectionsAndSameValuesAreNotConflicts(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session(), $this->seen(null, 'present')]);
+        $this->assertSame([], $this->sync->push($this->user('ur'), [$this->seen(null, 'present')])['conflicts'], 'même valeur');
+        $this->assertSame([], $this->sync->push($this->user('u1'), [$this->seen('present', 'absent')])['conflicts'], 'vue puis corrigée');
+        $own = [$this->seen(null, 'present'), $this->seen(null, 'absent')];
+        $this->assertSame([], $this->sync->push($this->user('u1'), $own)['conflicts'], 'ses propres marques');
+    }
+
     private function history(): array
     {
         return $this->pdo->query('SELECT old_status, new_status, changed_by FROM attendance_history ORDER BY id')

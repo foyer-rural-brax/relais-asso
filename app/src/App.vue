@@ -29,6 +29,8 @@ sync.start()
       <UAlert v-else-if="sync.error" color="error" variant="subtle" title="Synchronisation impossible" :description="sync.error" />
       <UAlert v-if="sync.rejected" color="error" variant="subtle"
         :description="`${sync.rejected} saisie(s) refusée(s) par le serveur : conservée(s) sur cet appareil, non enregistrée(s).`" />
+      <UAlert v-for="(line, i) in sync.conflicts" :key="`${i}-${line}`" color="warning" variant="subtle" :description="line"
+        close @update:open="sync.conflicts.splice(i, 1)" />
     </div>
     <main class="mx-auto max-w-5xl px-3 py-3 sm:px-4"><RouterView v-slot="{ Component }"><component :is="Component" :key="$route.path" /></RouterView></main>
     </div>

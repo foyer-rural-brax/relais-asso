@@ -10,6 +10,15 @@ export function onEnqueue(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
+/** Une marque d'une autre personne (`by`) remplacée par la nôtre sans avoir été vue. */
+export interface Conflict { sessionId: string; enrollmentId: string; by: string }
+const conflictListeners = new Set<(conflicts: Conflict[]) => void>()
+
+export function onConflict(listener: (conflicts: Conflict[]) => void): () => void {
+  conflictListeners.add(listener)
+  return () => conflictListeners.delete(listener)
+}
+
 export async function enqueue(type: OutboxItem['type'], payload: unknown): Promise<void> {
   // Strictement croissant : une présence ne doit jamais partir avant sa séance.
   lastCreatedAt = Math.max(Date.now(), lastCreatedAt + 1)
@@ -24,13 +33,14 @@ export async function enqueue(type: OutboxItem['type'], payload: unknown): Promi
 export async function flush(): Promise<number> {
   const items = (await db.outbox.orderBy('createdAt').toArray()).filter((i) => !i.rejected)
   if (items.length === 0) return 0
-  const result = await api<{ rejected?: string[] }>('/sync/push', { method: 'POST', body: JSON.stringify({ items }) })
+  const result = await api<{ rejected?: string[]; conflicts?: Conflict[] }>('/sync/push', { method: 'POST', body: JSON.stringify({ items }) })
   const rejected = new Set(result.rejected ?? [])
   const applied = items.filter((i) => !rejected.has(i.id)).map((i) => i.id)
   await db.transaction('rw', db.outbox, async () => {
     await db.outbox.bulkDelete(applied)
     for (const id of rejected) await db.outbox.update(id, { rejected: true })
   })
+  if (result.conflicts?.length) conflictListeners.forEach((listener) => listener(result.conflicts!))
   return applied.length
 }
 

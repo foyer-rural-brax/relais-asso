@@ -8,6 +8,7 @@ import { db, isWeekly, type Status } from '../db/schema'
 import LessonDialog from '../LessonDialog.vue'
 import MakeUpDialog from '../MakeUpDialog.vue'
 import { useSession } from '../stores/session'
+import { useSync } from '../stores/sync'
 import { useLive } from '../useLive'
 
 const route = useRoute()
@@ -22,6 +23,8 @@ const format = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const longDate = format(date)
 const error = ref('')
+// Ce qu'un autre appareil a pointé entre-temps.
+void useSync().run()
 
 const { data: activity } = useLive(() => null, async () => ({
   row: await db.activities.get(activityId),
