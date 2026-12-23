@@ -69,6 +69,9 @@ function activate() {
         <p class="mt-2 text-sm">
           Créneaux : {{ slots.approved }} validé(s), {{ slots.proposed }} en attente, {{ slots.rejected }} refusé(s).
         </p>
+        <UButton :to="{ name: 'preparation' }" size="xl" variant="outline" class="mt-3 mr-2" icon="i-lucide-calendar-range">
+          Préparer les créneaux
+        </UButton>
         <UButton size="xl" class="mt-3" icon="i-lucide-play" :disabled="!slots.approved" :loading="busy" @click="confirming = true">
           Activer la saison
         </UButton>

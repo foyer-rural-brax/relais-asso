@@ -2,7 +2,7 @@ export interface Season {
   id: string; label: string; startsOn: string; endsOn: string
   slots?: { proposed: number; approved: number; rejected: number }
 }
-export interface Seasons { active: Season | null; preparation: Season | null }
+export interface Seasons { active: Season | null; preparation: Season | null; canPrepare?: boolean }
 
 const nextYear = (date: string) => `${Number(date.slice(0, 4)) + 1}${date.slice(4)}`
 

@@ -12,6 +12,7 @@ use RelaisAsso\Http\Request;
 use RelaisAsso\Http\Response;
 use RelaisAsso\Http\Route;
 use RelaisAsso\Http\SwaggerUi;
+use RelaisAsso\Season\Preparation;
 use RelaisAsso\Season\Refused;
 use RelaisAsso\Season\SeasonService;
 use RelaisAsso\Sync\SyncService;
@@ -91,7 +92,8 @@ final class Kernel
                 description: "Chacun révoque ses appareils ; un administrateur, ceux de n'importe qui.",
                 responses: [204 => ['description' => 'Révoqué'], 404 => ['description' => "Appareil inconnu, déjà révoqué ou d'une autre personne", 'schema' => 'Error']]),
             new Route('GET', '/season', 'Saisons', 'Saison active et saison en préparation',
-                fn(Request $r, ?array $user) => Response::json((new SeasonService($this->pdo))->overview($user)),
+                fn(Request $r, ?array $user) => Response::json((new SeasonService($this->pdo))->overview($user)
+                    + ['canPrepare' => (new Preparation($this->pdo))->concerns($user)]),
                 responses: [200 => ['description' => 'Saisons', 'schema' => 'SeasonOverview']]),
             new Route('POST', '/season/open', 'Saisons', 'Ouvre la saison suivante en préparation',
                 function (Request $r, ?array $user): Response {
@@ -110,6 +112,24 @@ final class Kernel
                 description: "Administrateurs. La saison active est close ; seuls les créneaux validés de la nouvelle servent. Sans retour possible.",
                 responses: [204 => ['description' => 'Activée'], 403 => ['description' => "Rôle insuffisant, ou clé d'API en lecture seule", 'schema' => 'Error'],
                     409 => ['description' => 'Aucune saison en préparation, ou aucun créneau validé', 'schema' => 'Error']]),
+            new Route('GET', '/season/slots', 'Saisons', 'Créneaux à préparer',
+                fn(Request $r, ?array $user) => Response::json((new Preparation($this->pdo))->activities($user)),
+                description: "Activités de la personne pour la saison en préparation (toutes pour un administrateur), avec les créneaux de la saison en cours et ceux de la suivante.",
+                responses: [200 => ['description' => 'Activités', 'schema' => 'PreparationActivities'], 409 => ['description' => 'Aucune saison en préparation', 'schema' => 'Error']]),
+            $this->preparation('/season/slot/copy', 'Reconduit un créneau de la saison en cours', 'SlotCopy',
+                fn(Preparation $p, array $user, array $json) => $p->copy($user, $json['slotId'] ?? null)),
+            $this->preparation('/season/slot', 'Propose ou modifie un créneau', 'SlotSave',
+                fn(Preparation $p, array $user, array $json) => $p->save($user, $json)),
+            $this->preparation('/season/slot/delete', 'Supprime un créneau proposé', 'SlotDelete',
+                fn(Preparation $p, array $user, array $json) => $p->delete($user, $json['id'] ?? null)),
+            $this->preparation('/season/slot/review', 'Accepte ou refuse un créneau (correspondant ou administrateur)', 'SlotReview',
+                fn(Preparation $p, array $user, array $json) => $p->review($user, $json)),
+            $this->preparation('/season/activity', 'Crée une activité pour la saison en préparation (administrateur)', 'ActivityCreate',
+                fn(Preparation $p, array $user, array $json) => $p->createActivity($user, $json)),
+            new Route('GET', '/season/people', 'Saisons', 'Personnes pour composer une équipe',
+                fn(Request $r, ?array $user) => Response::json((new Preparation($this->pdo))->people($user)),
+                description: 'Administrateurs. Nom et prénom seulement.',
+                responses: [200 => ['description' => 'Personnes', 'schema' => 'People'], 403 => ['description' => 'Rôle insuffisant', 'schema' => 'Error']]),
             new Route('GET', '/sync/pull', 'Données', 'Référentiel visible par la personne',
                 fn(Request $r, ?array $user) => Response::json($this->sync->pull($user)),
                 description: "Activités, créneaux, inscriptions (y compris terminées), sessions et présences du périmètre de la personne : toutes pour un administrateur, celles de ses rôles sinon.",
@@ -146,6 +166,21 @@ final class Kernel
                     403 => ['description' => "Rôle insuffisant, ou clé d'API en lecture seule", 'schema' => 'Error'],
                 ]),
         ];
+    }
+
+    /** Une écriture sur la saison en préparation : 204, ou le refus et son motif. */
+    private function preparation(string $path, string $summary, string $body, \Closure $action): Route
+    {
+        return new Route('POST', $path, 'Saisons', $summary,
+            function (Request $r, ?array $user) use ($action): Response {
+                $action(new Preparation($this->pdo), $user, $r->json);
+                return new Response(204);
+            },
+            body: $body,
+            responses: [204 => ['description' => 'Enregistré'], 400 => ['description' => 'Valeur invalide', 'schema' => 'Error'],
+                403 => ['description' => "Rôle insuffisant, ou clé d'API en lecture seule", 'schema' => 'Error'],
+                404 => ['description' => 'Créneau ou activité inconnus', 'schema' => 'Error'],
+                409 => ['description' => 'Aucune saison en préparation, ou nom déjà pris', 'schema' => 'Error']]);
     }
 
     public function handle(Request $r): Response
