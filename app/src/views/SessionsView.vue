@@ -73,7 +73,7 @@ const cancellable = computed(() => (data.value?.cancellable ?? []).map((o) => ({
 
 <template>
   <UButton :to="{ name: 'activities' }" variant="link" color="neutral" icon="i-lucide-arrow-left" class="-ml-2">
-    Mes activités
+    Accueil
   </UButton>
   <p v-if="data && !data.activity">Activité introuvable.</p>
   <template v-else-if="data">

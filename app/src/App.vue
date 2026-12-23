@@ -15,8 +15,11 @@ sync.start()
     <div class="md:flex">
     <AppNav v-if="session.isAuthenticated && $route.meta.auth" />
     <div class="min-w-0 flex-1" :class="{ 'max-md:pb-20': session.isAuthenticated && $route.meta.auth && !$route.meta.focus }">
-    <header class="flex items-center justify-between gap-3 border-b border-default bg-default px-4 py-2">
-      <strong class="text-primary">Relais Asso</strong>
+    <header class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-default bg-default px-4 pt-[calc(.5rem+env(safe-area-inset-top))] pb-2">
+      <strong class="flex items-center gap-2 text-primary">
+        <img src="/icon.svg" alt="" class="size-8">
+        Relais Asso
+      </strong>
       <UBadge v-if="session.isAuthenticated" variant="subtle" :color="sync.online ? 'success' : 'warning'"
         :icon="sync.online ? 'i-lucide-cloud-check' : 'i-lucide-cloud-off'">
         {{ sync.online ? 'En ligne' : 'Hors ligne' }}<template v-if="sync.pending"> · {{ sync.pending }} en attente</template>

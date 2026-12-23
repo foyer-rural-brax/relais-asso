@@ -10,7 +10,7 @@ import { useSession } from '../stores/session'
 import { useSync } from '../stores/sync'
 import { useLive } from '../useLive'
 
-// Le même écran sert à l'appel (accueil) et à la consultation : seule la destination change.
+// Le même écran sert aux feuilles de présence (accueil) et à la consultation : seule la destination change.
 // Le composant est réutilisé d'une route à l'autre : la valeur doit suivre la route.
 const route = useRoute()
 const catalog = computed(() => route.meta.section === 'catalog')
@@ -39,16 +39,26 @@ const { data, error } = useLive(() => null, async () => {
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 })
 
-// Mes activités : celles où j'ai un rôle. L'administrateur consulte les autres, sans pouvoir pointer.
+// Mes activités : celles où j'ai un rôle. À l'accueil, celles dont je remplis la feuille de présence sont à part de celles que je
+// suis comme correspondant. L'administrateur consulte les autres, sans pouvoir pointer.
 const groups = computed(() => {
   const roles = session.me?.roles ?? []
   const all = (data.value ?? []).map((a) => ({
     ...a,
     mine: roles.some((r) => r.activityId === a.id),
+    team: roles.some((r) => r.activityId === a.id && r.role !== 'correspondant'),
     canWrite: session.canWrite(a.id),
   }))
+  const mine = all.filter((a) => a.mine)
+  const followed = mine.filter((a) => !a.team)
+  const empty = "Aucune activité ne vous est affectée pour l'instant."
   return [
-    { title: 'Mes activités', items: all.filter((a) => a.mine), empty: "Aucune activité ne vous est affectée pour l'instant." },
+    ...(catalog.value || !followed.length
+      ? [{ title: catalog.value ? 'Mes activités' : 'Mes feuilles de présence', items: mine, empty }]
+      : [
+          ...(followed.length < mine.length ? [{ title: 'Mes feuilles de présence', items: mine.filter((a) => a.team), empty }] : []),
+          { title: 'Activités suivies', items: followed, empty },
+        ]),
     ...(session.me?.isAdmin ? [{ title: 'Autres activités', items: all.filter((a) => !a.mine), empty: 'Aucune autre activité.' }] : []),
   ]
 })
@@ -79,11 +89,11 @@ const groups = computed(() => {
             <span class="min-w-0 flex-1">
               <strong class="block truncate font-semibold">{{ a.name }}</strong>
               <span class="block text-sm text-muted">
-                {{ a.count }} adhérent{{ a.count > 1 ? 's' : '' }}<template v-if="!catalog && !a.canWrite"> · consultation</template>
+                {{ a.count }} adhérent{{ a.count > 1 ? 's' : '' }}<template v-if="!catalog && !a.mine"> · consultation</template>
               </span>
               <span v-if="!catalog && a.missing" class="flex items-center gap-1 text-sm font-semibold text-error">
                 <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" />
-                {{ a.missing }} appel{{ a.missing > 1 ? 's' : '' }} manquant{{ a.missing > 1 ? 's' : '' }}
+                {{ a.missing }} feuille{{ a.missing > 1 ? 's' : '' }} de présence à remplir
               </span>
             </span>
             <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />

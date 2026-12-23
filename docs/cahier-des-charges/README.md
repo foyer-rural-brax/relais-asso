@@ -114,17 +114,20 @@ Contrainte ajoutée le 21 décembre 2026, **à valider avec le président** :
 
 ## 12. État d'avancement
 
+Depuis le 23 décembre 2026, l'application dit « feuille de présence » là où ce cahier dit « appel » ([vocabulaire](../specifications/README.md#vocabulaire)).
+
 | Exigence du cahier | État | Où |
 |---|---|---|
 | Accès individuel, activités affectées (§ 3, 9) | **Fait** | [authentification.md](../technique/authentification.md), `AuthService`, périmètre dans `SyncService` |
 | PWA installable, hors-ligne (§ 10) | **Fait** (socle) | `app/`, [ADR 0004](../technique/decisions/0004-pwa-hors-ligne.md) |
 | Téléphone, tablette et ordinateur (§ 11) | À faire ; à vérifier sur chaque écran | `app/` |
-| Liste des activités de l'animateur (§ 3, écran 1) | **Fait** | `ActivitiesView` |
-| Appel et validation (§ 3, écran 2) | **Fait**, à essayer sur de vrais appareils | `CallView`, [pointage](../specifications/pointage.md) |
-| Correction d'appels précédents, séance annulée (§ 3) | **Fait** | `SessionsView`, `CallView`, [pointage](../specifications/pointage.md) |
+| Liste des activités de l'animateur (§ 3, écran 1) | **Fait** : accueil, « Mes feuilles de présence » et « Activités suivies » | `ActivitiesView`, [écrans](../specifications/README.md#écrans-et-navigation) |
+| Feuille de présence et validation (§ 3, écran 2) | **Fait**, à essayer sur de vrais appareils | `CallView`, [pointage](../specifications/pointage.md) |
+| Correction des feuilles précédentes, séance annulée (§ 3) | **Fait** | `SessionsView`, `CallView`, [pointage](../specifications/pointage.md) |
 | Commentaire pour les non-inscrits (§ 3, § 11) | **Fait** | `CallView`, [pointage](../specifications/pointage.md) § 3.4 |
 | Export de la liste des adhérents du cours (§ 3) | **Fait** | fiche d'activité, [ADR 0007](../technique/decisions/0007-donnees-minimales.md) ; accord du CA à obtenir avant de vraies données |
 | Synchronisation Peps'up (§ 8) | Client et mapping faits | [pepsup.md](../technique/pepsup.md) ; **bloqué par la clé d'API** |
+| Préparation de la saison suivante | **Fait** dans l'application | accueil, [0017](../technique/decisions/0017-preparation-de-la-saison.md) |
 | Tableau de bord administrateur (§ 4) | À faire | administration PHP |
 | Relances automatiques (§ 5) | À faire | cron |
 | Configuration par les administrateurs (§ 6) | À faire | administration PHP |

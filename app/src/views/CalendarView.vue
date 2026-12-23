@@ -59,9 +59,9 @@ const longDate = (date: string) => format(date, { weekday: 'long', day: 'numeric
 
 // L'icône double la couleur : les états restent distincts sans la percevoir.
 const STATES: Record<EventState, { label: string; color: 'success' | 'warning' | 'error' | 'neutral'; icon: string; text: string }> = {
-  done: { label: 'Appel fait', color: 'success', icon: 'i-lucide-circle-check', text: 'text-success' },
+  done: { label: 'Feuille remplie', color: 'success', icon: 'i-lucide-circle-check', text: 'text-success' },
   started: { label: 'En cours', color: 'warning', icon: 'i-lucide-pencil', text: 'text-warning' },
-  todo: { label: 'Appel manquant', color: 'error', icon: 'i-lucide-circle-alert', text: 'text-error' },
+  todo: { label: 'Feuille à remplir', color: 'error', icon: 'i-lucide-circle-alert', text: 'text-error' },
   upcoming: { label: 'À venir', color: 'neutral', icon: 'i-lucide-clock', text: 'text-muted' },
   cancelled: { label: 'Annulée', color: 'neutral', icon: 'i-lucide-ban', text: 'text-muted' },
 }

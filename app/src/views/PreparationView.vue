@@ -61,7 +61,7 @@ function saved() {
 </script>
 
 <template>
-  <UButton :to="{ name: 'activities' }" variant="link" color="neutral" icon="i-lucide-arrow-left" class="-ml-2">Mes activités</UButton>
+  <UButton :to="{ name: 'activities' }" variant="link" color="neutral" icon="i-lucide-arrow-left" class="-ml-2">Accueil</UButton>
   <h1 class="text-2xl font-bold">Préparer la saison {{ label }}</h1>
   <p class="mb-3 text-sm text-muted">La saison en cours n’est pas modifiée.</p>
   <p v-if="!sync.online" class="text-muted">La préparation demande une connexion.</p>

@@ -81,7 +81,7 @@ function activate() {
 
     <form v-else-if="session.me?.isAdmin" class="grid gap-3 rounded-xl border border-default bg-default px-3 py-3" @submit.prevent="open">
       <h2 class="font-semibold">Ouvrir la saison suivante</h2>
-      <p class="text-sm text-muted">Les rôles de la saison en cours y sont recopiés ; rien ne change pour l’appel.</p>
+      <p class="text-sm text-muted">Les rôles de la saison en cours y sont recopiés ; les feuilles de présence en cours ne changent pas.</p>
       <UFormField label="Libellé">
         <UInput v-model="form.label" :maxlength="20" required size="xl" class="w-full" />
       </UFormField>
@@ -101,7 +101,7 @@ function activate() {
         <li>La saison {{ seasons?.active?.label }} est close et disparaît de l’application ; son historique reste enregistré.</li>
         <li>Seuls les créneaux validés serviront : {{ slots?.approved }}.</li>
         <li v-if="pending">Créneaux en attente ou refusés, ignorés : {{ pending }}.</li>
-        <li>Les feuilles d’appel restent vides tant que les inscrits ne sont pas importés de Peps’up.</li>
+        <li>Les feuilles de présence restent vides tant que les inscrits ne sont pas importés de Peps’up.</li>
       </ul>
     </template>
     <template #footer>

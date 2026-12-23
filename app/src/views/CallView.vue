@@ -128,13 +128,13 @@ function askValidation() {
       </div>
       <UBadge v-if="current?.lines.length && !current.cancelled && !future" size="lg" variant="subtle" :color="current.validated ? 'success' : 'neutral'"
         :icon="current.validated ? 'i-lucide-circle-check' : 'i-lucide-pencil'">
-        {{ current.validated ? 'Appel terminé' : 'Appel en cours' }}<template v-if="!canWrite"> · lecture seule</template>
+        {{ current.validated ? 'Feuille terminée' : 'Feuille en cours' }}<template v-if="!canWrite"> · lecture seule</template>
       </UBadge>
     </div>
     <template v-if="current">
         <template v-if="current.cancelled">
           <UAlert color="neutral" variant="subtle" icon="i-lucide-ban" title="Séance annulée"
-            :description="current.reason || 'Aucun appel attendu.'" class="mb-3" />
+            :description="current.reason || 'Aucune feuille de présence attendue.'" class="mb-3" />
           <p v-if="current.makeUp" class="mb-3">
             <UButton :to="{ name: 'call', params: { activityId, slotId, date: current.makeUp } }" variant="link" class="px-0">
               Rattrapée le {{ shortDate(current.makeUp) }}
@@ -149,7 +149,7 @@ function askValidation() {
             </UButton>
           </div>
         </template>
-        <p v-else-if="future">Séance à venir : l’appel se fera le jour même.</p>
+        <p v-else-if="future">Séance à venir : sa feuille de présence se remplira à partir du jour même.</p>
         <template v-else-if="current.lines.length === 0">
           <p>Aucun inscrit sur ce créneau.</p>
           <GuestList :slot-id="slotId" :date="date" :guests="current.guests" :can-write="canWrite" />
@@ -197,7 +197,7 @@ function askValidation() {
                 Tous présents
               </UButton>
               <UButton v-if="!current.validated" size="xl" class="min-h-12 flex-1 justify-center sm:max-w-60" @click="askValidation">
-                Valider l'appel
+                Valider la feuille
               </UButton>
             </div>
             <p v-if="!current.validated && counts.unknown" class="mt-1 text-center text-xs text-muted">

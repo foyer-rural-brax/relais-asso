@@ -21,6 +21,24 @@ Une page par fonction, dans l'ordre où on les développe, chacune liée au para
 | Configuration | § 6, annexe C | activités suivies, affectations, planning, modèles de messages |
 | Archivage et conservation | § 7 | durée, règles de correction, RGPD |
 
+## Vocabulaire
+
+L'application dit **feuille de présence**, pas « appel » : la feuille se remplit après la séance, de mémoire, et non en faisant l'appel comme à l'école. Elle est *à remplir*, *en cours* ou *terminée* ; on la *valide*. Le cahier des charges et les décisions antérieures, documents datés, gardent le mot « appel » ; les noms dans le code et les adresses `/appel/…` aussi.
+
+## Écrans et navigation
+
+Communs à toutes les fonctions de l'application :
+
+- **En-tête** toujours visible pendant le défilement : icône et nom de l'application, état de la connexion et saisies en attente.
+- **Menu principal** en bas sur téléphone, à gauche à partir de 768 px. L'onglet actif a une pastille pleine et un libellé en gras. Le menu est masqué sur téléphone pendant la saisie d'une feuille de présence.
+
+| Onglet | Contenu |
+|---|---|
+| Accueil | « Préparer la saison » quand une saison est en préparation ; « Mes feuilles de présence » (activités que j'anime ou dont je suis référent) puis « Activités suivies » (celles que je suis seulement comme correspondant, en consultation) ; feuilles à remplir |
+| Activités | catalogue, fiches et inscrits |
+| Calendrier | séances à venir et passées |
+| Compte | mes appareils, déconnexion ; « Saison » pour les administrateurs |
+
 ## Gabarit d'une spécification
 
 1. **Objectif** et utilisateurs concernés (rôle).

@@ -7,7 +7,7 @@
 Renseigner automatiquement la base avec les personnes et les inscriptions tenues dans l'outil de gestion des adhérents du foyer, sans ressaisie.
 
 - **Administrateur** : configure ce qui est suivi, lance une synchronisation, traite les anomalies.
-- **Animateur, référent** : trouve sur sa feuille d'appel les inscrits à jour, et peut les joindre.
+- **Animateur, référent** : trouve sur sa feuille de présence les inscrits à jour, et peut les joindre.
 
 Peps'up est le premier outil pris en charge. Le produit étant libre, un autre foyer doit pouvoir brancher le sien sans réécrire les règles.
 
@@ -86,7 +86,7 @@ La synchronisation ne traite que les créneaux validés de la saison active ; ce
 Pour les cours d'instrument (guitare, piano, batterie…), chaque élève a **un cours par semaine à son propre horaire**. Peps'up vend un produit par instrument, sans horaire.
 
 - L'activité est **hebdomadaire** : son créneau, sans jour ni heure, est relié au produit de l'instrument.
-- Il a **une feuille d'appel par semaine**, avec tous les élèves. Le professeur la complète au fil des cours et la valide en fin de semaine : les élèves non pointés sont alors absents. Pour un élève dont le cours n'a pas eu lieu, le professeur indique « pas de cours » ou « cours annulé, à rattraper » ; aucun des deux ne compte dans l'assiduité. Pour les autres activités, ces états n'existent pas : on annule la séance entière, à rattraper ou non, sans pointage.
+- Il a **une feuille de présence par semaine**, avec tous les élèves. Le professeur la complète au fil des cours et la valide en fin de semaine : les élèves non pointés sont alors absents. Pour un élève dont le cours n'a pas eu lieu, le professeur indique « pas de cours » ou « cours annulé, à rattraper » ; aucun des deux ne compte dans l'assiduité. Pour les autres activités, ces états n'existent pas : on annule la séance entière, à rattraper ou non, sans pointage.
 - Une semaine entière de vacances n'a pas de feuille.
 - La relance porte sur une semaine terminée dont la feuille n'est pas validée.
 

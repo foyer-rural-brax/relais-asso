@@ -2,7 +2,7 @@
 import { useRoute } from 'vue-router'
 
 const ITEMS = [
-  { section: 'call', to: { name: 'activities' }, label: 'Appel', icon: 'i-lucide-check-check' },
+  { section: 'call', to: { name: 'activities' }, label: 'Accueil', icon: 'i-lucide-house' },
   { section: 'catalog', to: { name: 'catalog' }, label: 'Activités', icon: 'i-lucide-layout-grid' },
   { section: 'calendar', to: { name: 'calendar' }, label: 'Calendrier', icon: 'i-lucide-calendar-days' },
   { section: 'account', to: { name: 'account' }, label: 'Compte', icon: 'i-lucide-circle-user' },
@@ -19,8 +19,12 @@ const route = useRoute()
       <li v-for="item in ITEMS" :key="item.section" class="flex-1 md:flex-none">
         <RouterLink :to="item.to" :aria-current="route.meta.section === item.section ? 'page' : undefined"
           class="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg text-xs focus-visible:outline-2 focus-visible:outline-primary"
-          :class="route.meta.section === item.section ? 'font-semibold text-primary md:bg-primary/10' : 'text-muted'">
-          <UIcon :name="item.icon" class="size-6" />
+          :class="route.meta.section === item.section ? 'font-bold text-primary' : 'text-muted'">
+          <!-- L'onglet actif se repère à sa pastille pleine, pas seulement à sa couleur. -->
+          <span class="flex h-8 w-14 items-center justify-center rounded-full"
+            :class="{ 'bg-primary text-inverted': route.meta.section === item.section }">
+            <UIcon :name="item.icon" class="size-6" />
+          </span>
           {{ item.label }}
         </RouterLink>
       </li>
