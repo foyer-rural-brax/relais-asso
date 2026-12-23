@@ -78,7 +78,7 @@ final class Kernel
                 fn(Request $r, ?array $user) => Response::json($this->sync->pull($user)),
                 description: "Activités, créneaux, inscriptions (y compris terminées), sessions et présences du périmètre de la personne : toutes pour un administrateur, celles de ses rôles sinon.",
                 responses: [200 => ['description' => 'Données', 'schema' => 'SyncPull']]),
-            new Route('POST', '/sync/push', 'Données', 'Crée des sessions, enregistre des présences et valide les appels',
+            new Route('POST', '/sync/push', 'Données', 'Crée des sessions, enregistre des présences, valide les appels et annule des séances',
                 fn(Request $r, ?array $user) => Response::json($this->sync->push($user, is_array($r->json['items'] ?? null) ? $r->json['items'] : [])),
                 body: 'SyncPushRequest',
                 description: "Idempotent (clé = id fourni par le client, un UUID). Écriture réservée aux animateurs et référents de l'activité (le statut d'administrateur ne suffit pas) ; les éléments refusés sont listés dans `rejected` sans faire échouer le lot.",

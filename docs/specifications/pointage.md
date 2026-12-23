@@ -55,7 +55,7 @@ L'historique d'une activité liste les séances de la plus récente à la plus a
 
 ### 3.3 Séance annulée
 
-« Déclarer une annulation » : créneau, date (future admise), motif facultatif. Une séance annulée n'est pas un appel manquant et ne déclenche pas de relance. L'annulation est réversible ; les présences déjà saisies sont conservées mais exclues des statistiques *(proposé)*.
+« Déclarer une annulation » (liste des séances) ou « La séance n'a pas lieu » (feuille d'appel) : créneau, date (future admise), motif facultatif de 200 caractères au plus. Réservée aux animateurs et référents, possible hors ligne. Une séance annulée n'est pas un appel manquant et ne déclenche pas de relance. L'annulation est réversible ; les présences déjà saisies sont conservées mais exclues des statistiques *(proposé)*.
 
 ### 3.4 Non-inscrits présents
 

@@ -23,10 +23,17 @@ export function lastOccurrence(weekday: number, today: string): string {
 
 export interface Occurrence { slot: Slot; date: string }
 
-export type CallState = 'done' | 'started' | 'todo'
+function addDays(date: string, offset: number): string {
+  const d = new Date(`${date}T12:00:00`)
+  d.setDate(d.getDate() + offset)
+  return localDate(d)
+}
 
-/** État de l'appel d'une séance : terminé (validé), commencé ou pas encore saisi. */
+export type CallState = 'done' | 'started' | 'todo' | 'cancelled'
+
+/** État de l'appel d'une séance : annulée, terminé (validé), commencé ou pas encore saisi. */
 export function callState(session: Session | undefined, marks: Attendance[]): CallState {
+  if (session?.cancelledAt) return 'cancelled'
   if (session?.validatedAt) return 'done'
   return marks.some((m) => m.sessionId === session?.id && m.present !== null) ? 'started' : 'todo'
 }
@@ -39,15 +46,10 @@ export function occurrences(
   slots: Slot[], recorded: Session[], today: string, weeks: number,
   closed: (slot: Slot, date: string) => boolean = () => false,
 ): Occurrence[] {
-  const day = (date: string, offset: number) => {
-    const d = new Date(`${date}T12:00:00`)
-    d.setDate(d.getDate() + offset)
-    return localDate(d)
-  }
-  const oldest = day(today, -7 * weeks)
+  const oldest = addDays(today, -7 * weeks)
   const found = new Map<string, Occurrence>()
   for (const slot of slots) {
-    for (let date = lastOccurrence(slot.weekday, today); date > oldest; date = day(date, -7)) {
+    for (let date = lastOccurrence(slot.weekday, today); date > oldest; date = addDays(date, -7)) {
       if (!closed(slot, date)) found.set(`${slot.id}|${date}`, { slot, date })
     }
     // Un appel déjà saisi reste visible, même un jour sans séance.
@@ -57,6 +59,20 @@ export function occurrences(
   }
   return [...found.values()]
     .sort((a, b) => b.date.localeCompare(a.date) || a.slot.startTime.localeCompare(b.slot.startTime))
+}
+
+/** Prochaines séances (après `today`) des `weeks` semaines à venir, de la plus proche à la plus lointaine. */
+export function upcoming(
+  slots: Slot[], today: string, weeks: number, closed: (slot: Slot, date: string) => boolean = () => false,
+): Occurrence[] {
+  const last = addDays(today, 7 * weeks)
+  const found: Occurrence[] = []
+  for (const slot of slots) {
+    for (let date = addDays(lastOccurrence(slot.weekday, today), 7); date <= last; date = addDays(date, 7)) {
+      if (!closed(slot, date)) found.push({ slot, date })
+    }
+  }
+  return found.sort((a, b) => a.date.localeCompare(b.date) || a.slot.startTime.localeCompare(b.slot.startTime))
 }
 
 /** Les inscrits actuels, plus ceux partis depuis qui ont une ligne sur cette séance. */
@@ -127,5 +143,22 @@ export function validate(slotId: string, date: string, lines: Line[]): Promise<v
       await db.attendances.put({ id, sessionId: session, enrollmentId: enrollment.id, present: false })
     }
     await db.sessions.update(session, { validatedAt: new Date().toISOString() })
+  })
+}
+
+/** Déclare que la séance n'a pas eu (ou n'aura pas) lieu. Les présences déjà saisies sont conservées. */
+export function cancelSession(slotId: string, date: string, reason: string): Promise<void> {
+  return serially(async () => {
+    const id = await ensureSession(slotId, date)
+    await enqueue('session.cancel', { id, reason: reason.trim() })
+    await db.sessions.update(id, { cancelledAt: new Date().toISOString(), cancelReason: reason.trim() })
+  })
+}
+
+export function restoreSession(slotId: string, date: string): Promise<void> {
+  return serially(async () => {
+    const id = await ensureSession(slotId, date)
+    await enqueue('session.restore', { id })
+    await db.sessions.update(id, { cancelledAt: null, cancelReason: '' })
   })
 }

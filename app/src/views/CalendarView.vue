@@ -62,6 +62,7 @@ const STATES: Record<EventState, { label: string; color: 'success' | 'warning' |
   started: { label: 'En cours', color: 'warning', icon: 'i-lucide-pencil', text: 'text-warning' },
   todo: { label: 'Appel manquant', color: 'error', icon: 'i-lucide-circle-alert', text: 'text-error' },
   upcoming: { label: 'À venir', color: 'neutral', icon: 'i-lucide-clock', text: 'text-muted' },
+  cancelled: { label: 'Annulée', color: 'neutral', icon: 'i-lucide-ban', text: 'text-muted' },
 }
 const badge = (e: AgendaEvent) =>
   e.state === 'todo' && e.date === today ? { label: 'À faire', color: 'neutral' as const, icon: 'i-lucide-circle-dashed' } : STATES[e.state]
@@ -74,7 +75,7 @@ const dayLabel = (d: (typeof days.value)[number]) => [
   longDate(d.date), d.publicHoliday, d.schoolHoliday,
   ...d.events.map((e) => `${e.activity.name} : ${badge(e).label}`),
 ].filter(Boolean).join(', ')
-// Une séance à venir n'a pas encore d'appel : la ligne ouvre alors la fiche.
+// Une séance à venir n'a pas encore d'appel : la ligne ouvre alors la fiche (sauf annulation).
 const target = (e: AgendaEvent) => (e.state === 'upcoming'
   ? { name: 'activity', params: { activityId: e.activity.id } }
   : { name: 'call', params: { activityId: e.activity.id, slotId: e.slot.id, date: e.date } })
