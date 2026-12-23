@@ -56,6 +56,7 @@ Règles :
 | Définir les créneaux de la saison en préparation | ✔ | ✔ | ✔ | ✔ |
 | Valider ces créneaux | ✘ | ✘ | ✔ | ✔ |
 | Créer une activité | ✘ | ✘ | ✘ | ✔ |
+| Régler les séances pendant les vacances et les jours fériés (en ligne) | ✔ | ✔ | ✘ | ✔ |
 | Saisir un non-inscrit présent | ✔ | ✔ | ✘ | ✘ |
 | Voir les relances de ses activités | ✔ | ✔ | ✔ | ✔ |
 | Être prévenu d'une session sans appel | ✔ (relance) | ✔ (relance) | ✔ (information) | ✔ |

@@ -24,7 +24,7 @@ final class OpenApi
             if (!$r->public) {
                 $responses['401'] = ['$ref' => '#/components/responses/Unauthenticated'];
                 if ($r->method !== 'GET') {
-                    $responses['403'] = ['$ref' => '#/components/responses/ReadOnlyKey'];
+                    $responses['403'] ??= ['$ref' => '#/components/responses/ReadOnlyKey'];
                 }
             }
             $op = ['tags' => [$r->tag], 'summary' => $r->summary, 'operationId' => self::operationId($r)]
@@ -156,6 +156,15 @@ final class OpenApi
             'SyncPushResult' => $obj([
                 'applied' => ['type' => 'integer'],
                 'rejected' => ['type' => 'array', 'items' => $str, 'description' => 'Ids des éléments refusés (hors du périmètre de la personne ou invalides).'],
+            ]),
+            'HolidaySettings' => $obj([
+                'activityId' => $str,
+                'runsSchoolHolidays' => ['type' => 'boolean'], 'runsPublicHolidays' => ['type' => 'boolean'],
+                'slots' => ['type' => 'array', 'items' => $obj([
+                    'id' => $str,
+                    'runsSchoolHolidays' => ['type' => ['boolean', 'null'], 'description' => "null = comme l'activité."],
+                    'runsPublicHolidays' => ['type' => ['boolean', 'null'], 'description' => "null = comme l'activité."],
+                ])],
             ]),
             'Health' => $obj(['ok' => ['type' => 'boolean']]),
         ];

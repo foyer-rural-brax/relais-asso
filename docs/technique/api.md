@@ -24,7 +24,7 @@ Le jeton (`ra_…`) n'est affiché qu'une fois. Utilisation :
 curl -H "Authorization: Bearer ra_…" https://relais.exemple.org/api/sync/pull
 ```
 
-- `read` : requêtes GET uniquement (`403` sinon) ; `write` : aussi `POST /api/sync/push`.
+- `read` : requêtes GET uniquement (`403` sinon) ; `write` : aussi `POST /api/sync/push` et `POST /api/activities/holidays`.
 - Révoquée, expirée ou sans droits (la personne a perdu ses rôles) : `401`.
 - Prévoir une personne dédiée au rôle limité plutôt qu'une clé d'administrateur.
 

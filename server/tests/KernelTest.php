@@ -98,6 +98,53 @@ final class KernelTest extends TestCase
         $this->assertStringNotContainsString($token, json_encode($pdo->query('SELECT * FROM api_keys')->fetchAll()));
     }
 
+    private function holidays(bool|null|string $slotValue = true, string $slotId = 'sl1'): array
+    {
+        return ['activityId' => 'act1', 'runsSchoolHolidays' => true, 'runsPublicHolidays' => false,
+            'slots' => [['id' => $slotId, 'runsSchoolHolidays' => null, 'runsPublicHolidays' => $slotValue]]];
+    }
+
+    /** @return list<mixed> activité (vacances, fériés) puis créneau (vacances, fériés) */
+    private function stored(\PDO $pdo): array
+    {
+        return $pdo->query("SELECT a.runs_school_holidays, a.runs_public_holidays, s.runs_school_holidays, s.runs_public_holidays
+            FROM activities a JOIN slots s ON s.activity_id = a.id WHERE s.id = 'sl1'")->fetch(\PDO::FETCH_NUM);
+    }
+
+    public function testHolidaySettingsAreReservedToAnimatorsReferentsAndAdmins(): void
+    {
+        foreach (['animateur' => 204, 'referent' => 204, 'correspondant' => 403, 'admin' => 204] as $role => $status) {
+            [$kernel, $auth] = $this->apiKernel();
+            $pdo = (new \ReflectionProperty($kernel, 'pdo'))->getValue($kernel);
+            if ($role === 'admin') {
+                $pdo->exec("DELETE FROM activity_roles; UPDATE people SET is_admin = 1");
+            } else {
+                $pdo->exec("UPDATE activity_roles SET role = '$role'");
+            }
+            [, $token] = $auth->createApiKey('u1', 'agent', 'write', null);
+
+            $res = $kernel->handle($this->bearer('POST', '/api/activities/holidays', $token, $this->holidays()));
+            $this->assertSame($status, $res->status, $role);
+            $this->assertSame($status === 204 ? [1, 0, null, 1] : [0, 0, null, null], $this->stored($pdo), $role);
+        }
+    }
+
+    public function testInvalidHolidaySettingsChangeNothing(): void
+    {
+        [$kernel, $auth] = $this->apiKernel();
+        $pdo = (new \ReflectionProperty($kernel, 'pdo'))->getValue($kernel);
+        $pdo->exec("INSERT INTO activities (id,name) VALUES ('act2','Théâtre');
+            INSERT INTO slots (id,activity_id,season_id,status,weekday,start_time,end_time) VALUES ('sl2','act2','n1','approved',3,'17:00','18:00')");
+        [, $token] = $auth->createApiKey('u1', 'agent', 'write', null);
+        $post = fn(array $body): int => $kernel->handle($this->bearer('POST', '/api/activities/holidays', $token, $body))->status;
+
+        $this->assertSame(400, $post($this->holidays(slotId: 'sl2')));
+        $this->assertSame(400, $post($this->holidays('oui')));
+        $this->assertSame(400, $post(['runsPublicHolidays' => null] + $this->holidays()));
+        $this->assertSame(403, $post(['activityId' => 'act2'] + $this->holidays()));
+        $this->assertSame([0, 0, null, null], $this->stored($pdo));
+    }
+
     public function testOpenApiDescribesEveryRoute(): void
     {
         [$kernel] = $this->apiKernel();

@@ -8,3 +8,6 @@
   --ui-warning: var(--ui-color-warning-700);
   --ui-error: var(--ui-color-error-600);
 }
+
+/* Fenêtres et listes (ajoutées à la fin de body) passent au-dessus de la barre de navigation. Recommandé par Nuxt UI. */
+#app { isolation: isolate; }

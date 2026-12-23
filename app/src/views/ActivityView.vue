@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { DAYS, members, myPart, slotName } from '../activity'
 import { runs, schoolHoliday } from '../calendar'
+import HolidayForm from '../HolidayForm.vue'
 import PersonTile from '../PersonTile.vue'
 import { localDate } from '../call/call'
 import { db, type Slot, type TeamMember } from '../db/schema'
@@ -11,6 +12,8 @@ import { useLive } from '../useLive'
 
 const activityId = useRoute().params.activityId as string
 const session = useSession()
+// Affichage seulement : le serveur vérifie les droits.
+const canSetHolidays = computed(() => Boolean(session.me?.isAdmin) || session.canWrite(activityId))
 // Le serveur ne transmet que les activités de la personne ; ce filtre écarte un reste d'une connexion précédente.
 const allowed = computed(() => Boolean(session.me?.isAdmin || session.me?.roles.some((r) => r.activityId === activityId)))
 
@@ -117,6 +120,7 @@ const plural = (n: number) => `${n} inscrit${n > 1 ? 's' : ''}`
           <UIcon name="i-lucide-calendar-off" class="mt-0.5 size-3.5 shrink-0" />
           <span>{{ holidayRule }}<template v-if="holidayNow"> En ce moment : {{ holidayNow }}.</template></span>
         </p>
+        <HolidayForm v-if="canSetHolidays" :activity="data.activity" :slots="data.slots" />
       </section>
       <section>
         <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Équipe</h2>
