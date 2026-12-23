@@ -15,7 +15,7 @@ Les salles d'activité captent parfois mal. Le cahier des charges demande une ap
   - Les identifiants sont des **UUID générés par le client** : rejouer un envoi est sans effet (idempotence).
   - Le serveur répond avec les identifiants rejetés (hors périmètre) plutôt que d'échouer en bloc.
 - **`GET /api/sync/pull`** renvoie le référentiel visible par la personne connectée (ses activités, créneaux, inscriptions, sessions, présences). Sans réseau, l'application continue sur les dernières données valides.
-- **Conflits** : pour une même session et une même inscription, le dernier envoi reçu l'emporte (`attendances.updated_at`, horodatage serveur). Deux animateurs ou référents d'une même activité pointant en parallèle sont rares ; la trace des corrections (cahier § 7) reste à écrire.
+- **Conflits** : pour une même session et une même inscription, le dernier envoi reçu l'emporte (`attendances.updated_at`, horodatage serveur). Deux animateurs ou référents d'une même activité pointant en parallèle sont rares ; la trace des corrections (cahier § 7) garde la valeur remplacée, et l'expéditeur est prévenu quand il remplace une marque qu'il n'avait pas vue.
 - **Synchronisation** : au lancement, après connexion, au retour du réseau ; l'état (en ligne, éléments en attente, dernière synchro, erreur) est visible dans l'en-tête.
 
 ## Conséquences

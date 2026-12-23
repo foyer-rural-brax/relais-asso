@@ -152,7 +152,8 @@ async function ensureSession(slotId: string, date: string): Promise<string> {
 
 async function write(session: string, enrollmentId: string, status: Status | null, madeUpOn: string | null = null): Promise<void> {
   const row: Attendance = { id: await attendanceId(session, enrollmentId), sessionId: session, enrollmentId, status, madeUpOn }
-  await enqueue('attendance.upsert', row)
+  // `previous` : ce qui était à l'écran, pour que le serveur signale une marque remplacée sans avoir été vue.
+  await enqueue('attendance.upsert', { ...row, previous: (await db.attendances.get(row.id))?.status ?? null })
   await db.attendances.put(row)
 }
 

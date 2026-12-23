@@ -94,23 +94,25 @@ final class SyncService
 
     /**
      * Rejoue la file du client. Idempotent (clé = id client). Refuse les éléments hors du périmètre
-     * de l'utilisateur ; retourne les ids rejetés plutôt que d'échouer en bloc.
+     * de l'utilisateur ; retourne les ids rejetés plutôt que d'échouer en bloc. `conflicts` liste les marques d'une
+     * autre personne remplacées sans que l'expéditeur les ait vues (le dernier envoi reçu l'emporte, ADR 0004).
      *
      * @param array{id:string} $user
      * @param list<array<string,mixed>> $items
-     * @return array{applied:int, rejected:list<string>}
+     * @return array{applied:int, rejected:list<string>, conflicts:list<array{sessionId:string,enrollmentId:string,by:string}>}
      */
     public function push(array $user, array $items): array
     {
         $applied = 0;
         $rejected = [];
+        $conflicts = [];
         $now = gmdate('c');
         $this->pdo->beginTransaction();
         foreach ($items as $item) {
             $p = is_array($item['payload'] ?? null) ? $item['payload'] : [];
             $ok = match ($item['type'] ?? '') {
                 'session.upsert' => $this->upsertSession($user, $p, $now),
-                'attendance.upsert' => $this->upsertAttendance($user, $p, $now),
+                'attendance.upsert' => $this->upsertAttendance($user, $p, $now, $conflicts),
                 'session.validate' => $this->validateSession($user, $p, $now),
                 'session.cancel' => $this->cancelSession($user, $p, $now),
                 'session.restore' => $this->restoreSession($user, $p),
@@ -121,7 +123,7 @@ final class SyncService
             $ok ? $applied++ : $rejected[] = (string) ($item['id'] ?? '');
         }
         $this->pdo->commit();
-        return ['applied' => $applied, 'rejected' => $rejected];
+        return ['applied' => $applied, 'rejected' => $rejected, 'conflicts' => $conflicts];
     }
 
     /** @param array{id:string} $user */
@@ -306,10 +308,13 @@ final class SyncService
      * `status` : présent, absent ou null (non renseigné) ; « pas de cours » et « cours annulé » sur les activités
      * hebdomadaires seulement. `madeUpOn` : date du rattrapage d'un cours annulé.
      *
+     * `previous` : l'état que l'expéditeur avait sous les yeux, pour repérer les conflits.
+     *
      * @param array{id:string} $user
      * @param array<string,mixed> $p
+     * @param list<array{sessionId:string,enrollmentId:string,by:string}> $conflicts
      */
-    private function upsertAttendance(array $user, array $p, string $now): bool
+    private function upsertAttendance(array $user, array $p, string $now, array &$conflicts): bool
     {
         $id = $p['id'] ?? null;
         $sessionId = $p['sessionId'] ?? null;
@@ -335,6 +340,15 @@ final class SyncService
         // Appel terminé : « non renseigné » (envoi tardif d'un appareil hors ligne) vaut absent.
         if ($status === null && $row['validated_at'] !== null) {
             $status = 'absent';
+        }
+        if (array_key_exists('previous', $p)) {
+            $st = $this->pdo->prepare("SELECT t.status, p.first_name || ' ' || p.last_name AS name FROM attendances t
+                JOIN people p ON p.id = t.updated_by WHERE t.session_id = ? AND t.enrollment_id = ? AND t.updated_by <> ?");
+            $st->execute([$sessionId, $enrollmentId, $user['id']]);
+            $other = $st->fetch();
+            if ($other !== false && $other['status'] !== null && !in_array($other['status'], [$status, $p['previous']], true)) {
+                $conflicts[] = ['sessionId' => $sessionId, 'enrollmentId' => $enrollmentId, 'by' => $other['name']];
+            }
         }
         $this->pdo->prepare(
             'INSERT INTO attendances (id, session_id, enrollment_id, status, made_up_on, updated_at, updated_by) VALUES (?,?,?,?,?,?,?)

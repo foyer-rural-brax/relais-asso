@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { ApiError } from '../api/client'
+import { describeConflicts } from '../sync/conflicts'
 import { db } from '../db/schema'
-import { flush, onEnqueue, pull } from '../sync/outbox'
+import { flush, onConflict, onEnqueue, pull } from '../sync/outbox'
 import { useSession } from './session'
 
 /** Délai entre deux essais quand le serveur est injoignable : le navigateur ne le signale pas. */
@@ -17,6 +18,8 @@ export const useSync = defineStore('sync', {
     reachable: true,
     expired: false,
     pending: 0, rejected: 0, error: '', lastSync: '',
+    /** Phrases sur les marques d'autrui remplacées, à lire puis fermer. */
+    conflicts: [] as string[],
   }),
   getters: { online: (s) => s.network && s.reachable },
   actions: {
@@ -50,6 +53,9 @@ export const useSync = defineStore('sync', {
     },
     start() {
       onEnqueue(() => void this.run())
+      onConflict((list) => void describeConflicts(list).then((lines) => this.conflicts.push(...lines)))
+      // Revenir sur l'application rafraîchit les saisies des autres.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void this.run() })
       window.addEventListener('online', () => { this.network = true; void this.run() })
       window.addEventListener('offline', () => { this.network = false })
       setInterval(() => { if (!this.reachable) void this.run() }, RETRY_MS)

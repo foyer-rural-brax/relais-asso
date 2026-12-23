@@ -39,7 +39,8 @@ Cas particuliers :
 - **Saisie interrompue** : les marques posées sont déjà enregistrées, les autres restent « non renseigné » ; l'appel reste « en cours ».
 - **Feuille déjà remplie** pour ce créneau et cette date : elle s'ouvre avec les marques enregistrées ; toute modification s'ajoute sans doublon. Un appel terminé reste terminé après une correction *(proposé)*.
 - **Feuille ouverte sans rien pointer** : aucune séance n'est créée *(proposé)*.
-- **Deux animateurs en parallèle** : une seule séance par créneau et par date ; pour chaque inscrit, le dernier envoi reçu par le serveur l'emporte ([ADR 0004](../technique/decisions/0004-pwa-hors-ligne.md)).
+- **Deux animateurs en parallèle** : une seule séance par créneau et par date ; pour chaque inscrit, le dernier envoi reçu par le serveur l'emporte ([ADR 0004](../technique/decisions/0004-pwa-hors-ligne.md)). Si cet envoi remplace une marque d'une autre personne que son auteur n'avait pas vue, l'application le lui dit (activité, date, personne, inscrits) ; la valeur remplacée reste dans la trace (§ 3.2). La feuille s'actualise à son ouverture et au retour dans l'application.
+- **Sous-groupes** (par niveau, par exemple) : ce sont des créneaux de l'activité, chacun avec son libellé, ses inscrits, ses séances et ses appels.
 - **Inscrit arrivé après l'appel** : il apparaît « non renseigné » si l'on rouvre la feuille ; l'appel reste terminé.
 - **Créneau sans inscrit** : message explicite, validation impossible *(proposé)*.
 - **Validation pendant qu'un autre appareil pointe** : le passage à « absent » ne remplace jamais une marque « présent » ou « absent » déjà reçue d'un autre appareil ; il est appliqué par le serveur à la réception de la validation *(proposé)*.
