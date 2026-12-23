@@ -197,7 +197,7 @@ sequenceDiagram
 
     A->>S: GET /api/sync/pull
     S-->>A: ses activités, inscriptions, sessions, présences
-    N->>A: coche les absents, valide l'appel
+    N->>A: coche les absents, valide la feuille de présence
     A->>A: écrit en local et ajoute à la file d'envoi
     Note over N,A: fonctionne sans réseau
     A->>S: POST /api/sync/push (file rejouée)
@@ -206,17 +206,19 @@ sequenceDiagram
     A->>A: retire de la file ce qui est appliqué, garde et signale les refus
 ```
 
-En cas d'échec de la synchronisation avec Peps'up, les données précédentes restent. Les relances aux animateurs (cron hebdomadaire sur les sessions sans appel, calculées d'après le jour et l'heure des créneaux) sont à venir.
+En cas d'échec de la synchronisation avec Peps'up, les données précédentes restent. Les relances aux animateurs (cron hebdomadaire sur les sessions sans feuille de présence, calculées d'après le jour et l'heure des créneaux) sont à venir.
 
 ## Conception de la présence
 
-- Une activité a, pour chaque saison, un ou plusieurs **créneaux** (`slots`), chacun avec ses propres inscrits et relié à un produit Peps'up. Seuls les créneaux validés de la saison active sont pointés. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session validée porte l'auteur et la date (`validated_by`, `validated_at`) : l'appel est terminé et les inscrits non renseignés deviennent absents. Annulation, rattrapage et activités hebdomadaires : [0016](decisions/0016-creneaux-hebdomadaires-et-cours-annules.md) ; une séance annulée ne se pointe pas.
+- Une activité a, pour chaque saison, un ou plusieurs **créneaux** (`slots`), chacun avec ses propres inscrits et relié à un produit Peps'up. Seuls les créneaux validés de la saison active sont pointés. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session validée porte l'auteur et la date (`validated_by`, `validated_at`) : la feuille de présence est terminée et les inscrits non renseignés deviennent absents. Annulation, rattrapage et activités hebdomadaires : [0016](decisions/0016-creneaux-hebdomadaires-et-cours-annules.md) ; une séance annulée ne se pointe pas.
 - Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour. `status` vaut `present`, `absent`, `no_class`, `cancelled` ou `NULL` (non renseigné).
 - Les identifiants des sessions et des présences sont **déterministes** (UUID v5 de créneau + date, puis de session + inscription) : deux appareils hors ligne produisent les mêmes.
-- Les inscrits d'une session sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite, quel que soit son rôle.
+- Les inscrits d'une session sont ceux de son créneau au moment de la feuille de présence ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille de présence d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille de présence d'un créneau seulement si elle y est inscrite, quel que soit son rôle.
 - Les **non-inscrits présents** (cahier § 11) sont des lignes libres de `guest_attendances` (nom, prénom, commentaire) rattachées à la session. Ils n'entrent pas dans `people`, car ils ne sont pas forcément des contacts Peps'up.
 - L'**effacement RGPD** d'une personne se fait par anonymisation de sa ligne `people`, pas par suppression : les statistiques de présence restent justes.
 - Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (`SyncService`) ; la PWA n'est qu'une commodité. Écriture : animateurs et référents de l'activité seulement ; lecture seule : correspondants de l'activité et administrateur.
+
+La **préparation de la saison suivante** ([0017](decisions/0017-preparation-de-la-saison.md)) passe par une API en ligne (`/api/season…`), hors synchronisation : rien n'en est gardé sur l'appareil.
 
 ## Hébergement visé
 
@@ -224,4 +226,4 @@ VPS du foyer géré par le président : PHP **8.5.14** disponible par site (le d
 
 ## À venir
 
-Adaptation de la PWA aux créneaux et aux rôles par activité ([0011](decisions/0011-roles-par-activite-et-historique.md)), administration PHP (tableau de bord, configuration dont l'attribution des rôles, relances), écran de pointage, correction et trace des modifications, export, copie des sauvegardes hors du serveur, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](../cahier-des-charges/README.md#12-état-davancement).
+Administration PHP (tableau de bord, configuration dont l'attribution des rôles, relances), consultation de la trace des corrections, copie des sauvegardes hors du serveur, puis communication avec le CA et suivi des demandes. État détaillé par rapport au cahier : [§ 12](../cahier-des-charges/README.md#12-état-davancement).

@@ -32,7 +32,7 @@ async function save() {
 </script>
 
 <template>
-  <UModal v-model:open="open" title="Séance annulée" description="Aucun appel ne sera attendu. Vous pourrez revenir en arrière.">
+  <UModal v-model:open="open" title="Séance annulée" description="Aucune feuille de présence ne sera attendue. Vous pourrez revenir en arrière.">
     <slot />
     <template #body>
       <form id="cancel-session" class="grid gap-4" @submit.prevent="save">

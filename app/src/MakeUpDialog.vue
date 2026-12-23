@@ -33,7 +33,7 @@ async function save() {
 </script>
 
 <template>
-  <UModal v-model:open="open" title="Programmer le rattrapage" description="L’appel s’y fera comme d’habitude.">
+  <UModal v-model:open="open" title="Programmer le rattrapage" description="Sa feuille de présence se remplira comme d’habitude.">
     <UButton size="xl" icon="i-lucide-calendar-plus">Programmer le rattrapage</UButton>
     <template #body>
       <form id="make-up" class="grid gap-4" @submit.prevent="save">
