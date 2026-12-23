@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHead from '../PageHead.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { api } from '../api/client'
 import { following, type Season, type Seasons } from '../season'
@@ -51,8 +52,9 @@ function activate() {
 </script>
 
 <template>
-  <UButton :to="{ name: 'account' }" variant="link" color="neutral" icon="i-lucide-arrow-left" class="-ml-2">Compte</UButton>
-  <h1 class="mb-4 text-2xl font-bold">Saison</h1>
+  <PageHead :to="{ name: 'account' }" label="Compte" title="Saison">
+    <h1 class="mb-4 text-2xl font-bold">Saison</h1>
+  </PageHead>
   <p v-if="!sync.online" class="text-muted">La préparation d’une saison demande une connexion.</p>
   <div v-else-if="seasons" class="grid max-w-xl gap-4">
     <section v-if="seasons.active" class="rounded-xl border border-default bg-default px-3 py-3">

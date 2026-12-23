@@ -16,7 +16,9 @@ sync.start()
     <AppNav v-if="session.isAuthenticated && $route.meta.auth" />
     <div class="min-w-0 flex-1" :class="{ 'max-md:pb-20': session.isAuthenticated && $route.meta.auth && !$route.meta.focus }">
     <header class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-default bg-default px-4 pt-[calc(.5rem+env(safe-area-inset-top))] pb-2">
-      <strong class="flex items-center gap-2 text-primary">
+      <!-- Retour et titre de l'écran (PageHead), à la place de la marque quand le haut de la page a défilé. -->
+      <div id="page-bar" class="peer flex min-w-0 flex-1 items-center gap-1 empty:hidden" />
+      <strong class="flex h-8 items-center gap-2 text-primary peer-[:not(:empty)]:hidden">
         <img src="/icon.svg" alt="" class="size-8">
         Relais Asso
       </strong>

@@ -30,6 +30,7 @@ L'application dit **feuille de présence**, pas « appel » : la feuille se remp
 Communs à toutes les fonctions de l'application :
 
 - **En-tête** toujours visible pendant le défilement : icône et nom de l'application, état de la connexion et saisies en attente.
+- **Retour au défilement** (règle de tous les écrans qui ont un lien de retour) : quand le haut de la page sort de l'écran, l'en-tête montre sur une ligne la flèche de retour et le titre, à la place de la marque. La feuille de présence y ajoute la date de la séance. Composant `app/src/PageHead.vue`.
 - **Menu principal** en bas sur téléphone, à gauche à partir de 768 px. L'onglet actif a une pastille pleine et un libellé en gras. Le menu est masqué sur téléphone pendant la saisie d'une feuille de présence.
 
 | Onglet | Contenu |
