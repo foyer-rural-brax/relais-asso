@@ -236,6 +236,11 @@ foreach ($weeks as $rank => $date) {
     }
 }
 
+// Une personne venue essayer le dernier cours de gym (cahier § 11).
+$pdo->exec("INSERT OR IGNORE INTO guest_attendances (id, session_id, first_name, last_name, comment, created_at)
+    SELECT 'demo-guest', id, 'Zoé', 'Lambert', 'Vient tester', created_at FROM sessions
+    WHERE slot_id = 's-gym' ORDER BY date DESC LIMIT 1");
+
 // Les appels passés sont créés déjà validés : leurs présences ne sont pas des corrections.
 $pdo->exec("DELETE FROM attendance_history WHERE id > $traced");
 $pdo->commit();

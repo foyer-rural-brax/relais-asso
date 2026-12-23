@@ -21,6 +21,8 @@ final class SyncService
     private const ACTIVE_SEASON = "(SELECT id FROM seasons WHERE status = 'active')";
 
     private const REASON_MAX = 200;
+    private const NAME_MAX = 100;
+    private const COMMENT_MAX = 200;
     private const STATUSES = ['present', 'absent', 'no_class', 'cancelled'];
 
     public function __construct(private PDO $pdo) {}
@@ -84,6 +86,9 @@ final class SyncService
             'attendances' => $q("SELECT t.id, t.session_id AS sessionId, t.enrollment_id AS enrollmentId, t.status, t.made_up_on AS madeUpOn
                     FROM attendances t JOIN sessions x ON x.id = t.session_id JOIN slots s ON s.id = x.slot_id
                     JOIN activities a ON a.id = s.activity_id $slotWhere"),
+            'guests' => $q("SELECT g.id, g.session_id AS sessionId, g.first_name AS firstName, g.last_name AS lastName, g.comment
+                    FROM guest_attendances g JOIN sessions x ON x.id = g.session_id JOIN slots s ON s.id = x.slot_id
+                    JOIN activities a ON a.id = s.activity_id $slotWhere ORDER BY g.created_at"),
         ];
     }
 
@@ -109,6 +114,8 @@ final class SyncService
                 'session.validate' => $this->validateSession($user, $p, $now),
                 'session.cancel' => $this->cancelSession($user, $p, $now),
                 'session.restore' => $this->restoreSession($user, $p),
+                'guest.upsert' => $this->upsertGuest($user, $p, $now),
+                'guest.delete' => $this->deleteGuest($user, $p),
                 default => false,
             };
             $ok ? $applied++ : $rejected[] = (string) ($item['id'] ?? '');
@@ -335,6 +342,63 @@ final class SyncService
                updated_at = excluded.updated_at, updated_by = excluded.updated_by'
         )->execute([$id, $sessionId, $enrollmentId, $status, $madeUpOn, $now, $user['id']]);
         return true;
+    }
+
+    /**
+     * Personne présente mais non inscrite (cahier § 11) : nom et commentaire, sans coordonnées, hors du référentiel.
+     * Un rejeu ne modifie rien.
+     *
+     * @param array{id:string} $user
+     * @param array<string,mixed> $p
+     */
+    private function upsertGuest(array $user, array $p, string $now): bool
+    {
+        $id = $p['id'] ?? null;
+        $sessionId = $p['sessionId'] ?? null;
+        $first = $this->text($p['firstName'] ?? null, self::NAME_MAX);
+        $last = $this->text($p['lastName'] ?? null, self::NAME_MAX);
+        $comment = $this->text($p['comment'] ?? '', self::COMMENT_MAX);
+        if (!is_string($id) || !is_string($sessionId) || !$first || !$last || $comment === null) {
+            return false;
+        }
+        $st = $this->pdo->prepare('SELECT slot_id FROM sessions WHERE id = ? AND cancelled_at IS NULL');
+        $st->execute([$sessionId]);
+        $slotId = $st->fetchColumn();
+        if ($slotId === false || !$this->canWrite($user, $slotId)) {
+            return false;
+        }
+        $this->pdo->prepare('INSERT OR IGNORE INTO guest_attendances (id, session_id, first_name, last_name, comment, created_at)
+            VALUES (?,?,?,?,?,?)')->execute([$id, $sessionId, $first, $last, $comment, $now]);
+        // Un identifiant déjà pris par une autre séance n'est pas une réussite.
+        $st = $this->pdo->prepare('SELECT 1 FROM guest_attendances WHERE id = ? AND session_id = ?');
+        $st->execute([$id, $sessionId]);
+        return (bool) $st->fetchColumn();
+    }
+
+    /** Retire une saisie faite par erreur. Déjà retirée : rien à faire. @param array{id:string} $user @param array<string,mixed> $p */
+    private function deleteGuest(array $user, array $p): bool
+    {
+        $id = $p['id'] ?? null;
+        if (!is_string($id)) {
+            return false;
+        }
+        $st = $this->pdo->prepare('SELECT x.slot_id FROM guest_attendances g JOIN sessions x ON x.id = g.session_id WHERE g.id = ?');
+        $st->execute([$id]);
+        $slotId = $st->fetchColumn();
+        if ($slotId === false) {
+            return true;
+        }
+        if (!$this->canWrite($user, $slotId)) {
+            return false;
+        }
+        $this->pdo->prepare('DELETE FROM guest_attendances WHERE id = ?')->execute([$id]);
+        return true;
+    }
+
+    /** Texte sans espaces autour, ou null s'il n'est pas un texte ou dépasse la longueur admise. */
+    private function text(mixed $value, int $max): ?string
+    {
+        return is_string($value) && mb_strlen(trim($value)) <= $max ? trim($value) : null;
     }
 
     /** @param list<mixed> $args @return list<array<string,mixed>> */

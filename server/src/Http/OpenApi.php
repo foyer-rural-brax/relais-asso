@@ -144,19 +144,22 @@ final class OpenApi
             ]),
             'Attendance' => $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'status' => $status,
                 'madeUpOn' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => "Rattrapage d'un cours annulé."]]),
+            'Guest' => $obj(['id' => $str, 'sessionId' => $str, 'firstName' => $str, 'lastName' => $str, 'comment' => $str]),
             'SyncPull' => $obj([
                 'calendar' => self::ref('Calendar'), 'activities' => $rows('Activity'), 'team' => $rows('TeamMember'), 'slots' => $rows('Slot'), 'enrollments' => $rows('Enrollment'),
                 'sessions' => $rows('Session'), 'attendances' => $rows('Attendance'),
+                'guests' => $rows('Guest'),
             ]),
             'SyncPushItem' => $obj([
                 'id' => ['type' => 'string', 'description' => "Identifiant de l'élément (UUID du client), repris dans `rejected`."],
-                'type' => ['type' => 'string', 'enum' => ['session.upsert', 'attendance.upsert', 'session.validate', 'session.cancel', 'session.restore']],
+                'type' => ['type' => 'string', 'enum' => ['session.upsert', 'attendance.upsert', 'session.validate', 'session.cancel', 'session.restore', 'guest.upsert', 'guest.delete']],
                 'payload' => [
-                    'description' => "`session.upsert` : {id, slotId, date, makesUpSessionId?} ; activité hebdomadaire : date = lundi. `attendance.upsert` : {id, sessionId, enrollmentId, status, madeUpOn?}. `session.validate` : {id de la session}, termine l'appel et passe les non renseignés à absent. `session.cancel` : {id de la session, reason?, toMakeUp?}, activités à jour fixe, motif de 200 caractères au plus. `session.restore` : {id de la session}, revient sur l'annulation. Idempotent. Les id sont des UUID v5 (voir docs/technique/architecture.md).",
+                    'description' => "`session.upsert` : {id, slotId, date, makesUpSessionId?} ; activité hebdomadaire : date = lundi. `attendance.upsert` : {id, sessionId, enrollmentId, status, madeUpOn?}. `session.validate` : {id de la session}, termine l'appel et passe les non renseignés à absent. `session.cancel` : {id de la session, reason?, toMakeUp?}, activités à jour fixe, motif de 200 caractères au plus. `session.restore` : {id de la session}, revient sur l'annulation. `guest.upsert` : {id, sessionId, firstName, lastName, comment?}, personne présente non inscrite ; `guest.delete` : {id}. Idempotent. Les id de séance et de présence sont des UUID v5 (voir docs/technique/architecture.md).",
                     'anyOf' => [
                         $obj(['id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date'], 'makesUpSessionId' => $str], ['id', 'slotId', 'date']),
                         $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'status' => $status, 'madeUpOn' => $str], ['id', 'sessionId', 'enrollmentId', 'status']),
                         $obj(['id' => $str, 'reason' => $str, 'toMakeUp' => ['type' => 'boolean']], ['id']),
+                        $obj(['id' => $str, 'sessionId' => $str, 'firstName' => $str, 'lastName' => $str, 'comment' => $str], ['id', 'sessionId', 'firstName', 'lastName']),
                     ],
                 ],
             ]),

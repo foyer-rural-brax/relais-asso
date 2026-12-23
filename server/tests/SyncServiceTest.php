@@ -404,6 +404,49 @@ final class SyncServiceTest extends TestCase
     }
 
     /** @return list<array{?string,?string,string}> ancienne valeur, nouvelle, auteur */
+    private function guest(array $override = []): array
+    {
+        return $this->item('guest.upsert', $override + ['id' => 'g1', 'sessionId' => 's1',
+            'firstName' => ' Zoé ', 'lastName' => 'Blanc', 'comment' => 'Vient tester']);
+    }
+
+    public function testGuestIsKeptOutOfPeopleAndReadByCorrespondent(): void
+    {
+        $people = $this->rows('people');
+        $res = $this->sync->push($this->user('ur'), [$this->session(), $this->guest(), $this->guest()]);
+        $this->assertSame(3, $res['applied'], 'un rejeu est accepté');
+        $this->assertSame(1, $this->rows('guest_attendances'));
+        $this->assertSame($people, $this->rows('people'));
+        $this->assertSame(
+            [['id' => 'g1', 'sessionId' => 's1', 'firstName' => 'Zoé', 'lastName' => 'Blanc', 'comment' => 'Vient tester']],
+            $this->sync->pull($this->user('uc'))['guests'],
+        );
+        $this->assertSame([], $this->sync->pull($this->user('u2'))['guests']);
+    }
+
+    public function testOnlyTheTeamAddsOrRemovesGuests(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session(), $this->guest()]);
+        foreach (['uc', 'u2', 'ua', 'ux'] as $who) {
+            $res = $this->sync->push($this->user($who), [$this->guest(['id' => 'g2']), $this->item('guest.delete', ['id' => 'g1'])]);
+            $this->assertSame(0, $res['applied'], $who);
+        }
+        $this->assertSame(1, $this->rows('guest_attendances'));
+        $delete = $this->item('guest.delete', ['id' => 'g1']);
+        $this->assertSame(2, $this->sync->push($this->user('u1'), [$delete, $delete])['applied']);
+        $this->assertSame(0, $this->rows('guest_attendances'));
+    }
+
+    public function testGuestNeedsAFullNameAndAHeldSession(): void
+    {
+        $u = $this->user('u1');
+        $this->sync->push($u, [$this->session()]);
+        $bad = [['firstName' => '  '], ['lastName' => null], ['comment' => str_repeat('a', 201)], ['sessionId' => 'inconnue']];
+        $this->assertSame(0, $this->sync->push($u, array_map($this->guest(...), $bad))['applied']);
+        $this->sync->push($u, [$this->item('session.cancel', ['id' => 's1'])]);
+        $this->assertSame(0, $this->sync->push($u, [$this->guest()])['applied']);
+    }
+
     private function history(): array
     {
         return $this->pdo->query('SELECT old_status, new_status, changed_by FROM attendance_history ORDER BY id')

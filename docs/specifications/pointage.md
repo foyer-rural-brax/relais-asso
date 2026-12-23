@@ -19,7 +19,7 @@ Vocabulaire : « séance » à l'écran, `session` dans le code ; une séance es
 | Faire l'appel | [#12](https://github.com/foyer-rural-brax/relais-asso/issues/12) | Démo du 7 janvier 2027 |
 | Consulter et corriger | [#13](https://github.com/foyer-rural-brax/relais-asso/issues/13) | Démo du 7 janvier 2027 |
 | Séance annulée | [#14](https://github.com/foyer-rural-brax/relais-asso/issues/14) | Démo du 7 janvier 2027 |
-| Non-inscrits présents | [#15](https://github.com/foyer-rural-brax/relais-asso/issues/15) | v2 |
+| Non-inscrits présents | [#15](https://github.com/foyer-rural-brax/relais-asso/issues/15) | Démo du 7 janvier 2027 |
 
 ## 3. Comportement
 
@@ -63,7 +63,9 @@ Une séance annulée peut être **à rattraper** : elle reste due tant qu'un rat
 
 ### 3.4 Non-inscrits présents
 
-Depuis la feuille : prénom, nom, commentaire (« vient tester », « va s'inscrire »). Aucune coordonnée. La personne n'entre pas dans le référentiel ; le correspondant peut la consulter.
+Depuis la feuille : prénom, nom, commentaire facultatif de 200 caractères au plus (« vient tester », « va s'inscrire »). Aucune coordonnée. La personne n'entre pas dans le référentiel et n'est pas comptée parmi les présents inscrits ; le correspondant peut la consulter.
+
+Réservé aux animateurs et référents, possible hors ligne, tant que la séance n'est ni annulée ni à venir. Une saisie faite par erreur se retire, après confirmation ; on ne la modifie pas *(proposé)*.
 
 ## 4. Écrans
 
@@ -96,6 +98,7 @@ Une séance non annulée et non validée compte comme un appel non terminé ; le
 ### Synchronisation
 
 - Identifiants déterministes (UUID v5) pour la séance (créneau + date) et la présence (séance + inscription) : `server/src/Sync/Ids.php` et `app/src/sync/ids.ts`.
+- `guest.upsert` et `guest.delete` ajoutent et retirent un non-inscrit ; la réception remplace la liste locale, sauf les saisies en attente.
 - `session.validate` termine l'appel. Ensuite, un « non renseigné » envoyé en retard vaut absent.
 - Un élément refusé reste sur l'appareil et est signalé ; il n'est pas renvoyé.
 - Une saisie lance l'envoi ; une réception ne remplace pas une saisie en attente.
@@ -128,4 +131,3 @@ Correction, annulation et non-inscrits : les critères de [#13](https://github.c
 3. Jusqu'à quand peut-on corriger un appel ?
 4. Peut-on faire l'appel à l'avance ?
 5. Deux animateurs pointent-ils réellement la même séance ?
-6. Les non-inscrits (prévus en v2) sont-ils nécessaires dès la première mise en service ?
