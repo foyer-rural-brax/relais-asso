@@ -121,14 +121,14 @@ Contrainte ajoutée le 21 décembre 2026, **à valider avec le président** :
 | Téléphone, tablette et ordinateur (§ 11) | À faire ; à vérifier sur chaque écran | `app/` |
 | Liste des activités de l'animateur (§ 3, écran 1) | **Fait** | `ActivitiesView` |
 | Appel et validation (§ 3, écran 2) | **Fait**, à essayer sur de vrais appareils | `CallView`, [pointage](../specifications/pointage.md) |
-| Correction d'appels précédents, séance annulée (§ 3) | À faire | |
+| Correction d'appels précédents, séance annulée (§ 3) | **Fait** | `SessionsView`, `CallView`, [pointage](../specifications/pointage.md) |
 | Commentaire pour les non-inscrits (§ 3, § 11) | À faire | |
 | Export de la liste des adhérents du cours (§ 3) | À faire | ⚠ demande l'e-mail et le téléphone, voir [ADR 0007](../technique/decisions/0007-donnees-minimales.md) |
 | Synchronisation Peps'up (§ 8) | Client et mapping faits | [pepsup.md](../technique/pepsup.md) ; **bloqué par la clé d'API** |
 | Tableau de bord administrateur (§ 4) | À faire | administration PHP |
 | Relances automatiques (§ 5) | À faire | cron |
 | Configuration par les administrateurs (§ 6) | À faire | administration PHP |
-| Archivage et traçabilité des corrections (§ 7) | Partiel | historique conservé et indépendant de Peps'up ([0011](../technique/decisions/0011-roles-par-activite-et-historique.md)) ; pas encore de trace des corrections (`attendances.updated_at` seulement) |
+| Archivage et traçabilité des corrections (§ 7) | Partiel | historique conservé et indépendant de Peps'up ([0011](../technique/decisions/0011-roles-par-activite-et-historique.md)) ; trace des corrections en base (`attendance_history`), sans écran de consultation |
 | Sauvegardes automatisées (§ 9, 10) | **Fait** sur le serveur ; copie hors serveur à organiser | `bin/db-backup.php`, `bin/db-restore.php`, [0012](../technique/decisions/0012-migrations-natives-et-sauvegardes.md), [deploiement.md](../deploiement.md) |
 | Plusieurs animateurs, créneaux, rôle correspondant (§ 11) | Modèle et droits côté serveur faits ; écrans et administration à faire | `activity_roles`, `slots`, [0011](../technique/decisions/0011-roles-par-activite-et-historique.md) |
 

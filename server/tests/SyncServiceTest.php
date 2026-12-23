@@ -402,4 +402,38 @@ final class SyncServiceTest extends TestCase
         $this->assertNull($sessions['r1']['makesUpSessionId']);
         $this->assertSame('s1', $sessions['r2']['makesUpSessionId']);
     }
+
+    /** @return list<array{?string,?string,string}> ancienne valeur, nouvelle, auteur */
+    private function history(): array
+    {
+        return $this->pdo->query('SELECT old_status, new_status, changed_by FROM attendance_history ORDER BY id')
+            ->fetchAll(PDO::FETCH_NUM);
+    }
+
+    public function testCorrectionsKeepTheReplacedValueAndItsAuthor(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session(), $this->mark(true)]);
+        $this->sync->push($this->user('u1'), [$this->item('session.validate', ['id' => 's1'])]);
+        $this->assertSame([], $this->history(), 'la première saisie et la validation ne sont pas des corrections');
+
+        $this->sync->push($this->user('ur'), [$this->mark(false)]);
+        $this->sync->push($this->user('ur'), [$this->mark(false)]);
+        $this->assertSame([['present', 'absent', 'ur']], $this->history(), 'un envoi rejoué n’ajoute rien');
+    }
+
+    public function testOverwrittenMarksAreTracedBeforeValidationToo(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session(), $this->mark(true)]);
+        $this->sync->push($this->user('ur'), [$this->mark(null)]);
+        $this->assertSame([['present', null, 'ur']], $this->history());
+    }
+
+    public function testMarkAddedAfterValidationIsTraced(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session(), $this->item('session.validate', ['id' => 's1'])]);
+        $this->pdo->exec("INSERT INTO enrollments (id,slot_id,person_id) VALUES ('mnew','sl1','ux')");
+        $this->sync->push($this->user('u1'), [$this->item('attendance.upsert',
+            ['id' => 'anew', 'sessionId' => 's1', 'enrollmentId' => 'mnew', 'status' => 'present'])]);
+        $this->assertSame([[null, 'present', 'u1']], $this->history());
+    }
 }
