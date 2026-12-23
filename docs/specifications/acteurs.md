@@ -62,6 +62,7 @@ Règles :
 | Être prévenu d'une session sans appel | ✔ (relance) | ✔ (relance) | ✔ (information) | ✔ |
 | Tableau de bord global, configuration | ✘ | ✘ | ✘ | ✔ |
 | Attribuer les rôles aux personnes | ✘ | ✘ | ✘ | ✔ |
+| Ouvrir et activer une saison | ✘ | ✘ | ✘ | ✔ |
 
 Les droits sont vérifiés **côté serveur** à chaque lecture et écriture (voir [architecture](../technique/architecture.md#conception-de-la-présence)). La PWA n'est qu'une commodité d'affichage.
 

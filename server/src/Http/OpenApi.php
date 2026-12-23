@@ -62,7 +62,7 @@ final class OpenApi
             ],
             'security' => [['apiKey' => []], ['deviceCookie' => []]],
             'tags' => [
-                ['name' => 'Système'], ['name' => 'Authentification'], ['name' => 'Données'],
+                ['name' => 'Système'], ['name' => 'Authentification'], ['name' => 'Données'], ['name' => 'Saisons'],
             ],
         ];
     }
@@ -110,6 +110,13 @@ final class OpenApi
                 'current' => ['type' => 'boolean', 'description' => "Vrai pour l'appareil qui fait la requête."]])],
             'DeviceRevoke' => $obj(['id' => ['type' => 'integer']]),
             'MemberExportRequest' => $obj(['activityId' => $str]),
+            'Season' => $obj(['id' => $str, 'label' => $str, 'startsOn' => ['type' => 'string', 'format' => 'date'],
+                'endsOn' => ['type' => 'string', 'format' => 'date'],
+                'slots' => ['type' => 'object', 'description' => 'Administrateur, saison en préparation : nombre de créneaux par état.']],
+                ['id', 'label', 'startsOn', 'endsOn']),
+            'SeasonOverview' => $obj(['active' => ['anyOf' => [self::ref('Season'), ['type' => 'null']]],
+                'preparation' => ['anyOf' => [self::ref('Season'), ['type' => 'null']]]]),
+            'SeasonOpen' => $obj(['label' => $str, 'startsOn' => ['type' => 'string', 'format' => 'date'], 'endsOn' => ['type' => 'string', 'format' => 'date']]),
             'Activity' => $obj(['id' => $str, 'name' => $str, 'category' => $str, 'description' => $str,
                 'recurrence' => ['type' => 'string', 'enum' => ['fixed', 'weekly'], 'description' => 'weekly : sans jour ni heure, une session par semaine.'],
                 'runsSchoolHolidays' => ['type' => 'boolean'], 'runsPublicHolidays' => ['type' => 'boolean']]),

@@ -54,6 +54,10 @@ function logout() {
   <h1 class="text-2xl font-bold">Compte</h1>
   <p class="mb-4 text-muted">{{ session.me?.name }}</p>
 
+  <UButton v-if="session.me?.isAdmin" :to="{ name: 'season' }" size="xl" variant="outline" icon="i-lucide-calendar-range" class="mb-6">
+    Saison
+  </UButton>
+
   <section class="mb-6" aria-label="Mes appareils">
     <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Mes appareils</h2>
     <p v-if="!sync.online" class="text-muted">La liste des appareils demande une connexion.</p>
