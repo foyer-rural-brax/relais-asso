@@ -12,6 +12,8 @@ use RelaisAsso\Http\Request;
 use RelaisAsso\Http\Response;
 use RelaisAsso\Http\Route;
 use RelaisAsso\Http\SwaggerUi;
+use RelaisAsso\Season\Refused;
+use RelaisAsso\Season\SeasonService;
 use RelaisAsso\Sync\SyncService;
 
 /**
@@ -88,6 +90,26 @@ final class Kernel
                 body: 'DeviceRevoke',
                 description: "Chacun révoque ses appareils ; un administrateur, ceux de n'importe qui.",
                 responses: [204 => ['description' => 'Révoqué'], 404 => ['description' => "Appareil inconnu, déjà révoqué ou d'une autre personne", 'schema' => 'Error']]),
+            new Route('GET', '/season', 'Saisons', 'Saison active et saison en préparation',
+                fn(Request $r, ?array $user) => Response::json((new SeasonService($this->pdo))->overview($user)),
+                responses: [200 => ['description' => 'Saisons', 'schema' => 'SeasonOverview']]),
+            new Route('POST', '/season/open', 'Saisons', 'Ouvre la saison suivante en préparation',
+                function (Request $r, ?array $user): Response {
+                    (new SeasonService($this->pdo))->open($user, $r->json);
+                    return new Response(204);
+                },
+                body: 'SeasonOpen', description: 'Administrateurs. Les rôles de la saison active sont recopiés ; les créneaux ne le sont pas.',
+                responses: [204 => ['description' => 'Ouverte'], 400 => ['description' => 'Libellé ou dates invalides', 'schema' => 'Error'],
+                    403 => ['description' => "Rôle insuffisant, ou clé d'API en lecture seule", 'schema' => 'Error'],
+                    409 => ['description' => 'Déjà une saison en préparation, ou libellé pris', 'schema' => 'Error']]),
+            new Route('POST', '/season/activate', 'Saisons', 'Active la saison en préparation',
+                function (Request $r, ?array $user): Response {
+                    (new SeasonService($this->pdo))->activate($user);
+                    return new Response(204);
+                },
+                description: "Administrateurs. La saison active est close ; seuls les créneaux validés de la nouvelle servent. Sans retour possible.",
+                responses: [204 => ['description' => 'Activée'], 403 => ['description' => "Rôle insuffisant, ou clé d'API en lecture seule", 'schema' => 'Error'],
+                    409 => ['description' => 'Aucune saison en préparation, ou aucun créneau validé', 'schema' => 'Error']]),
             new Route('GET', '/sync/pull', 'Données', 'Référentiel visible par la personne',
                 fn(Request $r, ?array $user) => Response::json($this->sync->pull($user)),
                 description: "Activités, créneaux, inscriptions (y compris terminées), sessions et présences du périmètre de la personne : toutes pour un administrateur, celles de ses rôles sinon.",
@@ -152,6 +174,8 @@ final class Kernel
                 }
             }
             return ($route->handler)($r, $user);
+        } catch (Refused $e) {
+            return Response::error($e->getCode(), $e->getMessage());
         } catch (\Throwable $e) {
             error_log($e::class . ': ' . $e->getMessage());
             return Response::error(500, 'Erreur interne');

@@ -48,6 +48,8 @@ stateDiagram-v2
 
 **Droits sur la saison en préparation** : l'animateur, le référent et le correspondant définissent les créneaux de l'activité ; seul le correspondant les valide, y compris ceux qu'il a saisis ; l'administrateur peut tout faire. La création d'une activité est réservée à l'administrateur. Le correspondant reste en lecture seule sur les présences.
 
+**Mise en œuvre** : l'administrateur ouvre et active la saison depuis l'écran « Saison » de l'application (API `/api/season`). L'activation exige au moins un créneau validé et ne se défait pas.
+
 ## Conséquences
 
 - Le correspondant n'est plus en simple lecture : [acteurs](../../specifications/acteurs.md) et [0011](0011-roles-par-activite-et-historique.md) sont à mettre à jour.
