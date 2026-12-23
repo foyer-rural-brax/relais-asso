@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { localDate, markAllPresent, sheet, toggle, validate } from '../call/call'
+import { localDate, markAllPresent, restoreSession, sheet, toggle, validate } from '../call/call'
+import CancelDialog from '../CancelDialog.vue'
 import { db } from '../db/schema'
 import { useSession } from '../stores/session'
 import { useLive } from '../useLive'
@@ -11,8 +12,9 @@ const activityId = route.params.activityId as string
 const canWrite = computed(() => useSession().canWrite(activityId))
 const slotId = route.params.slotId as string
 const date = route.params.date as string
-// L'adresse peut être saisie à la main : pas d'appel à l'avance.
-const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= localDate()
+// L'adresse peut être saisie à la main. Une séance à venir n'a pas d'appel : on peut seulement l'annuler.
+const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date)
+const future = date > localDate()
 const longDate = new Date(`${date}T12:00:00`)
   .toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const error = ref('')
@@ -29,7 +31,10 @@ const { data: current } = useLive(() => null, async () => {
     db.enrollments.where('slotId').equals(slotId).toArray(),
     row ? db.attendances.where('sessionId').equals(row.id).toArray() : [],
   ])
-  return { lines: sheet(enrollments, attendances), validated: Boolean(row?.validatedAt) }
+  return {
+    lines: sheet(enrollments, attendances), validated: Boolean(row?.validatedAt),
+    cancelled: Boolean(row?.cancelledAt), reason: row?.cancelReason ?? '',
+  }
 })
 
 const counts = computed(() => {
@@ -74,13 +79,21 @@ async function save(action: () => Promise<void>) {
         <h1 class="text-xl font-bold sm:text-2xl">{{ activity.row?.name }}</h1>
         <p class="text-sm text-muted first-letter:uppercase">{{ longDate }} · {{ activity.slot?.startTime }} {{ activity.slot?.label }}</p>
       </div>
-      <UBadge v-if="current?.lines.length" size="lg" variant="subtle" :color="current.validated ? 'success' : 'neutral'"
+      <UBadge v-if="current?.lines.length && !current.cancelled && !future" size="lg" variant="subtle" :color="current.validated ? 'success' : 'neutral'"
         :icon="current.validated ? 'i-lucide-circle-check' : 'i-lucide-pencil'">
         {{ current.validated ? 'Appel terminé' : 'Appel en cours' }}<template v-if="!canWrite"> · lecture seule</template>
       </UBadge>
     </div>
     <template v-if="current">
-        <p v-if="current.lines.length === 0">Aucun inscrit sur ce créneau.</p>
+        <UAlert v-if="current.cancelled" color="neutral" variant="subtle" icon="i-lucide-ban" title="Séance annulée"
+          :description="current.reason || 'Aucun appel attendu.'" class="mb-3" />
+        <UButton v-if="current.cancelled && canWrite" size="xl" variant="outline" icon="i-lucide-undo-2"
+          @click="save(() => restoreSession(slotId, date))">
+          Rétablir la séance
+        </UButton>
+        <template v-if="current.cancelled" />
+        <p v-else-if="future">Séance à venir : l’appel se fera le jour même.</p>
+        <p v-else-if="current.lines.length === 0">Aucun inscrit sur ce créneau.</p>
         <template v-else>
           <dl class="mb-3 grid grid-cols-3 divide-x divide-default rounded-xl border border-default bg-default py-2 text-center" aria-live="polite">
             <div v-for="t in tiles" :key="t.label" class="flex flex-col-reverse px-1">
@@ -122,6 +135,11 @@ async function save(action: () => Promise<void>) {
             </p>
           </div>
         </template>
+        <UAlert v-if="error && (current.cancelled || future)" color="error" variant="subtle" :description="error" class="mt-3" />
+        <CancelDialog v-if="canWrite && !current.cancelled"
+          :options="[{ slotId, date, label: `${longDate} · ${activity.slot?.startTime}` }]">
+          <UButton variant="ghost" color="neutral" icon="i-lucide-ban" class="mt-3">La séance n’a pas lieu</UButton>
+        </CancelDialog>
     </template>
   </template>
 </template>

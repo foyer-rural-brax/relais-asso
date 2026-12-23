@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, type Enrollment } from '../db/schema'
-import { lastOccurrence, markAllPresent, occurrences, sheet, toggle, validate } from './call'
+import { callState, cancelSession, lastOccurrence, markAllPresent, occurrences, restoreSession, sheet, toggle, upcoming, validate } from './call'
 
 const enrolled = (id: string, lastName: string, leftAt: string | null = null): Enrollment =>
   ({ id, slotId: 'sl1', personId: id, firstName: 'A', lastName, leftAt })
@@ -64,5 +64,26 @@ describe('appel', () => {
     await toggle('sl1', '2027-01-07', 'e1')
     await markAllPresent('sl1', '2027-01-07', ['e1', 'e2'])
     expect((await lines()).map((l) => l.present)).toEqual([true, true])
+  })
+})
+
+describe('séance annulée', () => {
+  it('propose les prochaines séances, sans celle du jour ni les jours fermés', () => {
+    // 2027-01-07 est un jeudi (4).
+    const list = upcoming([slot('jeu', 4), slot('mar', 2)], '2027-01-07', 2, (_, date) => date === '2027-01-12')
+    expect(list.map((o) => `${o.slot.id} ${o.date}`)).toEqual(['jeu 2027-01-14', 'mar 2027-01-19', 'jeu 2027-01-21'])
+  })
+
+  it('se déclare hors ligne, avec son motif, puis se rétablit sans perdre les marques', async () => {
+    await toggle('sl1', '2027-01-07', 'e1')
+    await cancelSession('sl1', '2027-01-07', '  Salle fermée ')
+    const [session] = await db.sessions.toArray()
+    expect(callState(session, await db.attendances.toArray())).toBe('cancelled')
+    expect(session!.cancelReason).toBe('Salle fermée')
+
+    await restoreSession('sl1', '2027-01-07')
+    expect(callState((await db.sessions.toArray())[0], await db.attendances.toArray())).toBe('started')
+    const queued = await db.outbox.orderBy('createdAt').toArray()
+    expect(queued.map((i) => i.type)).toEqual(['session.upsert', 'attendance.upsert', 'session.cancel', 'session.restore'])
   })
 })

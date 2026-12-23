@@ -294,4 +294,40 @@ final class SyncServiceTest extends TestCase
         $this->assertSame(0, $res['applied']);
         $this->assertSame(0, $this->rows('attendances'));
     }
+
+    private function cancelled(): array
+    {
+        return $this->sync->pull($this->user('u1'))['sessions'][0];
+    }
+
+    public function testCancelThenRestoreKeepsMarks(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session(), $this->mark(true)]);
+        $res = $this->sync->push($this->user('ur'), [$this->item('session.cancel', ['id' => 's1', 'reason' => ' Salle fermée '])]);
+        $this->assertSame(1, $res['applied']);
+        $this->assertNotNull($this->cancelled()['cancelledAt']);
+        $this->assertSame('Salle fermée', $this->cancelled()['cancelReason']);
+
+        // Annulée : aucun pointage ni validation.
+        $late = $this->sync->push($this->user('u1'), [$this->mark(false), $this->item('session.validate', ['id' => 's1'])]);
+        $this->assertSame(0, $late['applied']);
+        $this->assertSame(['m1' => 1], $this->marks());
+
+        $this->assertSame(1, $this->sync->push($this->user('u1'), [$this->item('session.restore', ['id' => 's1'])])['applied']);
+        $this->assertNull($this->cancelled()['cancelledAt']);
+        $this->assertSame('', $this->cancelled()['cancelReason']);
+        $this->assertSame(['m1' => 1], $this->marks());
+    }
+
+    public function testOnlyAnimatorsAndReferentsCancel(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session()]);
+        foreach (['uc', 'ua', 'u2', 'ux'] as $user) {
+            $res = $this->sync->push($this->user($user), [$this->item('session.cancel', ['id' => 's1'])]);
+            $this->assertSame(0, $res['applied'], $user);
+        }
+        $this->assertNull($this->cancelled()['cancelledAt']);
+        $long = $this->item('session.cancel', ['id' => 's1', 'reason' => str_repeat('é', 201)]);
+        $this->assertSame(0, $this->sync->push($this->user('u1'), [$long, $this->item('session.cancel', ['id' => 'inconnue'])])['applied']);
+    }
 }

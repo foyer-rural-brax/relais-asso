@@ -134,6 +134,8 @@ final class OpenApi
             'Session' => $obj([
                 'id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date'],
                 'validatedAt' => ['type' => ['string', 'null'], 'description' => 'Renseigné : appel terminé.'],
+                'cancelledAt' => ['type' => ['string', 'null'], 'description' => "Renseigné : la séance n'a pas eu lieu."],
+                'cancelReason' => ['type' => 'string', 'description' => "Motif de l'annulation, éventuellement vide."],
             ]),
             'Attendance' => $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => ['boolean', 'null'], 'description' => 'null = non renseigné.']]),
             'SyncPull' => $obj([
@@ -142,13 +144,13 @@ final class OpenApi
             ]),
             'SyncPushItem' => $obj([
                 'id' => ['type' => 'string', 'description' => "Identifiant de l'élément (UUID du client), repris dans `rejected`."],
-                'type' => ['type' => 'string', 'enum' => ['session.upsert', 'attendance.upsert', 'session.validate']],
+                'type' => ['type' => 'string', 'enum' => ['session.upsert', 'attendance.upsert', 'session.validate', 'session.cancel', 'session.restore']],
                 'payload' => [
-                    'description' => "`session.upsert` : {id, slotId, date}. `attendance.upsert` : {id, sessionId, enrollmentId, present}, present = true, false ou null (non renseigné). `session.validate` : {id de la session}, termine l'appel et passe les non renseignés à absent. Idempotent. Les id sont des UUID v5 (voir docs/technique/architecture.md).",
+                    'description' => "`session.upsert` : {id, slotId, date}. `attendance.upsert` : {id, sessionId, enrollmentId, present}, present = true, false ou null (non renseigné). `session.validate` : {id de la session}, termine l'appel et passe les non renseignés à absent. `session.cancel` : {id de la session, reason}, motif facultatif de 200 caractères au plus. `session.restore` : {id de la session}, revient sur l'annulation. Idempotent. Les id sont des UUID v5 (voir docs/technique/architecture.md).",
                     'anyOf' => [
                         $obj(['id' => $str, 'slotId' => $str, 'date' => ['type' => 'string', 'format' => 'date']]),
                         $obj(['id' => $str, 'sessionId' => $str, 'enrollmentId' => $str, 'present' => ['type' => ['boolean', 'null']]]),
-                        $obj(['id' => $str]),
+                        $obj(['id' => $str, 'reason' => $str], ['id']),
                     ],
                 ],
             ]),

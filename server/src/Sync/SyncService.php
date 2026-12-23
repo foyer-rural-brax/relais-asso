@@ -20,6 +20,8 @@ final class SyncService
     private const WRITE_ROLES = "('animateur','referent')";
     private const ACTIVE_SEASON = "(SELECT id FROM seasons WHERE status = 'active')";
 
+    private const REASON_MAX = 200;
+
     public function __construct(private PDO $pdo) {}
 
     /**
@@ -71,7 +73,8 @@ final class SyncService
                           c.first_name AS cFirstName, c.last_name AS cLastName, c.email AS cEmail, c.phone AS cPhone
                    FROM enrollments e JOIN slots s ON s.id = e.slot_id JOIN activities a ON a.id = s.activity_id
                    JOIN people p ON p.id = e.person_id LEFT JOIN people c ON c.id = p.contact_id $slotWhere")),
-            'sessions' => $q("SELECT x.id, x.slot_id AS slotId, x.date, x.validated_at AS validatedAt
+            'sessions' => $q("SELECT x.id, x.slot_id AS slotId, x.date, x.validated_at AS validatedAt,
+                                     x.cancelled_at AS cancelledAt, x.cancel_reason AS cancelReason
                               FROM sessions x JOIN slots s ON s.id = x.slot_id JOIN activities a ON a.id = s.activity_id $slotWhere"),
             'attendances' => array_map(
                 static fn(array $r): array => [...$r, 'present' => $r['present'] === null ? null : (bool) $r['present']],
@@ -103,6 +106,8 @@ final class SyncService
                 'session.upsert' => $this->upsertSession($user, $p, $now),
                 'attendance.upsert' => $this->upsertAttendance($user, $p, $now),
                 'session.validate' => $this->validateSession($user, $p, $now),
+                'session.cancel' => $this->cancelSession($user, $p, $now),
+                'session.restore' => $this->restoreSession($user, $p),
                 default => false,
             };
             $ok ? $applied++ : $rejected[] = (string) ($item['id'] ?? '');
@@ -188,6 +193,46 @@ final class SyncService
         $this->pdo->prepare('UPDATE sessions SET validated_at = ?, validated_by = ? WHERE id = ? AND validated_at IS NULL')
             ->execute([$now, $user['id'], $id]);
         return true;
+    }
+
+    /**
+     * La séance n'a pas eu lieu : plus d'appel attendu. Les présences déjà saisies sont conservées. Rejouer
+     * l'annulation garde le premier auteur ; le dernier motif reçu l'emporte.
+     *
+     * @param array{id:string} $user
+     * @param array<string,mixed> $p
+     */
+    private function cancelSession(array $user, array $p, string $now): bool
+    {
+        $id = $p['id'] ?? null;
+        $reason = $p['reason'] ?? '';
+        if (!is_string($id) || !is_string($reason) || mb_strlen($reason) > self::REASON_MAX || !$this->canWriteSession($user, $id)) {
+            return false;
+        }
+        $this->pdo->prepare('UPDATE sessions SET cancelled_at = COALESCE(cancelled_at, ?), cancelled_by = COALESCE(cancelled_by, ?),
+            cancel_reason = ? WHERE id = ?')->execute([$now, $user['id'], trim($reason), $id]);
+        return true;
+    }
+
+    /** @param array{id:string} $user @param array<string,mixed> $p */
+    private function restoreSession(array $user, array $p): bool
+    {
+        $id = $p['id'] ?? null;
+        if (!is_string($id) || !$this->canWriteSession($user, $id)) {
+            return false;
+        }
+        $this->pdo->prepare("UPDATE sessions SET cancelled_at = NULL, cancelled_by = NULL, cancel_reason = '', to_make_up = 0 WHERE id = ?")
+            ->execute([$id]);
+        return true;
+    }
+
+    /** @param array{id:string} $user */
+    private function canWriteSession(array $user, string $sessionId): bool
+    {
+        $st = $this->pdo->prepare('SELECT slot_id FROM sessions WHERE id = ?');
+        $st->execute([$sessionId]);
+        $slotId = $st->fetchColumn();
+        return $slotId !== false && $this->canWrite($user, $slotId);
     }
 
     /** @param array{id:string} $user @param array<string,mixed> $p */

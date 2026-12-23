@@ -25,13 +25,17 @@ export interface Enrollment extends Contact {
 }
 /** Une session = une date réelle d'un créneau (« séance » dans le cahier des charges). */
 /** validatedAt renseigné = appel terminé. */
-export interface Session { id: string; slotId: string; date: string; validatedAt?: string | null }
+/** cancelledAt renseigné = la séance n'a pas eu lieu. */
+export interface Session {
+  id: string; slotId: string; date: string; validatedAt?: string | null
+  cancelledAt?: string | null; cancelReason?: string
+}
 /** Une présence = une inscription à une session. present null = non renseigné. Id déterministe (sync/ids.ts). */
 export interface Attendance { id: string; sessionId: string; enrollmentId: string; present: boolean | null }
 /** File d'envoi : chaque mutation locale y est empilée jusqu'à acquittement du serveur. */
 export interface OutboxItem {
   id: string
-  type: 'session.upsert' | 'attendance.upsert' | 'session.validate'
+  type: 'session.upsert' | 'attendance.upsert' | 'session.validate' | 'session.cancel' | 'session.restore'
   /** Toujours un objet avec l'id de la ligne visée. */
   payload: unknown
   createdAt: number
