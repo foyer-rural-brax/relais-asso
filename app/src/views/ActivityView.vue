@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { DAYS, members, myPart, slotName, slotTime } from '../activity'
 import { runs, schoolHoliday } from '../calendar'
+import ExportMembers from '../ExportMembers.vue'
 import HolidayForm from '../HolidayForm.vue'
 import PersonTile from '../PersonTile.vue'
 import { localDate } from '../call/call'
@@ -150,7 +151,10 @@ const plural = (n: number) => `${n} inscrit${n > 1 ? 's' : ''}`
     <template v-else>
       <USelect v-if="data.slots.length > 1 && !weekly" v-model="filter" :items="filters" size="xl" aria-label="Créneau"
         class="mb-2 w-full sm:max-w-72" />
-      <p class="mb-2 text-sm text-muted">{{ othersLabel }}</p>
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-muted">{{ othersLabel }}</p>
+        <ExportMembers v-if="session.canWrite(activityId)" :activity-id="activityId" :name="data.activity.name" />
+      </div>
       <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="m in others" :key="m.personId"><PersonTile :person="m" /></li>
       </ul>

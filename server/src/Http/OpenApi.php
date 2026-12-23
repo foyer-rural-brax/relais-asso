@@ -109,6 +109,7 @@ final class OpenApi
                 'createdAt' => ['type' => 'string', 'format' => 'date-time'], 'lastSeenAt' => ['type' => 'string', 'format' => 'date-time'],
                 'current' => ['type' => 'boolean', 'description' => "Vrai pour l'appareil qui fait la requête."]])],
             'DeviceRevoke' => $obj(['id' => ['type' => 'integer']]),
+            'MemberExportRequest' => $obj(['activityId' => $str]),
             'Activity' => $obj(['id' => $str, 'name' => $str, 'category' => $str, 'description' => $str,
                 'recurrence' => ['type' => 'string', 'enum' => ['fixed', 'weekly'], 'description' => 'weekly : sans jour ni heure, une session par semaine.'],
                 'runsSchoolHolidays' => ['type' => 'boolean'], 'runsPublicHolidays' => ['type' => 'boolean']]),

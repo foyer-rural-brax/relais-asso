@@ -6,6 +6,7 @@ namespace RelaisAsso;
 use PDO;
 use RelaisAsso\Auth\AuthService;
 use RelaisAsso\Calendar\HolidaySettings;
+use RelaisAsso\Export\MemberExport;
 use RelaisAsso\Http\OpenApi;
 use RelaisAsso\Http\Request;
 use RelaisAsso\Http\Response;
@@ -96,6 +97,17 @@ final class Kernel
                 body: 'SyncPushRequest',
                 description: "Idempotent (clé = id fourni par le client, un UUID). Écriture réservée aux animateurs et référents de l'activité (le statut d'administrateur ne suffit pas) ; les éléments refusés sont listés dans `rejected` sans faire échouer le lot.",
                 responses: [200 => ['description' => 'Résultat', 'schema' => 'SyncPushResult']]),
+            new Route('POST', '/activities/members.csv', 'Données', "Exporte les adhérents d'une activité (CSV)",
+                function (Request $r, ?array $user): Response {
+                    $export = new MemberExport($this->pdo);
+                    if (!$export->canExport($user['id'], $r->str('activityId'))) {
+                        return Response::error(403, "Export réservé aux animateurs et aux référents de l'activité");
+                    }
+                    return new Response(200, $export->csv($r->str('activityId')), contentType: 'text/csv; charset=utf-8');
+                },
+                body: 'MemberExportRequest',
+                description: "Nom, prénom, e-mail, téléphone, personne à contacter et créneaux des inscrits actuels. Séparateur `;`, UTF-8 avec marque d'ordre. Fabriqué à la demande, jamais mis en cache.",
+                responses: [200 => ['description' => 'Fichier CSV'], 403 => ['description' => "Rôle insuffisant, ou clé d'API en lecture seule", 'schema' => 'Error']]),
             new Route('POST', '/activities/holidays', 'Données', 'Règle les séances pendant les vacances et les jours fériés',
                 function (Request $r, ?array $user): Response {
                     $settings = new HolidaySettings($this->pdo);
