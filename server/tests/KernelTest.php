@@ -58,6 +58,29 @@ final class KernelTest extends TestCase
         $this->assertSame(1, $push->body['applied']);
     }
 
+    public function testEachPersonSeesAndRevokesOnlyTheirDevices(): void
+    {
+        [$kernel] = $this->apiKernel();
+        $pdo = (new \ReflectionProperty($kernel, 'pdo'))->getValue($kernel);
+        $later = gmdate('c', time() + 3600);
+        $hash = static fn(string $t): string => hash_hmac('sha256', $t, 's');
+        $pdo->exec("INSERT INTO people (id,email,first_name,last_name,is_admin,created_at) VALUES ('ad','z@x.org','Z','Z',1,'2026-01-01')");
+        $add = $pdo->prepare("INSERT INTO devices (id,person_id,token_hash,label,created_at,last_seen_at,expires_at) VALUES (?,?,?,'UA','2026-01-01','2026-01-01',?)");
+        foreach ([[1, 'u1', 'phone'], [2, 'u1', 'tablet'], [3, 'ad', 'admin'], [4, 'ad', 'admin2']] as [$id, $who, $token]) {
+            $add->execute([$id, $who, $hash($token), $later]);
+        }
+        $call = static fn(string $method, string $path, string $token, array $json = []) =>
+            $kernel->handle(new Request($method, $path, $json, ['ra_device' => $token]));
+
+        $mine = $call('GET', '/api/devices', 'phone')->body;
+        $this->assertSame([1 => true, 2 => false], array_column($mine, 'current', 'id'));
+        $this->assertSame(404, $call('POST', '/api/devices/revoke', 'phone', ['id' => 3])->status);
+        $this->assertSame(204, $call('POST', '/api/devices/revoke', 'phone', ['id' => 2])->status);
+        $this->assertSame(401, $call('GET', '/api/me', 'tablet')->status);
+        $this->assertSame(204, $call('POST', '/api/devices/revoke', 'admin', ['id' => 1])->status);
+        $this->assertSame(401, $call('GET', '/api/me', 'phone')->status);
+    }
+
     public function testReadOnlyKeyCannotWrite(): void
     {
         [$kernel, $auth] = $this->apiKernel();

@@ -5,6 +5,7 @@ const ITEMS = [
   { section: 'call', to: { name: 'activities' }, label: 'Appel', icon: 'i-lucide-check-check' },
   { section: 'catalog', to: { name: 'catalog' }, label: 'Activités', icon: 'i-lucide-layout-grid' },
   { section: 'calendar', to: { name: 'calendar' }, label: 'Calendrier', icon: 'i-lucide-calendar-days' },
+  { section: 'account', to: { name: 'account' }, label: 'Compte', icon: 'i-lucide-circle-user' },
 ]
 const route = useRoute()
 </script>

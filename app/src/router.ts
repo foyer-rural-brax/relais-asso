@@ -10,6 +10,7 @@ export const router = createRouter({
     { path: '/appel/:activityId/:slotId/:date', name: 'call', component: () => import('./views/CallView.vue'), meta: { auth: true, section: 'call', focus: true } },
     { path: '/activites', name: 'catalog', component: () => import('./views/ActivitiesView.vue'), meta: { auth: true, section: 'catalog' } },
     { path: '/activites/:activityId', name: 'activity', component: () => import('./views/ActivityView.vue'), meta: { auth: true, section: 'catalog' } },
+    { path: '/compte', name: 'account', component: () => import('./views/AccountView.vue'), meta: { auth: true, section: 'account' } },
     { path: '/calendrier', name: 'calendar', component: () => import('./views/CalendarView.vue'), meta: { auth: true, section: 'calendar' } },
   ],
 })

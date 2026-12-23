@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { api } from '../api/client'
+import { db } from '../db/schema'
 
 export type Role = 'animateur' | 'referent' | 'correspondant'
 /** Rôles par activité, pour l'affichage : les droits réels sont vérifiés par le serveur. */
@@ -26,10 +27,12 @@ export const useSession = defineStore('session', {
       this.me = await api<Me>('/auth/verify', { method: 'POST', body: JSON.stringify({ email, code }) })
       localStorage.setItem('me', JSON.stringify(this.me))
     },
+    /** En ligne seulement : sinon le serveur garderait l'appareil connecté. Efface aussi les données gardées ici. */
     async logout() {
-      await api('/auth/logout', { method: 'POST' }).catch(() => undefined)
+      await api('/auth/logout', { method: 'POST' })
       this.me = null
       localStorage.removeItem('me')
+      await Promise.all(db.tables.map((table) => table.clear()))
     },
   },
 })

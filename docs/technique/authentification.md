@@ -26,7 +26,10 @@ sequenceDiagram
 1. **Demande de code** `POST /api/auth/request {email}` : si l'e-mail correspond à une personne active qui est administrateur ou tient un rôle sur une activité pour la saison active ou en préparation (un simple inscrit n'a pas de compte, [0011](decisions/0011-roles-par-activite-et-historique.md)), un code à 6 chiffres (valable 10 min, usage unique) est envoyé. La réponse est toujours `204`, que l'e-mail soit connu ou non (pas d'énumération).
 2. **Vérification** `POST /api/auth/verify {email, code}` : 5 essais maximum par code. En cas de succès, le serveur crée un **appareil** et pose un cookie `ra_device` (`HttpOnly; Secure; SameSite=Strict`).
 3. **Connexion longue** : jeton aléatoire de 256 bits ; seul son HMAC est stocké. Validité 90 jours, **prolongée à chaque usage**. Hors-ligne, l'app continue de fonctionner avec les données locales ; le jeton est revalidé à la prochaine synchro.
-4. **Déconnexion / révocation** : `POST /api/auth/logout` ou révocation d'un appareil par l'admin (`devices.revoked_at`).
+4. **Déconnexion / révocation** (`devices.revoked_at`) :
+   - La page « Compte » liste les appareils connectés (`GET /api/devices`) et en révoque un autre (`POST /api/devices/revoke`). L'accès est coupé au prochain échange avec le serveur ; les données déjà présentes sur l'appareil révoqué y restent.
+   - « Se déconnecter » (`POST /api/auth/logout`, en ligne) efface aussi les données gardées sur l'appareil, après avertissement s'il reste des saisies non envoyées.
+   - Un administrateur révoque l'appareil de n'importe qui par la même route, ou par `php bin/devices.php list email` puis `revoke ID`.
 
 ## Clés d'API (agents et scripts)
 

@@ -106,7 +106,7 @@ final class AuthService
         $this->pdo->prepare(
             'INSERT INTO devices (person_id, token_hash, label, created_at, last_seen_at, expires_at) VALUES (?,?,?,?,?,?)'
         )->execute([
-            $user['id'], $this->hash($token), mb_substr($userAgent, 0, 120),
+            $user['id'], $this->hash($token), mb_substr($userAgent, 0, 250), // assez pour reconnaître le navigateur
             $this->iso($this->now()), $this->iso($this->now()),
             $this->iso($this->now() + $this->deviceTtlDays * 86400),
         ]);
@@ -212,6 +212,27 @@ final class AuthService
     {
         $this->pdo->prepare('UPDATE devices SET revoked_at = ? WHERE token_hash = ?')
             ->execute([$this->iso($this->now()), $this->hash($token)]);
+    }
+
+    /**
+     * Les appareils encore connectés d'une personne, le dernier utilisé en tête. `current` désigne celui du jeton donné.
+     *
+     * @return list<array{id:int,label:?string,createdAt:string,lastSeenAt:string,current:bool}>
+     */
+    public function devices(string $personId, string $token = ''): array
+    {
+        $st = $this->pdo->prepare('SELECT id, label, created_at AS createdAt, last_seen_at AS lastSeenAt, token_hash = ? AS current
+            FROM devices WHERE person_id = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY last_seen_at DESC, id DESC');
+        $st->execute([$this->hash($token), $personId, $this->iso($this->now())]);
+        return array_map(static fn(array $d): array => [...$d, 'current' => (bool) $d['current']], $st->fetchAll());
+    }
+
+    /** Coupe l'accès d'un appareil. `$personId` limite à ses propres appareils ; null = n'importe lequel (administrateur). */
+    public function revokeDevice(int $id, ?string $personId = null): bool
+    {
+        $st = $this->pdo->prepare('UPDATE devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL AND person_id = COALESCE(?, person_id)');
+        $st->execute([$this->iso($this->now()), $id, $personId]);
+        return $st->rowCount() === 1;
     }
 
     /**
