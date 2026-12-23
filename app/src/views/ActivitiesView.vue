@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { localDate, missingCalls } from '../call/call'
+import { isClosed } from '../calendar'
 import { db } from '../db/schema'
 import { useSession } from '../stores/session'
 import { useLive } from '../useLive'
@@ -13,13 +15,15 @@ const session = useSession()
 const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 const { data, error } = useLive(() => null, async () => {
-  const [activities, slots, enrollments] = await Promise.all(
-    [db.activities.toArray(), db.slots.toArray(), db.enrollments.toArray()])
+  const [activities, slots, enrollments, sessions, calendar] = await Promise.all([db.activities.toArray(),
+    db.slots.toArray(), db.enrollments.toArray(), db.sessions.toArray(), db.calendar.get('current')])
   return activities
     .map((a) => {
       const own = new Set(slots.filter((s) => s.activityId === a.id).map((s) => s.id))
       const people = new Set(enrollments.filter((e) => own.has(e.slotId) && e.leftAt === null).map((e) => e.personId))
-      return { ...a, count: people.size }
+      const missing = missingCalls(slots.filter((s) => own.has(s.id)), sessions, localDate(),
+        (slot, date) => isClosed(date, slot, a, calendar)).length
+      return { ...a, count: people.size, missing }
     })
     // Tri en mémoire : `name` n'est pas un index IndexedDB.
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
@@ -60,6 +64,10 @@ const groups = computed(() => {
               <strong class="block truncate font-semibold">{{ a.name }}</strong>
               <span class="block text-sm text-muted">
                 {{ a.count }} adhérent{{ a.count > 1 ? 's' : '' }}<template v-if="!catalog && !a.canWrite"> · consultation</template>
+              </span>
+              <span v-if="!catalog && a.missing" class="flex items-center gap-1 text-sm font-semibold text-error">
+                <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" />
+                {{ a.missing }} appel{{ a.missing > 1 ? 's' : '' }} manquant{{ a.missing > 1 ? 's' : '' }}
               </span>
             </span>
             <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />

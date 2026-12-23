@@ -53,6 +53,8 @@ Cas particuliers :
 
 L'historique d'une activité liste les séances de la plus récente à la plus ancienne : date, créneau, nombre de présents et d'absents, ou « Annulée ». Ouvrir une séance affiche les personnes pointées à l'époque, même parties depuis. La correction suit les règles de 3.1 ; aucun délai limite n'est imposé tant que les règles de correction ne sont pas fixées *(proposé)*. Toute valeur remplacée est tracée (auteur, date de réception par le serveur, ancienne et nouvelle valeur), de même qu’une présence ajoutée à un appel terminé ; la première saisie ne l’est pas. La trace se consulte à partir de [#56](https://github.com/foyer-rural-brax/relais-asso/issues/56) (pas d’écran pour la démo).
 
+Un appel est **manquant** quand la séance est passée (la semaine, pour un cours hebdomadaire), non annulée et non validée. La liste des activités en donne le nombre sur les huit dernières semaines ; la liste des séances les signale (« Manquant », ou « Non terminé » s'il est commencé). Le correspondant les voit comme l'équipe ; il n'est prévenu qu'avec les relances ([#52](https://github.com/foyer-rural-brax/relais-asso/issues/52)).
+
 ### 3.3 Séance annulée
 
 « Déclarer une annulation » (liste des séances) ou « La séance n'a pas lieu » (feuille d'appel) : créneau, date (future admise), motif facultatif de 200 caractères au plus. Réservée aux animateurs et référents, possible hors ligne. Une séance annulée n'est pas un appel manquant et ne déclenche pas de relance. L'annulation est réversible ; les présences déjà saisies sont conservées mais exclues des statistiques *(proposé)*.

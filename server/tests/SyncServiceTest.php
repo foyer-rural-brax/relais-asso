@@ -447,6 +447,20 @@ final class SyncServiceTest extends TestCase
         $this->assertSame(0, $this->sync->push($u, [$this->guest()])['applied']);
     }
 
+    public function testCorrespondentReadsTheirActivityButWritesNothing(): void
+    {
+        $this->sync->push($this->user('u1'), [$this->session(), $this->mark(true)]);
+        $res = $this->sync->push($this->user('uc'), [
+            $this->session(), $this->mark(false), $this->item('session.validate', ['id' => 's1']),
+            $this->item('session.cancel', ['id' => 's1']), $this->item('session.restore', ['id' => 's1']),
+        ]);
+        $this->assertSame(0, $res['applied']);
+        $this->assertSame(['m1' => 1], $this->marks());
+        $pull = $this->sync->pull($this->user('uc'));
+        $this->assertSame(['act1'], array_column($pull['activities'], 'id'));
+        $this->assertSame(['s1'], array_column($pull['sessions'], 'id'));
+    }
+
     private function history(): array
     {
         return $this->pdo->query('SELECT old_status, new_status, changed_by FROM attendance_history ORDER BY id')

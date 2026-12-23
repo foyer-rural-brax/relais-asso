@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { slotTime } from '../activity'
-import { callState, dues, localDate, monday, occurrences, upcoming } from '../call/call'
+import { callState, dues, isMissing, localDate, monday, occurrences, RECENT_WEEKS, upcoming } from '../call/call'
 import CancelDialog from '../CancelDialog.vue'
 import { isClosed } from '../calendar'
 import { db, isWeekly } from '../db/schema'
@@ -13,7 +13,7 @@ const activityId = useRoute().params.activityId as string
 const today = localDate()
 const thisWeek = monday(today)
 const canWrite = computed(() => useSession().canWrite(activityId))
-const weeks = ref(8)
+const weeks = ref(RECENT_WEEKS)
 
 const { data } = useLive(() => weeks.value, async (span) => {
   const activity = await db.activities.get(activityId)
@@ -37,6 +37,7 @@ const { data } = useLive(() => weeks.value, async (span) => {
       absent: own.filter((m) => m.status === 'absent').length,
       makeUp: Boolean(session?.makesUpSessionId),
       state: callState(session, own),
+      missing: isMissing(slot, date, session, today),
       reason: session?.cancelReason ?? '',
     }
   })
@@ -52,6 +53,12 @@ const STATES = {
   started: { label: 'En cours', color: 'warning' as const, icon: 'i-lucide-pencil' },
   todo: { label: 'À faire', color: 'neutral' as const, icon: 'i-lucide-circle-dashed' },
   cancelled: { label: 'Annulée', color: 'neutral' as const, icon: 'i-lucide-ban' },
+}
+const MISSING = { label: 'Manquant', color: 'error' as const, icon: 'i-lucide-triangle-alert' }
+/** Un appel passé sans aucune saisie manque ; commencé, il n'est pas terminé. */
+function badge(state: keyof typeof STATES, missing: boolean) {
+  if (!missing) return STATES[state]
+  return state === 'todo' ? MISSING : { ...STATES.started, label: 'Non terminé' }
 }
 const longDate = (date: string) =>
   new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -106,7 +113,9 @@ const cancellable = computed(() => (data.value?.cancellable ?? []).map((o) => ({
               <template v-else-if="s.state !== 'todo'"> · {{ s.present }} P, {{ s.absent }} A</template>
             </span>
           </span>
-          <UBadge variant="subtle" :color="STATES[s.state].color" :icon="STATES[s.state].icon">{{ STATES[s.state].label }}</UBadge>
+          <UBadge variant="subtle" :color="badge(s.state, s.missing).color" :icon="badge(s.state, s.missing).icon">
+            {{ badge(s.state, s.missing).label }}
+          </UBadge>
           <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
         </RouterLink>
       </li>

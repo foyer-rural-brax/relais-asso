@@ -215,7 +215,7 @@ foreach ($students as $who) {
     $insert('enrollments', ['id' => "e-guitare-$who", 'slot_id' => 's-guitare', 'person_id' => $who]);
 }
 $weeks = [];
-for ($back = 1; count($weeks) < 3 && $back <= 12; $back++) {
+for ($back = 1; $back <= 8; $back++) { // la fenêtre des appels manquants
     $monday = $today->modify('monday this week')->modify("-$back weeks");
     $date = $monday->format('Y-m-d');
     $friday = $monday->modify('+4 days')->format('Y-m-d');
