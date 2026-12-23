@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, type Enrollment } from '../db/schema'
-import { callState, cancelSession, lastOccurrence, markAllPresent, occurrences, restoreSession, sheet, toggle, upcoming, validate } from './call'
+import { callState, cancelSession, dues, scheduleMakeUp, setStatus, lastOccurrence, markAllPresent, occurrences, restoreSession, sheet, toggle, upcoming, validate } from './call'
 
 const enrolled = (id: string, lastName: string, leftAt: string | null = null): Enrollment =>
   ({ id, slotId: 'sl1', personId: id, firstName: 'A', lastName, leftAt })
@@ -34,7 +34,7 @@ describe('feuille', () => {
   it('trie par nom et cache les partis jamais pointés', () => {
     const people = [enrolled('e2', 'Martin'), enrolled('e1', 'Durand'), enrolled('e3', 'Petit', '2026-11-01')]
     expect(sheet(people, []).map((l) => l.enrollment.id)).toEqual(['e1', 'e2'])
-    const past = [{ id: 'x', sessionId: 's', enrollmentId: 'e3', present: true }]
+    const past = [{ id: 'x', sessionId: 's', enrollmentId: 'e3', status: 'present' as const }]
     expect(sheet(people, past).map((l) => l.enrollment.id)).toEqual(['e1', 'e2', 'e3'])
   })
 })
@@ -42,9 +42,9 @@ describe('feuille', () => {
 describe('appel', () => {
   it('fait tourner les trois états, même sur des touches rapprochées', async () => {
     await Promise.all([toggle('sl1', '2027-01-07', 'e1'), toggle('sl1', '2027-01-07', 'e1')])
-    expect((await lines())[0]!.present).toBe(false)
+    expect((await lines())[0]!.status).toBe('absent')
     await toggle('sl1', '2027-01-07', 'e1')
-    expect((await lines())[0]!.present).toBeNull()
+    expect((await lines())[0]!.status).toBeNull()
     const types = (await db.outbox.orderBy('createdAt').toArray()).map((i) => i.type)
     expect(types).toEqual(['session.upsert', 'attendance.upsert', 'attendance.upsert', 'attendance.upsert'])
   })
@@ -52,18 +52,18 @@ describe('appel', () => {
   it('passe les non renseignés à absent à la validation, puis ne propose plus que présent ou absent', async () => {
     await toggle('sl1', '2027-01-07', 'e1')
     await validate('sl1', '2027-01-07', await lines())
-    expect((await lines()).map((l) => l.present)).toEqual([true, false])
+    expect((await lines()).map((l) => l.status)).toEqual(['present', 'absent'])
     expect((await db.sessions.toArray())[0]!.validatedAt).toBeTruthy()
     await toggle('sl1', '2027-01-07', 'e2')
     await toggle('sl1', '2027-01-07', 'e2')
-    expect((await lines())[1]!.present).toBe(false)
+    expect((await lines())[1]!.status).toBe('absent')
   })
 
   it('« Tous présents » marque tout le monde', async () => {
     await toggle('sl1', '2027-01-07', 'e1')
     await toggle('sl1', '2027-01-07', 'e1')
     await markAllPresent('sl1', '2027-01-07', ['e1', 'e2'])
-    expect((await lines()).map((l) => l.present)).toEqual([true, true])
+    expect((await lines()).map((l) => l.status)).toEqual(['present', 'present'])
   })
 })
 
@@ -85,5 +85,39 @@ describe('séance annulée', () => {
     expect(callState((await db.sessions.toArray())[0], await db.attendances.toArray())).toBe('started')
     const queued = await db.outbox.orderBy('createdAt').toArray()
     expect(queued.map((i) => i.type)).toEqual(['session.upsert', 'attendance.upsert', 'session.cancel', 'session.restore'])
+  })
+})
+
+describe('cours hebdomadaires et rattrapages', () => {
+  const weekly = { id: 'slw', activityId: 'a', label: '', weekday: null, startTime: null, endTime: null }
+
+  it('date une feuille par semaine, au lundi, sans la proposer à l’annulation', () => {
+    expect(occurrences([weekly], [], '2027-01-07', 2).map((o) => o.date)).toEqual(['2027-01-04', '2026-12-28'])
+    expect(upcoming([weekly], '2027-01-07', 2)).toEqual([])
+  })
+
+  it('garde « pas de cours » et « annulé » à la validation, et liste ce qui reste dû', async () => {
+    const people = [enrolled('e1', 'Durand'), enrolled('e2', 'Martin'), enrolled('e3', 'Petit')]
+    await setStatus('slw', '2027-01-04', 'e1', 'cancelled')
+    await setStatus('slw', '2027-01-04', 'e2', 'no_class')
+    await validate('slw', '2027-01-04', sheet(people, await db.attendances.toArray()))
+    const after = async () => sheet(people, await db.attendances.toArray()).map((l) => l.status)
+    expect(await after()).toEqual(['cancelled', 'no_class', 'absent'])
+
+    const due = async () => dues([weekly], await db.sessions.toArray(), await db.attendances.toArray(), people)
+    expect((await due()).map((d) => d.enrollment?.lastName)).toEqual(['Durand'])
+    await setStatus('slw', '2027-01-04', 'e1', 'cancelled', '2027-01-09')
+    expect(await due()).toEqual([])
+  })
+
+  it('une séance annulée reste due jusqu’à son rattrapage', async () => {
+    const due = async () => dues([slot('jeu', 4)], await db.sessions.toArray(), await db.attendances.toArray(), [])
+    await cancelSession('jeu', '2027-01-07', '', true)
+    const [cancelled] = await db.sessions.toArray()
+    expect((await due()).map((d) => d.date)).toEqual(['2027-01-07'])
+
+    await scheduleMakeUp('jeu', '2027-01-09', cancelled!.id)
+    expect(await due()).toEqual([])
+    await expect(scheduleMakeUp('jeu', '2027-01-07', cancelled!.id)).rejects.toThrow('existe déjà')
   })
 })

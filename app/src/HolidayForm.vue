@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { slotName } from './activity'
 import type { Activity, Slot } from './db/schema'
 import { saveHolidays } from './holidays'
@@ -18,6 +18,7 @@ const CHOICES = [
 const toChoice = (v: boolean | null | undefined): Choice => (v === true ? 'open' : v === false ? 'closed' : 'inherit')
 const toValue = (c: Choice) => (c === 'inherit' ? null : c === 'open')
 
+const weekly = computed(() => props.activity.recurrence === 'weekly')
 const open = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -65,9 +66,10 @@ async function save() {
         <fieldset class="grid gap-3">
           <legend class="mb-2 font-semibold">Toute l’activité</legend>
           <USwitch v-model="activity.school" size="xl" label="Séances pendant les vacances scolaires" />
-          <USwitch v-model="activity.public" size="xl" label="Séances les jours fériés" />
+          <!-- Un jour férié ne supprime pas une semaine de cours. -->
+          <USwitch v-if="!weekly" v-model="activity.public" size="xl" label="Séances les jours fériés" />
         </fieldset>
-        <fieldset v-for="s in slots" :key="s.id" class="grid gap-2 sm:grid-cols-2">
+        <fieldset v-for="s in (weekly ? [] : slots)" :key="s.id" class="grid gap-2 sm:grid-cols-2">
           <legend class="mb-2 font-semibold">{{ s.name }}</legend>
           <UFormField label="Vacances scolaires">
             <USelect v-model="s.school" :items="CHOICES" size="xl" class="w-full" />

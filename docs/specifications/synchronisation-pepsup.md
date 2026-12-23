@@ -61,7 +61,7 @@ L'API est limitée à 10 appels par minute : une lecture complète prend environ
 | Liste des offres à relier | Synchronisation |
 | Vacances scolaires et jours fériés | Déjà géré à part |
 | Activités : nom, catégorie, description, saison | Administrateur |
-| Créneaux : jour et heures, ou hebdomadaire sans horaire (4.3) ; libellé | Équipe de l'activité, validés par le correspondant |
+| Créneaux : jour et heures (sans horaire pour une activité hebdomadaire, 4.3) ; libellé | Équipe de l'activité, validés par le correspondant |
 | Lien entre un créneau et une offre | Administrateur |
 | Rôles : animateur, référent, correspondant | Administrateur |
 | Séances pendant les vacances ou les jours fériés | Administrateur, si différent du défaut |
@@ -85,7 +85,7 @@ La synchronisation ne traite que les créneaux validés de la saison active ; ce
 
 Pour les cours d'instrument (guitare, piano, batterie…), chaque élève a **un cours par semaine à son propre horaire**. Peps'up vend un produit par instrument, sans horaire.
 
-- Le créneau est **hebdomadaire**, sans jour ni heure, et relié au produit de l'instrument.
+- L'activité est **hebdomadaire** : son créneau, sans jour ni heure, est relié au produit de l'instrument.
 - Il a **une feuille d'appel par semaine**, avec tous les élèves. Le professeur la complète au fil des cours et la valide en fin de semaine : les élèves non pointés sont alors absents. Pour un élève dont le cours n'a pas eu lieu, le professeur indique « pas de cours » ou « cours annulé, à rattraper » ; aucun des deux ne compte dans l'assiduité. Pour les autres activités, ces états n'existent pas : on annule la séance entière, à rattraper ou non, sans pointage.
 - Une semaine entière de vacances n'a pas de feuille.
 - La relance porte sur une semaine terminée dont la feuille n'est pas validée.

@@ -1,4 +1,4 @@
-import type { Activity, Calendar, Slot } from './db/schema'
+import { isWeekly, type Activity, type Calendar, type Slot } from './db/schema'
 import { localDate } from './call/call'
 
 function addDays(date: Date, days: number): string {
@@ -49,9 +49,16 @@ export function runs(slot: Slot, activity: Activity | undefined) {
   }
 }
 
-/** Pas de séance ce jour-là pour ce créneau. */
+/**
+ * Pas de séance ce jour-là pour ce créneau. Créneau hebdomadaire (`date` = lundi) : seulement si la semaine
+ * entière, du lundi au vendredi, est en vacances ; un jour férié ne la supprime pas.
+ */
 export function isClosed(date: string, slot: Slot, activity: Activity | undefined, calendar: Calendar | undefined): boolean {
   const open = runs(slot, activity)
+  if (isWeekly(slot)) {
+    return !open.schoolHolidays
+      && [0, 1, 2, 3, 4].every((i) => schoolHoliday(addDays(new Date(`${date}T12:00:00`), i), calendar) !== undefined)
+  }
   return (!open.publicHolidays && publicHoliday(date) !== undefined)
     || (!open.schoolHolidays && schoolHoliday(date, calendar) !== undefined)
 }

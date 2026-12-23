@@ -36,7 +36,9 @@ final class SchemaTest extends TestCase
         yield 'état de présence connu' => ["UPDATE attendances SET status = 'peut-être'"];
         yield 'rattrapage sans cours annulé' => ["UPDATE attendances SET made_up_on = '2027-01-05'"];
         yield 'rattrapage sur un cours non renseigné' => ["UPDATE attendances SET status = NULL, made_up_on = '2027-01-05'"];
-        yield 'créneau hebdomadaire avec un jour' => ["UPDATE slots SET recurrence = 'weekly'"];
+        yield 'activité à jour fixe qui devient hebdomadaire' => ["UPDATE activities SET recurrence = 'weekly'"];
+        yield 'créneau sans jour sur une activité à jour fixe' => ["INSERT INTO slots (id,activity_id,season_id) VALUES ('sx','act1','n1')"];
+        yield 'créneau avec un jour sur une activité hebdomadaire' => ["INSERT INTO activities (id,name,recurrence) VALUES ('g','G','weekly'); INSERT INTO slots (id,activity_id,season_id,weekday,start_time,end_time) VALUES ('sx','g','n1',2,'10:00','11:00')"];
         yield 'créneau fixe sans jour' => ["UPDATE slots SET weekday = NULL"];
         yield 'à rattraper sans annulation' => ["UPDATE sessions SET to_make_up = 1"];
         yield 'motif sans annulation' => ["UPDATE sessions SET cancel_reason = 'x'"];
@@ -84,8 +86,9 @@ final class SchemaTest extends TestCase
     public function testWeeklySlotHasNoScheduleAndOfferIsReusableNextSeason(): void
     {
         $this->pdo->exec("INSERT INTO seasons VALUES ('n2','2027-2028','2027-07-01','2028-06-30','preparation')");
-        $this->pdo->exec("INSERT INTO slots (id,activity_id,season_id,recurrence,external_offer) VALUES
-            ('w1','act1','n1','weekly','Guitare'), ('w2','act1','n2','weekly','Guitare')");
+        $this->pdo->exec("INSERT INTO activities (id,name,recurrence) VALUES ('g','Guitare','weekly')");
+        $this->pdo->exec("INSERT INTO slots (id,activity_id,season_id,external_offer) VALUES
+            ('w1','g','n1','Guitare'), ('w2','g','n2','Guitare')");
         $this->pdo->exec("UPDATE attendances SET status = 'cancelled', made_up_on = '2027-01-05'");
         $this->assertSame(3, (int) $this->pdo->query('SELECT COUNT(*) FROM slots')->fetchColumn());
     }

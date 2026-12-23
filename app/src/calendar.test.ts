@@ -32,3 +32,14 @@ describe('vacances et jours fériés', () => {
     expect(list([{ id: 'x', slotId: 's', date: '2026-12-21' }])).toEqual(['2027-01-04', '2026-12-21'])
   })
 })
+
+describe('créneau hebdomadaire', () => {
+  const weekly = { id: 'w', activityId: 'a', label: '', weekday: null, startTime: null, endTime: null }
+  const noel = { id: 'current', zone: 'C', holidays: [{ name: 'Noël', start: '2026-12-19', end: '2027-01-03' }] }
+
+  it('n’a pas de feuille pour une semaine entière de vacances, mais en a une malgré un jour férié', () => {
+    expect(isClosed('2026-12-21', weekly, undefined, noel)).toBe(true)
+    expect(isClosed('2026-12-14', weekly, undefined, noel)).toBe(false)
+    expect(isClosed('2027-05-03', weekly, undefined, noel)).toBe(false)
+  })
+})

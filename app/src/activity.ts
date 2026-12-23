@@ -1,4 +1,4 @@
-import type { Enrollment, Slot, TeamMember } from './db/schema'
+import { isWeekly, type Enrollment, type Slot, type TeamMember } from './db/schema'
 
 /** Ce que la personne connectée est pour l'activité, en une phrase ; vide si elle n'y a aucune part. */
 export function myPart(roles: TeamMember['role'][], enrolled: boolean): string {
@@ -20,7 +20,13 @@ export function myPart(roles: TeamMember['role'][], enrolled: boolean): string {
 export const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
 
 export function slotName(slot: Slot): string {
-  return `${DAYS[slot.weekday - 1]} ${slot.startTime}${slot.label ? ` · ${slot.label}` : ''}`
+  const when = isWeekly(slot) ? 'Chaque semaine' : `${DAYS[slot.weekday! - 1]} ${slot.startTime}`
+  return `${when}${slot.label ? ` · ${slot.label}` : ''}`
+}
+
+/** « 17:00 – 18:30 », ou « Dans la semaine » pour un créneau hebdomadaire. */
+export function slotTime(slot: Slot): string {
+  return isWeekly(slot) ? 'Dans la semaine' : `${slot.startTime} – ${slot.endTime}`
 }
 
 /** Inscrits actuels, une fois par personne même sur plusieurs créneaux, triés par nom. */
