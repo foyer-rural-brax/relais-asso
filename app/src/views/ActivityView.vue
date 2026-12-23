@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHead from '../PageHead.vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { DAYS, members, myPart, slotName, slotTime } from '../activity'
@@ -98,13 +99,14 @@ const plural = (n: number) => `${n} inscrit${n > 1 ? 's' : ''}`
 </script>
 
 <template>
-  <UButton :to="{ name: 'catalog' }" variant="link" color="neutral" icon="i-lucide-arrow-left" class="-ml-2">Activités</UButton>
-  <p v-if="data && (!data.activity || !allowed)">Activité introuvable.</p>
-  <template v-else-if="data?.activity">
-    <div class="mb-3 flex flex-wrap items-center gap-2">
+  <PageHead :to="{ name: 'catalog' }" label="Activités" :title="allowed ? data?.activity?.name : undefined">
+    <div v-if="data?.activity && allowed" class="mb-3 flex flex-wrap items-center gap-2">
       <h1 class="text-xl font-bold sm:text-2xl">{{ data.activity.name }}</h1>
       <UBadge v-if="data.activity.category" variant="subtle" color="neutral">{{ data.activity.category }}</UBadge>
     </div>
+  </PageHead>
+  <p v-if="data && (!data.activity || !allowed)">Activité introuvable.</p>
+  <template v-else-if="data?.activity">
     <UButton :to="{ name: 'calendar', query: { activite: activityId } }" variant="outline" icon="i-lucide-calendar-days" class="mb-3">
       Voir le calendrier
     </UButton>

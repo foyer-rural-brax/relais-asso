@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHead from '../PageHead.vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { localDate, markAll, markAllPresent, monday, restoreSession, setStatus, sheet, toggle, validate, type Line } from '../call/call'
@@ -69,6 +70,8 @@ const STATES = {
   unknown: { label: 'Non renseigné', icon: 'i-lucide-minus', row: 'border-default bg-default', pill: 'bg-elevated text-muted' },
 }
 const stateOf = (status: Status | null) => STATES[status ?? 'unknown']
+/** Date abrégée de la séance, à côté du nom quand le haut de la page a défilé. */
+const barDate = new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 const shortDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 function note(l: Line): string {
   if (l.status === 'no_class') return 'Pas de cours'
@@ -115,12 +118,10 @@ function askValidation() {
 </script>
 
 <template>
-  <UButton :to="{ name: 'sessions', params: { activityId } }" variant="link" color="neutral" icon="i-lucide-arrow-left" class="-ml-2">
-    Séances
-  </UButton>
-  <p v-if="!validDate || (activity && (!activity.row || activity.slot?.activityId !== activityId))">Séance introuvable.</p>
-  <template v-else-if="activity">
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+  <PageHead :to="{ name: 'sessions', params: { activityId } }" label="Séances"
+    :title="validDate && activity?.row && activity.slot?.activityId === activityId ? `${activity.row.name} · ${barDate}` : undefined">
+    <div v-if="validDate && activity?.row && activity.slot?.activityId === activityId"
+      class="mb-3 flex flex-wrap items-center justify-between gap-2">
       <div>
         <h1 class="text-xl font-bold sm:text-2xl">{{ activity.row?.name }}</h1>
         <p class="text-sm text-muted first-letter:uppercase">{{ heading }} {{ activity.slot?.label }}</p>
@@ -131,6 +132,9 @@ function askValidation() {
         {{ current.validated ? 'Feuille terminée' : 'Feuille en cours' }}<template v-if="!canWrite"> · lecture seule</template>
       </UBadge>
     </div>
+  </PageHead>
+  <p v-if="!validDate || (activity && (!activity.row || activity.slot?.activityId !== activityId))">Séance introuvable.</p>
+  <template v-else-if="activity">
     <template v-if="current">
         <template v-if="current.cancelled">
           <UAlert color="neutral" variant="subtle" icon="i-lucide-ban" title="Séance annulée"

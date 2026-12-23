@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHead from '../PageHead.vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { slotTime } from '../activity'
@@ -72,12 +73,11 @@ const cancellable = computed(() => (data.value?.cancellable ?? []).map((o) => ({
 </script>
 
 <template>
-  <UButton :to="{ name: 'activities' }" variant="link" color="neutral" icon="i-lucide-arrow-left" class="-ml-2">
-    Accueil
-  </UButton>
+  <PageHead :to="{ name: 'activities' }" label="Accueil" :title="data?.activity?.name">
+    <h1 v-if="data?.activity" class="text-xl font-bold sm:text-2xl">{{ data.activity.name }}</h1>
+  </PageHead>
   <p v-if="data && !data.activity">Activité introuvable.</p>
   <template v-else-if="data">
-    <h1 class="text-xl font-bold sm:text-2xl">{{ data.activity?.name }}</h1>
     <p class="mb-3 text-sm text-muted">Les jours sans séance (vacances, jours fériés) ne sont pas listés.</p>
     <CancelDialog v-if="canWrite && cancellable.length" :options="cancellable">
       <UButton variant="outline" icon="i-lucide-ban" class="mb-3">Déclarer une annulation</UButton>
