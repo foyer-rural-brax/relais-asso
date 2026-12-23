@@ -241,6 +241,27 @@ $pdo->exec("INSERT OR IGNORE INTO guest_attendances (id, session_id, first_name,
     SELECT 'demo-guest', id, 'Zoé', 'Lambert', 'Vient tester', created_at FROM sessions
     WHERE slot_id = 's-gym' ORDER BY date DESC LIMIT 1");
 
+// Un administrateur de démonstration, pour l'ouverture de saison et les nouvelles activités.
+$person('p-admin', 'demo-admin', 'Sam', 'Admin', 'admin@example.org');
+$pdo->exec("UPDATE people SET is_admin = 1 WHERE id = 'p-admin'");
+
+// La saison suivante en préparation (décision 0017) : un créneau validé, un en attente, un refusé.
+if (!$pdo->query("SELECT 1 FROM seasons WHERE status = 'preparation' OR id = '2027-2028'")->fetchColumn()) {
+    $insert('seasons', ['id' => '2027-2028', 'label' => '2027-2028', 'starts_on' => '2027-07-01', 'ends_on' => '2028-06-30', 'status' => 'preparation']);
+    $pdo->prepare('INSERT OR IGNORE INTO activity_roles (season_id, activity_id, person_id, role)
+        SELECT ?, activity_id, person_id, role FROM activity_roles WHERE season_id = ?')->execute(['2027-2028', $season]);
+    foreach ([
+        // Identifiant d'une reconduction de « s-yoga » (Season\Preparation).
+        [substr(hash('sha256', 'copy|s-yoga|2027-2028'), 0, 32), 'a-yoga', 2, '18:30', '19:30', 'approved', ''],
+        ['next-gym', 'a-gym', 4, '10:00', '11:00', 'proposed', ''],
+        ['next-theatre', 'a-theatre', 3, '18:00', '19:30', 'rejected', 'La salle est prise jusqu’à 18 h 30.'],
+    ] as [$id, $activity, $weekday, $start, $end, $status, $comment]) {
+        $insert('slots', ['id' => $id, 'activity_id' => $activity, 'season_id' => '2027-2028', 'weekday' => $weekday,
+            'start_time' => $start, 'end_time' => $end, 'status' => $status, 'review_comment' => $comment,
+            'reviewed_by' => $status === 'proposed' ? null : 'p-claude', 'reviewed_at' => $status === 'proposed' ? null : $now]);
+    }
+}
+
 // Les appels passés sont créés déjà validés : leurs présences ne sont pas des corrections.
 $pdo->exec("DELETE FROM attendance_history WHERE id > $traced");
 $pdo->commit();

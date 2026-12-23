@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { localDate, missingCalls } from '../call/call'
 import { isClosed } from '../calendar'
 import { db } from '../db/schema'
+import { api } from '../api/client'
+import type { Seasons } from '../season'
 import { useSession } from '../stores/session'
+import { useSync } from '../stores/sync'
 import { useLive } from '../useLive'
 
 // Le même écran sert à l'appel (accueil) et à la consultation : seule la destination change.
@@ -12,6 +15,13 @@ import { useLive } from '../useLive'
 const route = useRoute()
 const catalog = computed(() => route.meta.section === 'catalog')
 const session = useSession()
+// Invitation à préparer la saison suivante : en ligne seulement, rien n'est gardé.
+const sync = useSync()
+const preparation = ref('')
+watch(() => sync.online, async (online) => {
+  const seasons = online && !catalog.value ? await api<Seasons>('/season').catch(() => null) : null
+  preparation.value = seasons?.canPrepare ? seasons.preparation?.label ?? '' : ''
+}, { immediate: true })
 const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 const { data, error } = useLive(() => null, async () => {
@@ -50,6 +60,12 @@ const groups = computed(() => {
     <h1 class="text-2xl font-bold">Bonjour {{ session.me?.firstName }}</h1>
     <p class="text-sm text-muted first-letter:uppercase">{{ today }}</p>
   </div>
+  <RouterLink v-if="preparation && !catalog" :to="{ name: 'preparation' }"
+    class="mb-4 flex min-h-14 items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2 focus-visible:outline-2 focus-visible:outline-primary">
+    <UIcon name="i-lucide-calendar-range" class="size-6 shrink-0 text-primary" />
+    <span class="min-w-0 flex-1 font-semibold">Préparer la saison {{ preparation }}</span>
+    <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
+  </RouterLink>
   <UAlert v-if="error" color="error" variant="subtle" :description="`Lecture des activités impossible : ${error}`" />
   <template v-else-if="data">
     <section v-for="g in groups" :key="g.title" class="mb-6">

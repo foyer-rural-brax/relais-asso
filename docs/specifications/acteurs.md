@@ -55,7 +55,7 @@ Règles :
 | Annuler une session, programmer un rattrapage | ✔ | ✔ | ✘ | ✘ |
 | Définir les créneaux de la saison en préparation | ✔ | ✔ | ✔ | ✔ |
 | Valider ces créneaux | ✘ | ✘ | ✔ | ✔ |
-| Créer une activité | ✘ | ✘ | ✘ | ✔ |
+| Créer une activité (saison en préparation) | ✘ | ✘ | ✘ | ✔ |
 | Régler les séances pendant les vacances et les jours fériés (en ligne) | ✔ | ✔ | ✘ | ✔ |
 | Saisir un non-inscrit présent | ✔ | ✔ | ✘ | ✘ |
 | Voir les relances de ses activités | ✔ | ✔ | ✔ | ✔ |
