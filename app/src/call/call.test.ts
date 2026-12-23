@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, type Enrollment } from '../db/schema'
-import { addGuest, callState, cancelSession, removeGuest, dues, scheduleMakeUp, setStatus, lastOccurrence, markAllPresent, occurrences, restoreSession, sheet, toggle, upcoming, validate } from './call'
+import { addGuest, callState, cancelSession, removeGuest, dues, scheduleMakeUp, setStatus, lastOccurrence, missingCalls, markAllPresent, occurrences, restoreSession, sheet, toggle, upcoming, validate } from './call'
 
 const enrolled = (id: string, lastName: string, leftAt: string | null = null): Enrollment =>
   ({ id, slotId: 'sl1', personId: id, firstName: 'A', lastName, leftAt })
@@ -131,5 +131,23 @@ describe('non-inscrits', () => {
     expect(await db.guests.count()).toBe(0)
     const types = (await db.outbox.orderBy('createdAt').toArray()).map((i) => i.type)
     expect(types).toEqual(['session.upsert', 'guest.upsert', 'guest.delete'])
+  })
+})
+
+describe('appels manquants', () => {
+  it('compte les séances passées ni validées ni annulées', () => {
+    const recorded = [
+      { id: 'a', slotId: 'jeu', date: '2026-12-31', validatedAt: '2026-12-31T20:00:00Z' },
+      { id: 'b', slotId: 'jeu', date: '2026-12-24', cancelledAt: '2026-12-20T10:00:00Z' },
+      { id: 'c', slotId: 'jeu', date: '2026-12-17' },
+    ]
+    const dates = missingCalls([slot('jeu', 4)], recorded, '2027-01-07').map((o) => o.date)
+    expect(dates.slice(0, 2)).toEqual(['2026-12-17', '2026-12-10'])
+    expect(dates).not.toContain('2027-01-07')
+  })
+
+  it('attend la fin de la semaine pour un cours hebdomadaire', () => {
+    const weekly = { ...slot('g', 1), weekday: null, startTime: null, endTime: null }
+    expect(missingCalls([weekly], [], '2027-01-10')[0]!.date).toBe('2026-12-28')
   })
 })

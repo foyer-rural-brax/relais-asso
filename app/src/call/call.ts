@@ -65,6 +65,22 @@ export function occurrences(
     .sort((a, b) => b.date.localeCompare(a.date) || startOrder(a.slot, b.slot))
 }
 
+/** Fenêtre des listes de séances et du décompte des appels manquants, en semaines. */
+export const RECENT_WEEKS = 8
+
+/** Passée (la semaine, pour un cours hebdomadaire), ni annulée ni validée : l'appel manque. */
+export function isMissing(slot: Slot, date: string, session: Session | undefined, today: string): boolean {
+  return date < (isWeekly(slot) ? monday(today) : today) && !session?.cancelledAt && !session?.validatedAt
+}
+
+/** Les appels manquants des dernières semaines, du plus récent au plus ancien. */
+export function missingCalls(
+  slots: Slot[], sessions: Session[], today: string, closed: (slot: Slot, date: string) => boolean = () => false,
+): Occurrence[] {
+  return occurrences(slots, sessions, today, RECENT_WEEKS, closed).filter(({ slot, date }) =>
+    isMissing(slot, date, sessions.find((s) => s.slotId === slot.id && s.date === date), today))
+}
+
 /** Prochaines séances à jour fixe (après `today`) des `weeks` semaines à venir, de la plus proche à la plus lointaine. */
 export function upcoming(
   slots: Slot[], today: string, weeks: number, closed: (slot: Slot, date: string) => boolean = () => false,
