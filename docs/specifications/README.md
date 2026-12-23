@@ -20,6 +20,7 @@ Une page par fonction, dans l'ordre où on les développe, chacune liée au para
 | Relances automatiques | § 5 | calendrier, vacances, fréquence par activité, historique |
 | Configuration | § 6, annexe C | activités suivies, affectations, planning, modèles de messages |
 | Archivage et conservation | § 7 | durée, règles de correction, RGPD |
+| [Export vers Google Sheets](export-google-sheets.md) | hors cahier | *brouillon*, provisoire, pour le pilote |
 
 ## Gabarit d'une spécification
 

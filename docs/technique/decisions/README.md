@@ -60,3 +60,4 @@ Une décision peut être prise avant d'être écrite (réunion, échange de mail
 | [0015](0015-contact-familial.md) | Familles : un proche à contacter | Acceptée |
 | [0016](0016-creneaux-hebdomadaires-et-cours-annules.md) | Créneaux hebdomadaires sans horaire et cours annulés | Acceptée |
 | [0017](0017-preparation-de-la-saison.md) | Saisons : préparation et validation des créneaux | Acceptée |
+| [0018](0018-export-vers-google-sheets-pendant-le-pilote.md) | Export des appels vers Google Sheets pendant le pilote | Proposée |

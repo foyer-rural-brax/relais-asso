@@ -19,7 +19,7 @@ On construit directement la solution cible, avec le temps de la faire correcteme
 
 ## Conséquences
 
-- **Une seule bascule**, à la rentrée de septembre 2027 : tous les animateurs passent à l'application en même temps. Pas de migration activité par activité, pas de passerelle ni d'import des réponses des formulaires pendant la transition.
+- **Une seule bascule**, à la rentrée de septembre 2027 : tous les animateurs passent à l'application en même temps. Pas de migration activité par activité, pas de passerelle ni d'import des réponses des formulaires pendant la transition. Exception proposée pour le pilote : [0018](0018-export-vers-google-sheets-pendant-le-pilote.md), export à sens unique vers Google Sheets.
 - Le calendrier laisse près de neuf mois : pour concevoir avec les animateurs, tester sur de vraies activités en pilote, et finaliser les relances et le tableau de bord avant la saison. La v1 du backlog (« pointage hors-ligne ») est donc un jalon de développement, pas une date de mise en service.
 - Le travail dépend peu de l'urgence mais beaucoup de la **clé d'API Peps'up** et de la validation des groupes dynamiques : à sécuriser tôt, car la saison 2027-2028 y est liée.
 - À trancher plus tard : que devient l'historique des formulaires de la saison en cours (archivage simple, ou import).
