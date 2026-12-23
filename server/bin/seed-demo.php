@@ -30,6 +30,7 @@ $person = static function (string $id, string $pepsupId, string $first, string $
 };
 
 $pdo->beginTransaction();
+$traced = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM attendance_history')->fetchColumn();
 $season = Seasons::activeId($pdo);
 
 $person('p-camille', 'demo-1', 'Camille', 'Demo', 'demo@example.org');
@@ -235,5 +236,7 @@ foreach ($weeks as $rank => $date) {
     }
 }
 
+// Les appels passés sont créés déjà validés : leurs présences ne sont pas des corrections.
+$pdo->exec("DELETE FROM attendance_history WHERE id > $traced");
 $pdo->commit();
 echo "Données de démonstration créées (demo@example.org).\n";

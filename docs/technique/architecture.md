@@ -66,6 +66,7 @@ erDiagram
     sessions ||--o{ attendances : "contient"
     enrollments ||--o{ attendances : "est pointée"
     sessions ||--o{ guest_attendances : "accueille"
+    attendances ||--o{ attendance_history : "est corrigée"
     sessions |o--o| sessions : "rattrape"
 
     people {
@@ -162,7 +163,7 @@ erDiagram
 
 **Migrations et sauvegardes.** Le schéma évolue par migrations numérotées, appliquées d'elles-mêmes au démarrage après une sauvegarde cohérente de la base, contrôlées (empreintes, clés étrangères) et annulées en bloc en cas d'erreur. `bin/db-backup.php` et `bin/db-restore.php` sauvegardent et restaurent ; revenir en arrière = restaurer la sauvegarde d'avant et redéployer le code précédent. Voir [0012](decisions/0012-migrations-natives-et-sauvegardes.md) et [déploiement](../deploiement.md).
 
-**Qui écrit quoi.** La synchronisation Peps'up écrit `people` et `enrollments`, à partir des produits reliés aux créneaux de la saison active. L'application écrit `seasons`, `activities`, `slots`, `activity_roles`, `sessions`, `attendances` et `guest_attendances`. La synchronisation ne touche jamais aux activités, aux créneaux ni aux rôles.
+**Qui écrit quoi.** La synchronisation Peps'up écrit `people` et `enrollments`, à partir des produits reliés aux créneaux de la saison active. L'application écrit `seasons`, `activities`, `slots`, `activity_roles`, `sessions`, `attendances` et `guest_attendances` ; la base tient elle-même `attendance_history` (valeurs remplacées). La synchronisation ne touche jamais aux activités, aux créneaux ni aux rôles.
 
 **Clés étrangères.** `ON DELETE RESTRICT` vers tout ce qui porte de l'historique (`enrollments`, `sessions`, `slots`, `activities`, `people`) ; `CASCADE` seulement pour `activity_roles`, `devices` et `login_codes`. `PRAGMA foreign_keys = ON` est requis à chaque connexion.
 
@@ -209,7 +210,7 @@ En cas d'échec de la synchronisation avec Peps'up, les données précédentes r
 
 ## Conception de la présence
 
-- Une activité a, pour chaque saison, un ou plusieurs **créneaux** (`slots`), chacun avec ses propres inscrits et relié à un produit Peps'up. Seuls les créneaux validés de la saison active sont pointés. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session validée porte l'auteur et la date (`validated_by`, `validated_at`) : l'appel est terminé et les inscrits non renseignés deviennent absents. Le schéma prévoit l'annulation, le rattrapage et les créneaux hebdomadaires ([0016](decisions/0016-creneaux-hebdomadaires-et-cours-annules.md)) ; le serveur refuse déjà le pointage d'une séance annulée, le reste est à développer.
+- Une activité a, pour chaque saison, un ou plusieurs **créneaux** (`slots`), chacun avec ses propres inscrits et relié à un produit Peps'up. Seuls les créneaux validés de la saison active sont pointés. Une **session** (`sessions`, « séance » dans le cahier) est une date réelle d'un créneau, unique par créneau et par date. Une session validée porte l'auteur et la date (`validated_by`, `validated_at`) : l'appel est terminé et les inscrits non renseignés deviennent absents. Annulation, rattrapage et activités hebdomadaires : [0016](decisions/0016-creneaux-hebdomadaires-et-cours-annules.md) ; une séance annulée ne se pointe pas.
 - Une **présence** est unique par session et par inscription (`UNIQUE (session_id, enrollment_id)`) : renvoyer la même ligne la met à jour. `status` vaut `present`, `absent`, `no_class`, `cancelled` ou `NULL` (non renseigné).
 - Les identifiants des sessions et des présences sont **déterministes** (UUID v5 de créneau + date, puis de session + inscription) : deux appareils hors ligne produisent les mêmes.
 - Les inscrits d'une session sont ceux de son créneau au moment de l'appel ; l'historique ne bouge plus ensuite, même si Peps'up change (cahier § 7). Une personne qui quitte le créneau reçoit `enrollments.left_at` et n'est **jamais supprimée** ; les `RESTRICT` empêchent d'effacer des présences par erreur. `pull` renvoie aussi les inscriptions terminées, mais la feuille d'appel d'une nouvelle session ne propose que les inscrits actifs. Une personne figure sur la feuille d'appel d'un créneau seulement si elle y est inscrite, quel que soit son rôle.

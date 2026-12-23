@@ -193,6 +193,34 @@ CREATE TABLE attendances (
 );
 CREATE INDEX idx_attendances_enrollment ON attendances(enrollment_id);
 
+-- Trace des corrections (cahier § 7) : toute valeur remplacée, et toute présence ajoutée à un appel déjà validé. La
+-- première saisie n'y figure pas (son auteur est sur la présence). changed_at = réception par le serveur. Tenue par
+-- déclencheurs : aucun chemin d'écriture ne l'évite. Une saisie rejouée à l'identique n'ajoute rien.
+CREATE TABLE attendance_history (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  attendance_id  TEXT NOT NULL REFERENCES attendances(id) ON DELETE RESTRICT,
+  old_status     TEXT,
+  new_status     TEXT,
+  old_made_up_on TEXT,
+  new_made_up_on TEXT,
+  changed_by     TEXT REFERENCES people(id) ON DELETE RESTRICT,
+  changed_at     TEXT NOT NULL
+);
+CREATE INDEX idx_attendance_history_attendance ON attendance_history(attendance_id);
+CREATE TRIGGER attendances_history_update AFTER UPDATE OF status, made_up_on ON attendances
+WHEN (OLD.status IS NOT NEW.status OR OLD.made_up_on IS NOT NEW.made_up_on)
+  AND (OLD.status IS NOT NULL OR (SELECT validated_at FROM sessions WHERE id = NEW.session_id) IS NOT NULL)
+BEGIN
+  INSERT INTO attendance_history (attendance_id, old_status, new_status, old_made_up_on, new_made_up_on, changed_by, changed_at)
+  VALUES (NEW.id, OLD.status, NEW.status, OLD.made_up_on, NEW.made_up_on, NEW.updated_by, NEW.updated_at);
+END;
+CREATE TRIGGER attendances_history_insert AFTER INSERT ON attendances
+WHEN NEW.status IS NOT NULL AND (SELECT validated_at FROM sessions WHERE id = NEW.session_id) IS NOT NULL
+BEGIN
+  INSERT INTO attendance_history (attendance_id, new_status, new_made_up_on, changed_by, changed_at)
+  VALUES (NEW.id, NEW.status, NEW.made_up_on, NEW.updated_by, NEW.updated_at);
+END;
+
 -- Non-inscrits présents (cahier § 11) : lignes libres, hors du référentiel des personnes. person_id seulement si
 -- la personne est un contact Peps'up connu.
 CREATE TABLE guest_attendances (

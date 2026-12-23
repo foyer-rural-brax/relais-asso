@@ -17,8 +17,8 @@ Vocabulaire : « séance » à l'écran, `session` dans le code ; une séance es
 | Partie | Ticket | Jalon |
 |---|---|---|
 | Faire l'appel | [#12](https://github.com/foyer-rural-brax/relais-asso/issues/12) | Démo du 7 janvier 2027 |
-| Consulter et corriger | [#13](https://github.com/foyer-rural-brax/relais-asso/issues/13) | v1 |
-| Séance annulée | [#14](https://github.com/foyer-rural-brax/relais-asso/issues/14) | v1 |
+| Consulter et corriger | [#13](https://github.com/foyer-rural-brax/relais-asso/issues/13) | Démo du 7 janvier 2027 |
+| Séance annulée | [#14](https://github.com/foyer-rural-brax/relais-asso/issues/14) | Démo du 7 janvier 2027 |
 | Non-inscrits présents | [#15](https://github.com/foyer-rural-brax/relais-asso/issues/15) | v2 |
 
 ## 3. Comportement
@@ -51,7 +51,7 @@ Cas particuliers :
 
 ### 3.2 Consulter et corriger
 
-L'historique d'une activité liste les séances de la plus récente à la plus ancienne : date, créneau, nombre de présents et d'absents, ou « Annulée ». Ouvrir une séance affiche les personnes pointées à l'époque, même parties depuis. La correction suit les règles de 3.1 ; aucun délai limite n'est imposé tant que les règles de correction ne sont pas fixées *(proposé)*. Chaque changement est tracé (auteur, date, ancienne et nouvelle valeur).
+L'historique d'une activité liste les séances de la plus récente à la plus ancienne : date, créneau, nombre de présents et d'absents, ou « Annulée ». Ouvrir une séance affiche les personnes pointées à l'époque, même parties depuis. La correction suit les règles de 3.1 ; aucun délai limite n'est imposé tant que les règles de correction ne sont pas fixées *(proposé)*. Toute valeur remplacée est tracée (auteur, date de réception par le serveur, ancienne et nouvelle valeur), de même qu’une présence ajoutée à un appel terminé ; la première saisie ne l’est pas. La trace se consulte à partir de [#56](https://github.com/foyer-rural-brax/relais-asso/issues/56) (pas d’écran pour la démo).
 
 ### 3.3 Séance annulée
 
@@ -88,7 +88,7 @@ Existant : `slots`, `enrollments`, `sessions`, `attendances`, `guest_attendances
 | Qui a pointé | `attendances.updated_by`, en plus de `updated_at` |
 | Retour à « non renseigné » | `attendances.present` accepte `NULL`, dans la base et dans `push` |
 | Annulation | `sessions.cancelled_at`, `sessions.cancel_reason` |
-| Trace des corrections | table d'historique (epic [#54](https://github.com/foyer-rural-brax/relais-asso/issues/54)) |
+| Trace des corrections | `attendance_history`, alimentée par la base (epic [#54](https://github.com/foyer-rural-brax/relais-asso/issues/54)) |
 | Synchronisation | validation et annulation dans `push` ; nouveaux champs et non-inscrits dans `pull` |
 
 Une séance non annulée et non validée compte comme un appel non terminé ; les relances la traitent comme manquante *(proposé)*.
