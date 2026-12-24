@@ -168,6 +168,40 @@ final class KernelTest extends TestCase
         $this->assertSame([0, 0, null, null], $this->stored($pdo));
     }
 
+    public function testDemoAccountsAreListedOnlyOnADemoInstance(): void
+    {
+        [, $auth] = $this->apiKernel();
+        $pdo = Db::connect(':memory:');
+        (new Migrator($pdo, __DIR__ . '/../migrations'))->run();
+        // Une vraie personne à la même adresse qu'un compte fictif n'est jamais listée.
+        $pdo->exec("INSERT INTO people (id,external_id,first_name,last_name,email,created_at) VALUES
+            ('a','demo-1','A','A','demo@example.org','2026-01-01'),
+            ('b','42','B','B','unique@example.org','2026-01-01')");
+        $emails = fn(bool $demo): array => array_column((new Kernel($auth, new SyncService($pdo), $pdo, demoAccounts: $demo))
+            ->handle(new Request('GET', '/api/demo-accounts'))->body, 'email');
+
+        $this->assertSame([], $emails(false));
+        $this->assertSame(['demo@example.org'], $emails(true));
+    }
+
+    public function testDemoCodeOpensDemoAccountsOnly(): void
+    {
+        $pdo = Db::connect(':memory:');
+        (new Migrator($pdo, __DIR__ . '/../migrations'))->run();
+        $pdo->exec("INSERT INTO people (id,external_id,first_name,last_name,email,is_admin,created_at) VALUES
+            ('a','demo-1','A','A','demo@example.org',1,'2026-01-01'),
+            ('b','42','B','B','b@example.org',1,'2026-01-01')");
+        $mailer = new class implements Mailer {
+            public function send(string $to, string $subject, string $body): void {}
+        };
+        $auth = new AuthService($pdo, $mailer, 's', demoCode: '000042');
+        $auth->requestCode('demo@example.org', '1.1.1.1');
+        $auth->requestCode('b@example.org', '1.1.1.1');
+
+        $this->assertNull($auth->verifyCode('b@example.org', '000042', 'UA'));
+        $this->assertNotNull($auth->verifyCode('demo@example.org', '000042', 'UA'));
+    }
+
     public function testOpenApiDescribesEveryRoute(): void
     {
         [$kernel] = $this->apiKernel();

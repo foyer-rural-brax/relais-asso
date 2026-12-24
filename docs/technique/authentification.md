@@ -31,6 +31,10 @@ sequenceDiagram
    - « Se déconnecter » (`POST /api/auth/logout`, en ligne) efface aussi les données gardées sur l'appareil, après avertissement s'il reste des saisies non envoyées.
    - Un administrateur révoque l'appareil de n'importe qui par la même route, ou par `php bin/devices.php list email` puis `revoke ID`.
 
+## Instance de démonstration
+
+Avec `DEMO_ACCOUNTS=1` (désactivé par défaut), la page de connexion liste les comptes fictifs de `bin/seed-demo.php` et leur profil ; toucher un compte reprend son adresse. La connexion demande toujours un code : aléatoire, ou, si `DEMO_CODE` est renseigné (6 chiffres), le même pour ces seuls comptes, à communiquer aux testeurs. La durée de validité, le nombre d'essais et la limite de demandes restent les mêmes. Réservé aux instances aux données fictives.
+
 ## Clés d'API (agents et scripts)
 
 Accès sans code e-mail : jeton `ra_…` en `Authorization: Bearer`, rattaché à une personne, en lecture seule ou en écriture, avec expiration et révocation. Voir [api.md](api.md) et la [décision 0013](decisions/0013-api-auto-documentee-et-cles-d-api.md).

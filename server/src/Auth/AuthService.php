@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace RelaisAsso\Auth;
 
 use PDO;
+use RelaisAsso\DemoAccounts;
 
 /**
  * Connexion sans mot de passe : code à 6 chiffres envoyé par e-mail, puis jeton d'appareil
@@ -32,6 +33,7 @@ final class AuthService
         private string $secret,
         private int $deviceTtlDays = 90,
         private ?\Closure $now = null,
+        private string $demoCode = '',
     ) {}
 
     private function now(): int
@@ -61,7 +63,10 @@ final class AuthService
         if (!$user) {
             return;
         }
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        // Démonstration : les comptes fictifs partagent un code connu d'avance ; expiration et limites inchangées.
+        $code = $this->demoCode !== '' && DemoAccounts::has($this->pdo, $email)
+            ? $this->demoCode
+            : str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $this->pdo->prepare('UPDATE login_codes SET used_at = ? WHERE person_id = ? AND used_at IS NULL')
             ->execute([$this->iso($this->now()), $user['id']]);
         $this->pdo->prepare('INSERT INTO login_codes (person_id, code_hash, expires_at, created_at) VALUES (?,?,?,?)')
