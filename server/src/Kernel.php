@@ -34,6 +34,7 @@ final class Kernel
         private PDO $pdo,
         private bool $secureCookie = true,
         private int $deviceTtlDays = 90,
+        private bool $demoAccounts = false,
     ) {}
 
     /** @return list<Route> */
@@ -49,6 +50,10 @@ final class Kernel
                 fn() => Response::html(SwaggerUi::html('/api/openapi.json')),
                 public: true, responses: [200 => ['description' => 'Page HTML']]),
 
+            new Route('GET', '/demo-accounts', 'Authentification', "Comptes fictifs d'une instance de démonstration",
+                fn() => Response::json($this->demoAccounts ? DemoAccounts::present($this->pdo) : []),
+                public: true, description: 'Liste vide hors démonstration (`DEMO_ACCOUNTS=1`).',
+                responses: [200 => ['description' => 'Comptes : adresse et description']]),
             new Route('POST', '/auth/request', 'Authentification', "Demande d'un code de connexion par e-mail",
                 function (Request $r): Response {
                     $this->auth->requestCode($r->str('email'), $r->ip);

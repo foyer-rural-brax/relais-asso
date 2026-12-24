@@ -66,7 +66,12 @@ final class Bootstrap
             $secret = 'dev-only-secret';
         }
         $mailer = new MailTransport($config->get('MAIL_TRANSPORT', 'mail'), $config->get('MAIL_FROM', 'relais@localhost'), $root . '/var/mail.log');
-        return new AuthService($pdo, $mailer, $secret, $config->int('DEVICE_TTL_DAYS', 90));
+        // Sans DEMO_ACCOUNTS=1, DEMO_CODE est ignoré.
+        $demoCode = $config->get('DEMO_ACCOUNTS', '0') === '1' ? $config->get('DEMO_CODE') : '';
+        if ($demoCode !== '' && preg_match('/^\d{6}$/', $demoCode) !== 1) {
+            throw new \RuntimeException('DEMO_CODE doit comporter 6 chiffres');
+        }
+        return new AuthService($pdo, $mailer, $secret, $config->int('DEVICE_TTL_DAYS', 90), demoCode: $demoCode);
     }
 
     public static function kernel(string $root): Kernel
@@ -80,6 +85,7 @@ final class Bootstrap
             $pdo,
             secureCookie: $config->get('APP_ENV', 'prod') === 'prod',
             deviceTtlDays: $config->int('DEVICE_TTL_DAYS', 90),
+            demoAccounts: $config->get('DEMO_ACCOUNTS', '0') === '1',
         );
     }
 }

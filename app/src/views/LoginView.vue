@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import DemoAccounts from '../DemoAccounts.vue'
 import { useSession } from '../stores/session'
 import { useSync } from '../stores/sync'
 
@@ -54,5 +55,6 @@ async function verify() {
         <UAlert v-if="error" color="error" variant="subtle" :description="error" />
       </form>
     </UCard>
+    <DemoAccounts v-if="!sent" @pick="email = $event" />
   </div>
 </template>
