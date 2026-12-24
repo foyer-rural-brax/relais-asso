@@ -4,8 +4,10 @@ declare(strict_types=1);
 // Données FICTIVES pour le développement et la démonstration. Usage : php bin/seed-demo.php (relançable).
 //
 // demo@example.org (Camille) : animatrice du yoga, de la gym et de la robotique, référente du théâtre (où elle est
-// aussi inscrite). La randonnée n'est pas à elle : elle ne doit pas apparaître dans sa liste.
+// aussi inscrite), et seulement correspondante de la randonnée : une activité suivie, en lecture seule.
 // correspondant@example.org (Claude, du CA) : suit toutes les activités, en lecture seule.
+// animateur@example.org (Dominique) : seulement animateur, du yoga et de la gym.
+// unique@example.org (Alex) : une seule activité, la robotique.
 //
 // Les appels des 8 dernières semaines sont saisis et terminés, sauf le dernier yoga (en cours) et la dernière
 // robotique du jeudi (manquant), pour montrer les trois états.
@@ -35,6 +37,8 @@ $season = Seasons::activeId($pdo);
 
 $person('p-camille', 'demo-1', 'Camille', 'Demo', 'demo@example.org');
 $person('p-claude', 'demo-2', 'Claude', 'Correspondant', 'correspondant@example.org');
+$person('p-dominique', 'demo-animateur', 'Dominique', 'Animateur', 'animateur@example.org');
+$person('p-alex', 'demo-unique', 'Alex', 'Unique', 'unique@example.org');
 $person('p-lea', 'demo-3', 'Léa', 'Martin');
 $person('p-tom', 'demo-4', 'Tom', 'Durand');
 $person('p-ines', 'demo-5', 'Inès', 'Petit');
@@ -101,7 +105,8 @@ foreach ($enrolment as $id => [$slot, $who]) {
 $roles = [
     ['a-yoga', 'p-camille', 'animateur'], ['a-theatre', 'p-camille', 'referent'],
     ['a-gym', 'p-camille', 'animateur'], ['a-robotique', 'p-camille', 'animateur'],
-    ['a-rando', 'p-a60', 'referent'],
+    ['a-rando', 'p-a60', 'referent'], ['a-rando', 'p-camille', 'correspondant'],
+    ['a-yoga', 'p-dominique', 'animateur'], ['a-gym', 'p-dominique', 'animateur'], ['a-robotique', 'p-alex', 'animateur'],
 ];
 array_push($roles,
     ['a-yoga', 'p-r1', 'animateur'], ['a-yoga', 'p-r2', 'referent'], ['a-yoga', 'p-r3', 'referent'], ['a-yoga', 'p-r4', 'correspondant'],

@@ -1,7 +1,7 @@
 /** Calendrier d'une semaine ou d'un mois : séances à venir et passées, vacances et jours fériés. */
 import { callState, localDate, monday, type CallState } from './call/call'
 import { addDays, isClosed, publicHoliday, schoolHoliday } from './calendar'
-import type { Activity, Attendance, Calendar, Enrollment, Guest, Session, Slot, TeamMember } from './db/schema'
+import type { Activity, Attendance, Calendar, Guest, Session, Slot } from './db/schema'
 
 export type EventState = CallState | 'upcoming'
 export interface AgendaEvent { slot: Slot; activity: Activity; date: string; state: EventState; session?: Session }
@@ -66,36 +66,35 @@ export function weekDays(date: string, data: AgendaData, today: string): Day[] {
 const URGENCY: EventState[] = ['todo', 'started', 'upcoming', 'cancelled', 'done']
 
 /** Icônes d'une case du mois : trois au plus ; au-delà, la plus urgente et le nombre des autres. */
-export function dayMarks(events: AgendaEvent[]): { marks: AgendaEvent[]; more: number } {
-  const sorted = [...events].sort((a, b) => URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state))
+export function dayMarks(
+  events: AgendaEvent[], followed: (e: AgendaEvent) => boolean = () => false,
+): { marks: AgendaEvent[]; more: number } {
+  // Les activités suivies passent après les miennes, quel que soit leur état.
+  const sorted = [...events].sort((a, b) => Number(followed(a)) - Number(followed(b))
+    || URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state))
   const marks = sorted.slice(0, events.length > 3 ? 1 : 3)
   return { marks, more: events.length - marks.length }
 }
 
-export interface EventDetailData { team: TeamMember[]; enrollments: Enrollment[]; attendances: Attendance[]; guests: Guest[] }
+export interface EventDetailData { attendances: Attendance[]; guests: Guest[] }
 
 const count = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
 
 /** Ce que la vue semaine dit d'une séance en plus de son horaire, une ligne par information. */
-export function eventDetails({ slot, activity, session, state }: AgendaEvent, data: EventDetailData): string[] {
-  const animators = data.team
-    .filter((t) => t.activityId === activity.id && t.role === 'animateur')
-    .map((t) => `${t.firstName} ${t.lastName}`)
+export function eventDetails({ session, state }: AgendaEvent, data: EventDetailData): string[] {
   const marks = data.attendances.filter((m) => m.sessionId === session?.id)
   const guests = data.guests.filter((g) => g.sessionId === session?.id).length
-  const enrolled = data.enrollments.filter((e) => e.slotId === slot.id && e.leftAt === null).length
-  const people = state === 'done' || state === 'started'
+  const presences = state === 'done' || state === 'started'
     ? [
         count(marks.filter((m) => m.status === 'present').length, 'présent'),
         count(marks.filter((m) => m.status === 'absent').length, 'absent'),
         ...(guests ? [count(guests, 'invité')] : []),
       ].join(' · ')
-    : count(enrolled, 'inscrit')
+    : ''
   return [
-    ...(animators.length ? [`Animation : ${animators.join(', ')}`] : []),
-    ...(state === 'cancelled'
-      ? [[session?.cancelReason, session?.toMakeUp ? 'à rattraper' : ''].filter(Boolean).join(' · ')]
-      : [people]),
+    state === 'cancelled'
+      ? [session?.cancelReason, session?.toMakeUp ? 'à rattraper' : ''].filter(Boolean).join(' · ')
+      : presences,
     ...(session?.makesUpSessionId ? ['Rattrapage'] : []),
   ].filter(Boolean)
 }
