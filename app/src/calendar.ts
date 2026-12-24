@@ -1,8 +1,8 @@
 import { isWeekly, type Activity, type Calendar, type Slot } from './db/schema'
 import { localDate } from './call/call'
 
-function addDays(date: Date, days: number): string {
-  const d = new Date(date)
+export function addDays(date: Date | string, days: number): string {
+  const d = new Date(typeof date === 'string' ? `${date}T12:00:00` : date)
   d.setDate(d.getDate() + days)
   return localDate(d)
 }
@@ -57,7 +57,7 @@ export function isClosed(date: string, slot: Slot, activity: Activity | undefine
   const open = runs(slot, activity)
   if (isWeekly(slot)) {
     return !open.schoolHolidays
-      && [0, 1, 2, 3, 4].every((i) => schoolHoliday(addDays(new Date(`${date}T12:00:00`), i), calendar) !== undefined)
+      && [0, 1, 2, 3, 4].every((i) => schoolHoliday(addDays(date, i), calendar) !== undefined)
   }
   return (!open.publicHolidays && publicHoliday(date) !== undefined)
     || (!open.schoolHolidays && schoolHoliday(date, calendar) !== undefined)
