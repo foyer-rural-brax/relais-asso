@@ -37,7 +37,7 @@ Communs à toutes les fonctions de l'application :
 |---|---|
 | Accueil | « Préparer la saison » quand une saison est en préparation ; « Mes feuilles de présence » (activités que j'anime ou dont je suis référent) puis « Activités suivies » (celles que je suis seulement comme correspondant, en consultation) ; feuilles à remplir |
 | Activités | catalogue, fiches et inscrits |
-| Calendrier | séances à venir et passées |
+| Calendrier | séances à venir et passées. Un bouton à côté du titre, dont l'icône indique l'affichage en cours, fait tourner les trois : **1 ligne** (une semaine du calendrier, séances listées dessous), **Mois** (le mois entier, même liste) et **Semaine** (le détail est dans le calendrier : horaire, groupe, état, animation, inscrits ou présences, motif d'annulation ; un jour par ligne sur téléphone, sept colonnes sur grand écran). Sous la grille, un chevron déplie le mois ou le replie sur une ligne. Un bouton en entonnoir filtre les activités. Aujourd'hui est marqué d'une pastille pleine, les semaines sont numérotées (ISO 8601). Une case montre trois icônes au plus ; au-delà, la plus urgente (feuille à remplir, puis en cours) et le nombre des autres, par exemple « +4 ». Légende encadrée, affichée par défaut, masquable par sa croix en haut à droite ; masquée, un bouton d'information à côté du titre la rouvre. L'affichage choisi et la légende sont mémorisés sur l'appareil. La couleur des vacances scolaires commence le lundi : le dimanche qui les ouvre reste un week-end ordinaire |
 | Compte | mes appareils, déconnexion ; « Saison » pour les administrateurs |
 
 ## Gabarit d'une spécification
