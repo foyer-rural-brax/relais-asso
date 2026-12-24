@@ -38,6 +38,12 @@ describe('calendrier', () => {
     expect(dayMarks(events.slice(0, 3)).more).toBe(0)
   })
 
+  it('met les activités suivies après les miennes, même plus urgentes', () => {
+    const event = monthDays('2027-01', data, '2027-01-04')[3]!.events[0]!
+    const events = [{ ...event, state: 'todo' as const }, { ...event, state: 'done' as const, activity: { ...event.activity, id: 'b' } }]
+    expect(dayMarks(events, (e) => e.activity.id === 'a').marks.map((e) => e.state)).toEqual(['done', 'todo'])
+  })
+
   it('ne colore pas le dimanche qui ouvre les vacances', () => {
     const days = monthDays('2026-12', data, '2026-12-22')
     expect([19, 20, 21, 27].map((d) => days[d - 1]!.schoolShade)).toEqual([false, false, true, true])
@@ -48,17 +54,12 @@ describe('calendrier', () => {
     expect([dates.length, dates[0], dates[6]]).toEqual([7, '2026-12-28', '2027-01-03'])
   })
 
-  it('détaille une séance : animation, inscrits, présences ou motif d’annulation', () => {
-    const extra = {
-      team: [{ id: 't', activityId: 'a', personId: 'p', firstName: 'Camille', lastName: 'Martin', role: 'animateur' as const }],
-      enrollments: ['e1', 'e2'].map((id) => ({ id, slotId: 's', personId: id, firstName: id, lastName: id, leftAt: null })),
-      attendances: [{ id: 'm', sessionId: 'x', enrollmentId: 'e1', status: 'present' as const }],
-      guests: [],
-    }
+  it('détaille une séance : présences ou motif d’annulation, rien avant qu’elle ait lieu', () => {
+    const extra = { attendances: [{ id: 'm', sessionId: 'x', enrollmentId: 'e1', status: 'present' as const }], guests: [] }
     const [done, upcoming] = monthDays('2027-01', data, '2027-01-04').flatMap((d) => d.events)
-    expect(eventDetails(done!, extra)).toEqual(['Animation : Camille Martin', '1 présent · 0 absent'])
-    expect(eventDetails(upcoming!, extra)).toEqual(['Animation : Camille Martin', '2 inscrits'])
+    expect(eventDetails(done!, extra)).toEqual(['1 présent · 0 absent'])
+    expect(eventDetails(upcoming!, extra)).toEqual([])
     const cancelled = { ...done!, state: 'cancelled' as const, session: { ...done!.session!, cancelReason: 'Salle fermée', toMakeUp: true } }
-    expect(eventDetails(cancelled, extra)).toEqual(['Animation : Camille Martin', 'Salle fermée · à rattraper'])
+    expect(eventDetails(cancelled, extra)).toEqual(['Salle fermée · à rattraper'])
   })
 })

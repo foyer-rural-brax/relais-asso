@@ -6,6 +6,7 @@ import { slotTime } from '../activity'
 import { addDays } from '../calendar'
 import { localDate, monday } from '../call/call'
 import { db, isWeekly } from '../db/schema'
+import PageHead from '../PageHead.vue'
 import { useSession } from '../stores/session'
 import { useLive } from '../useLive'
 
@@ -33,12 +34,12 @@ const month = computed(() => anchor.value.slice(0, 7))
 const selected = ref('')
 
 const { data, error } = useLive(() => null, async () => {
-  const [activities, slots, sessions, attendances, calendar, team, enrollments, guests] = await Promise.all([
+  const [activities, slots, sessions, attendances, calendar, guests] = await Promise.all([
     db.activities.toArray(), db.slots.toArray(), db.sessions.toArray(), db.attendances.toArray(), db.calendar.get('current'),
-    db.team.toArray(), db.enrollments.toArray(), db.guests.toArray(),
+    db.guests.toArray(),
   ])
   activities.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-  return { activities, slots, sessions, attendances, calendar, team, enrollments, guests }
+  return { activities, slots, sessions, attendances, calendar, guests }
 })
 
 // Mes activités : celles où j'ai un rôle. Depuis une fiche, l'administrateur voit aussi celle qu'il consulte.
@@ -47,24 +48,50 @@ const mine = computed(() => {
   return (data.value?.activities ?? []).filter((a) => roles.some((r) => r.activityId === a.id))
 })
 const ALL = 'all'
+// Filtres par rôle ; leurs valeurs ne peuvent pas être des identifiants d'activité.
+const ANIMATED = 'miennes'
+const FOLLOWED = 'suivies'
+// Suivie : je ne l'anime pas et n'en suis pas référent, sa feuille de présence n'est pas la mienne.
+const followed = (activityId: string) => !session.canWrite(activityId)
+// Proposés seulement à qui a les deux : sinon l'un est vide et l'autre montre tout.
+const bothKinds = computed(() => mine.value.some((a) => followed(a.id)) && mine.value.some((a) => !followed(a.id)))
 const filter = computed({
   get: () => String(route.query.activite ?? ALL),
   set: (id: string) => { router.replace({ query: id === ALL ? {} : { activite: id } }) },
 })
 const shown = computed(() => {
   if (filter.value === ALL) return mine.value
+  if (filter.value === ANIMATED || filter.value === FOLLOWED) {
+    return bothKinds.value ? mine.value.filter((a) => followed(a.id) === (filter.value === FOLLOWED)) : mine.value
+  }
   const one = data.value?.activities.find((a) => a.id === filter.value)
   return one && (session.me?.isAdmin || mine.value.includes(one)) ? [one] : []
 })
-const filters = computed(() => [
-  { value: ALL, label: 'Toutes mes activités' },
-  ...[...new Set([...mine.value, ...shown.value])].map((a) => ({ value: a.id, label: a.name })),
-])
+const roleFilters = computed(() => (bothKinds.value
+  ? [{ value: ANIMATED, label: 'Mes feuilles de présence' }, { value: FOLLOWED, label: 'Mes activités suivies' }] : []))
+const activityFilters = computed(() => [...new Set([...mine.value, ...shown.value])].map((a) => ({ value: a.id, label: a.name })))
+// Une seule activité : rien à filtrer.
+const filterable = computed(() => activityFilters.value.length > 1)
+const activeFilter = computed(() => [...roleFilters.value, ...activityFilters.value].find((f) => f.value === filter.value))
 
-const filterMenu = computed(() => filters.value.map((f) => ({
-  label: f.label, type: 'checkbox' as const, checked: filter.value === f.value,
+const hasFollowed = computed(() => shown.value.some((a) => followed(a.id)))
+const marks = (events: AgendaEvent[]) => dayMarks(events, (e) => followed(e.activity.id))
+
+const menuItem = (f: { value: string; label: string }, style = '') => ({
+  label: f.label, type: 'checkbox' as const, checked: filter.value === f.value, class: style,
+  // Bouton radio devant chaque choix, intertitres compris : tous se sélectionnent.
+  icon: filter.value === f.value ? 'i-lucide-circle-dot' : 'i-lucide-circle', ui: { itemTrailing: 'hidden', itemLeadingIcon: filter.value === f.value ? 'text-primary' : '' },
   onUpdateChecked: () => { filter.value = f.value },
-})))
+})
+// Avec les deux rôles : chaque filtre de rôle sert d'intertitre à ses activités, en retrait.
+const filterMenu = computed(() => {
+  const all = [menuItem({ value: ALL, label: 'Toutes mes activités' })]
+  if (!roleFilters.value.length) return [all, activityFilters.value.map((f) => menuItem(f))]
+  return [all, ...roleFilters.value.map((role) => [
+    menuItem(role, 'font-bold text-primary'),
+    ...activityFilters.value.filter((f) => followed(f.value) === (role.value === FOLLOWED)).map((f) => menuItem(f, 'ps-6')),
+  ])]
+})
 
 const days = computed(() => {
   if (!data.value) return []
@@ -123,6 +150,9 @@ const title = computed(() => {
     : format(first, { day: 'numeric', month: 'short', year: first.slice(0, 4) === last.slice(0, 4) ? undefined : 'numeric' })
   return `${from} – ${format(last, { day: 'numeric', month: 'long', year: 'numeric' })}`
 })
+// Dans l'en-tête, sous la période : la semaine en vue détaillée et le filtre en cours.
+const subtitle = computed(() => [view.value === 'week' ? `Semaine ${weekNumber(anchor.value)}` : '', activeFilter.value?.label]
+  .filter(Boolean).join(' · '))
 // Semaine repliée sans séance : ce qui l’explique, vacances ou jours fériés.
 const holidays = computed(() => [...new Set(days.value.flatMap((d) => [d.publicHoliday, d.schoolShade ? d.schoolHoliday : undefined]).filter(Boolean))].join(' · '))
 const details = (e: AgendaEvent) => (data.value ? eventDetails(e, data.value) : [])
@@ -138,14 +168,15 @@ const STATES: Record<EventState, { label: string; color: 'success' | 'warning' |
 }
 const badge = (e: AgendaEvent) =>
   e.state === 'todo' && (e.date === today || (isWeekly(e.slot) && e.date === monday(today))) ? { label: 'À faire', color: 'neutral' as const, icon: 'i-lucide-circle-dashed', text: 'text-muted' } : STATES[e.state]
-// Toute la case est colorée : jour férié, vacances, ou les deux couleurs en hachures.
-const background = (d: { publicHoliday?: string; schoolShade: boolean }) => {
+// Toute la case est colorée : jour férié, vacances, ou les deux couleurs en hachures ; à défaut, le week-end.
+const background = (d: { date: string; publicHoliday?: string; schoolShade: boolean }) => {
   if (d.publicHoliday) return d.schoolShade ? 'day-both' : 'day-public'
-  return d.schoolShade ? 'day-school' : ''
+  if (d.schoolShade) return 'day-school'
+  return new Date(`${d.date}T12:00:00`).getDay() % 6 === 0 ? 'day-weekend' : ''
 }
 const dayLabel = (d: (typeof days.value)[number]) => [
   longDate(d.date), d.publicHoliday, d.schoolHoliday,
-  ...d.events.map((e) => `${e.activity.name} : ${badge(e).label}`),
+  ...d.events.map((e) => `${e.activity.name}${followed(e.activity.id) ? ' (suivie)' : ''} : ${badge(e).label}`),
 ].filter(Boolean).join(', ')
 // Grille du mois découpée en semaines, chacune avec son numéro.
 const rows = computed(() => {
@@ -158,6 +189,8 @@ const rows = computed(() => {
 // Aujourd'hui : chiffre dans une pastille pleine, lisible aussi sur une case colorée.
 const TODAY = 'bg-primary text-inverted font-bold'
 const dayName = (date: string) => format(date, { weekday: 'short' }).replace('.', '')
+// Les miennes : liseré plein à gauche. Les suivies : contour en pointillés.
+const card = (e: AgendaEvent) => (followed(e.activity.id) ? 'border-dashed border-accented' : 'border-default border-l-4 border-l-primary')
 // Une séance à venir n'a pas encore d'appel : la ligne ouvre alors la fiche (sauf annulation).
 const target = (e: AgendaEvent) => (e.state === 'upcoming'
   ? { name: 'activity', params: { activityId: e.activity.id } }
@@ -166,22 +199,24 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
 
 <template>
   <!-- Vue mois sur grand écran : les boutons restent au-dessus du calendrier, pas de la liste. -->
-  <div class="mb-3 flex items-center gap-1" :class="view === 'month' ? 'lg:max-w-96' : ''">
-    <h1 class="flex-1 text-2xl font-bold">Calendrier</h1>
-    <UButton v-if="!legend" size="xl" color="neutral" variant="outline" class="size-11 justify-center" icon="i-lucide-info"
-      aria-label="Afficher la légende" @click="legendMode = 'shown'" />
-    <UDropdownMenu v-if="filters.length > 2" :items="filterMenu" :content="{ align: 'end' }" :ui="{ item: 'min-h-11 items-center' }">
-      <UButton size="xl" class="size-11 justify-center" icon="i-lucide-funnel" aria-label="Filtrer les activités"
-        :color="filter === ALL ? 'neutral' : 'primary'" :variant="filter === ALL ? 'outline' : 'solid'" />
-    </UDropdownMenu>
-    <UButton size="xl" color="neutral" variant="outline" class="size-11 justify-center" :icon="MODES[mode].icon"
-      :aria-label="`Affichage : ${MODES[mode].label}. Passer à : ${MODES[MODES[mode].next].label}`" @click="nextMode" />
-  </div>
+  <PageHead :title="title" :subtitle="subtitle">
+    <div class="mb-3 flex items-center gap-1" :class="view === 'month' ? 'lg:max-w-96' : ''">
+      <h1 class="flex-1 text-2xl font-bold">Calendrier</h1>
+      <UButton v-if="!legend" size="xl" color="neutral" variant="outline" class="size-11 justify-center" icon="i-lucide-info"
+        aria-label="Afficher la légende" @click="legendMode = 'shown'" />
+      <UDropdownMenu v-if="filterable" :items="filterMenu" :content="{ align: 'end' }" :ui="{ item: 'min-h-11 items-center' }">
+        <UButton size="xl" class="size-11 justify-center" icon="i-lucide-funnel" aria-label="Filtrer les activités"
+          :color="filter === ALL ? 'neutral' : 'primary'" :variant="filter === ALL ? 'outline' : 'solid'" />
+      </UDropdownMenu>
+      <UButton size="xl" color="neutral" variant="outline" class="size-11 justify-center" :icon="MODES[mode].icon"
+        :aria-label="`Affichage : ${MODES[mode].label}. Passer à : ${MODES[MODES[mode].next].label}`" @click="nextMode" />
+    </div>
+  </PageHead>
   <UAlert v-if="error" color="error" variant="subtle" :description="`Lecture du calendrier impossible : ${error}`" />
   <template v-else-if="data">
-    <UButton v-if="filter !== ALL && shown[0]" variant="subtle" class="mb-2 min-h-11" trailing-icon="i-lucide-x"
-      :aria-label="`Retirer le filtre ${shown[0].name}`" @click="filter = ALL">
-      {{ shown[0].name }}
+    <UButton v-if="activeFilter" variant="subtle" class="mb-2 min-h-11" trailing-icon="i-lucide-x"
+      :aria-label="`Retirer le filtre ${activeFilter.label}`" @click="filter = ALL">
+      {{ activeFilter.label }}
     </UButton>
 
     <div :class="view === 'month' ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]' : ''">
@@ -216,8 +251,9 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
                     {{ Number(d.date.slice(8)) }}
                   </span>
                   <span class="flex h-3 items-center gap-px" aria-hidden="true">
-                    <UIcon v-for="e in dayMarks(d.events).marks" :key="e.slot.id" :name="STATES[e.state].icon" class="size-3" :class="STATES[e.state].text" />
-                    <span v-if="dayMarks(d.events).more" class="text-[10px] leading-none font-semibold text-muted">+{{ dayMarks(d.events).more }}</span>
+                    <UIcon v-for="e in marks(d.events).marks" :key="e.slot.id" :name="STATES[e.state].icon" class="size-3"
+                      :class="[STATES[e.state].text, followed(e.activity.id) ? 'opacity-35' : '']" />
+                    <span v-if="marks(d.events).more" class="text-[10px] leading-none font-semibold text-muted">+{{ marks(d.events).more }}</span>
                   </span>
                 </button>
               </template>
@@ -244,9 +280,13 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
                 {{ [d.publicHoliday, d.schoolShade ? d.schoolHoliday : undefined].filter(Boolean).join(' · ') }}
               </p>
               <RouterLink v-for="e in d.events" :key="e.slot.id" :to="target(e)"
-                class="block min-h-11 rounded-lg border border-default px-2 py-1 text-sm active:scale-[.99] focus-visible:outline-2 focus-visible:outline-primary">
+                :class="card(e)"
+                class="block min-h-11 rounded-lg border px-2 py-1 text-sm active:scale-[.99] focus-visible:outline-2 focus-visible:outline-primary">
                 <span class="block text-xs text-muted">{{ slotTime(e.slot) }}<template v-if="e.slot.label"> · {{ e.slot.label }}</template></span>
                 <strong class="block font-semibold break-words">{{ e.activity.name }}</strong>
+                <span v-if="followed(e.activity.id)" class="flex items-center gap-1 text-xs text-muted">
+                  <UIcon name="i-lucide-eye" class="size-3 shrink-0" />Suivie
+                </span>
                 <span class="flex items-start gap-1 text-xs" :class="badge(e).text">
                   <UIcon :name="badge(e).icon" class="mt-0.5 size-3 shrink-0" />{{ badge(e).label }}
                 </span>
@@ -266,9 +306,13 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
             <li v-for="s in STATES" :key="s.label" class="flex items-center gap-1">
               <UIcon :name="s.icon" class="size-3" :class="s.text" />{{ s.label }}
             </li>
+            <li class="flex items-center gap-1"><span class="day-weekend size-3 rounded-sm" />Week-end</li>
             <li class="flex items-center gap-1"><span class="day-school size-3 rounded-sm" />Vacances scolaires</li>
             <li class="flex items-center gap-1"><span class="day-public size-3 rounded-sm" />Jour férié</li>
             <li class="flex items-center gap-1"><span class="day-both size-3 rounded-sm" />Férié pendant les vacances</li>
+              <li v-if="hasFollowed" class="flex items-center gap-1">
+                <UIcon name="i-lucide-eye" class="size-3" />Activité suivie (icône pâle)
+              </li>
             </ul>
           <UButton v-if="legend" variant="ghost" color="neutral" size="sm" icon="i-lucide-x" aria-label="Masquer la légende"
             class="absolute top-1 right-1 size-6 justify-center p-0 after:absolute after:-inset-2.5"
@@ -290,10 +334,14 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
           <ul class="mt-1 grid gap-2">
             <li v-for="e in d.events" :key="e.slot.id">
               <RouterLink :to="target(e)"
-                class="flex min-h-16 items-center gap-3 rounded-xl border border-default px-3 py-2 active:scale-[.99] focus-visible:outline-2 focus-visible:outline-primary">
+                :class="card(e)"
+                class="flex min-h-16 items-center gap-3 rounded-xl border px-3 py-2 active:scale-[.99] focus-visible:outline-2 focus-visible:outline-primary">
                 <span class="min-w-0 flex-1">
                   <strong class="block truncate font-semibold">{{ e.activity.name }}</strong>
                   <span class="block truncate text-sm text-muted">
+                    <template v-if="followed(e.activity.id)">
+                      <UIcon name="i-lucide-eye" class="size-3.5 align-[-2px]" /> Suivie ·
+                    </template>
                     {{ slotTime(e.slot) }}<template v-if="e.slot.label"> · {{ e.slot.label }}</template>
                   </span>
                 </span>
@@ -312,6 +360,7 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
   --school: color-mix(in oklab, var(--ui-warning) 22%, transparent);
   --public: color-mix(in oklab, var(--ui-error) 28%, transparent);
 }
+.day-weekend { background: color-mix(in oklab, var(--ui-info) 14%, transparent); }
 .day-school { background: var(--school); }
 .day-public { background: var(--public); }
 .day-both { background: repeating-linear-gradient(45deg, var(--school) 0 5px, var(--public) 5px 10px); }
