@@ -127,7 +127,7 @@ Depuis le 23 décembre 2026, l'application dit « feuille de présence » là o�
 | Commentaire pour les non-inscrits (§ 3, § 11) | **Fait** | `CallView`, [pointage](../specifications/pointage.md) § 3.4 |
 | Export de la liste des adhérents du cours (§ 3) | **Fait** | fiche d'activité, [ADR 0007](../technique/decisions/0007-donnees-minimales.md) ; accord du CA à obtenir avant de vraies données |
 | Synchronisation Peps'up (§ 8) | Client et mapping faits | [pepsup.md](../technique/pepsup.md) ; **bloqué par la clé d'API** |
-| Préparation de la saison suivante | **Fait** dans l'application | accueil, [0017](../technique/decisions/0017-preparation-de-la-saison.md) |
+| Préparation de la saison suivante | **Fait** dans l'application | onglet Activités, [0017](../technique/decisions/0017-preparation-de-la-saison.md) |
 | Tableau de bord administrateur (§ 4) | À faire | administration PHP |
 | Relances automatiques (§ 5) | À faire | cron |
 | Configuration par les administrateurs (§ 6) | À faire | administration PHP |
