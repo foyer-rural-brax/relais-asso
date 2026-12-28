@@ -14,6 +14,24 @@ export const useSession = defineStore('session', {
     /** Affichage seulement : le serveur vérifie les droits. */
     canWrite: (s) => (activityId: string) =>
       s.me?.roles.some((r) => r.activityId === activityId && r.role !== 'correspondant') ?? false,
+    /**
+     * La seule activité de la personne, ou null. L'interface se simplifie alors : rien à choisir dans une liste.
+     * Jamais pour un administrateur, qui consulte toutes les activités.
+     */
+    soleActivity: (s): string | null => {
+      if (!s.me || s.me.isAdmin) return null
+      const ids = new Set(s.me.roles.map((r) => r.activityId))
+      return ids.size === 1 ? [...ids][0]! : null
+    },
+    /**
+     * Activité à repérer comme suivie : j'en suis seulement correspondant, alors que j'en anime ou j'en suis référent
+     * d'autres. Sans les deux sortes, il n'y a rien à distinguer.
+     */
+    isFollowed: (s) => (activityId: string) => {
+      const roles = s.me?.roles ?? []
+      const written = new Set(roles.filter((r) => r.role !== 'correspondant').map((r) => r.activityId))
+      return written.size > 0 && !written.has(activityId) && roles.some((r) => r.activityId === activityId)
+    },
   },
   actions: {
     restore() {

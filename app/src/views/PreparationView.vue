@@ -62,7 +62,7 @@ function saved() {
 </script>
 
 <template>
-  <PageHead :to="{ name: 'activities' }" label="Accueil" :title="`Saison ${label}`">
+  <PageHead :to="{ name: 'catalog' }" :label="session.soleActivity ? 'Mon activité' : 'Activités'" :title="`Saison ${label}`">
     <h1 class="text-2xl font-bold">Préparer la saison {{ label }}</h1>
   </PageHead>
   <p class="mb-3 text-sm text-muted">La saison en cours n’est pas modifiée.</p>

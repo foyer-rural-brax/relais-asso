@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
+import { useSession } from './stores/session'
 
 const ITEMS = [
   { section: 'call', to: { name: 'activities' }, label: 'Accueil', icon: 'i-lucide-house' },
@@ -8,6 +9,7 @@ const ITEMS = [
   { section: 'account', to: { name: 'account' }, label: 'Compte', icon: 'i-lucide-circle-user' },
 ]
 const route = useRoute()
+const session = useSession()
 </script>
 
 <template>
@@ -25,7 +27,7 @@ const route = useRoute()
             :class="{ 'bg-primary text-inverted': route.meta.section === item.section }">
             <UIcon :name="item.icon" class="size-6" />
           </span>
-          {{ item.label }}
+          {{ item.section === 'catalog' && session.soleActivity ? 'Mon activité' : item.label }}
         </RouterLink>
       </li>
     </ul>

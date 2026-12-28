@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FollowedTag from '../FollowedTag.vue'
 import PageHead from '../PageHead.vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -14,7 +15,9 @@ import { useLive } from '../useLive'
 
 const route = useRoute()
 const activityId = route.params.activityId as string
-const canWrite = computed(() => useSession().canWrite(activityId))
+const session = useSession()
+const canWrite = computed(() => session.canWrite(activityId))
+const followed = computed(() => session.isFollowed(activityId))
 const slotId = route.params.slotId as string
 const date = route.params.date as string
 // L'adresse peut être saisie à la main. Une séance à venir n'a pas d'appel : on peut seulement l'annuler.
@@ -118,18 +121,20 @@ function askValidation() {
 </script>
 
 <template>
-  <PageHead :to="{ name: 'sessions', params: { activityId } }" label="Séances"
-    :title="validDate && activity?.row && activity.slot?.activityId === activityId ? `${activity.row.name} · ${barDate}` : undefined">
+  <PageHead :to="{ name: 'sessions', params: { activityId } }" :label="session.soleActivity === activityId ? 'Accueil' : 'Séances'"
+    :title="validDate && activity?.row && activity.slot?.activityId === activityId ? `${activity.row.name} · ${barDate}` : undefined"
+    :subtitle="followed ? 'Suivie · lecture seule' : undefined">
     <div v-if="validDate && activity?.row && activity.slot?.activityId === activityId"
       class="mb-3 flex flex-wrap items-center justify-between gap-2">
       <div>
         <h1 class="text-xl font-bold sm:text-2xl">{{ activity.row?.name }}</h1>
+        <p v-if="followed" class="text-sm text-muted"><FollowedTag /> · lecture seule</p>
         <p class="text-sm text-muted first-letter:uppercase">{{ heading }} {{ activity.slot?.label }}</p>
         <p v-if="current?.origin" class="text-sm font-semibold text-primary">Rattrapage de la séance du {{ shortDate(current.origin) }}</p>
       </div>
       <UBadge v-if="current?.lines.length && !current.cancelled && !future" size="lg" variant="subtle" :color="current.validated ? 'success' : 'neutral'"
         :icon="current.validated ? 'i-lucide-circle-check' : 'i-lucide-pencil'">
-        {{ current.validated ? 'Feuille terminée' : 'Feuille en cours' }}<template v-if="!canWrite"> · lecture seule</template>
+        {{ current.validated ? 'Feuille terminée' : 'Feuille en cours' }}<template v-if="!canWrite && !followed"> · lecture seule</template>
       </UBadge>
     </div>
   </PageHead>

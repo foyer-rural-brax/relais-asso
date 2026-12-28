@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FollowedTag from '../FollowedTag.vue'
 import PageHead from '../PageHead.vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -10,10 +11,14 @@ import { db, isWeekly } from '../db/schema'
 import { useSession } from '../stores/session'
 import { useLive } from '../useLive'
 
-const activityId = useRoute().params.activityId as string
+// `home` : affiché à l'accueil de qui n'a qu'une activité, sans retour.
+const props = defineProps<{ home?: string }>()
+const activityId = props.home ?? (useRoute().params.activityId as string)
 const today = localDate()
 const thisWeek = monday(today)
-const canWrite = computed(() => useSession().canWrite(activityId))
+const session = useSession()
+const canWrite = computed(() => session.canWrite(activityId))
+const followed = computed(() => session.isFollowed(activityId))
 const weeks = ref(RECENT_WEEKS)
 
 const { data } = useLive(() => weeks.value, async (span) => {
@@ -73,8 +78,9 @@ const cancellable = computed(() => (data.value?.cancellable ?? []).map((o) => ({
 </script>
 
 <template>
-  <PageHead :to="{ name: 'activities' }" label="Accueil" :title="data?.activity?.name">
-    <h1 v-if="data?.activity" class="text-xl font-bold sm:text-2xl">{{ data.activity.name }}</h1>
+  <PageHead :to="home ? undefined : { name: 'activities' }" label="Accueil" :title="data?.activity?.name" :subtitle="followed ? 'Suivie · lecture seule' : undefined">
+    <component :is="home ? 'h2' : 'h1'" v-if="data?.activity" class="text-xl font-bold sm:text-2xl">{{ data.activity.name }}</component>
+    <p v-if="data?.activity && followed" class="text-sm text-muted"><FollowedTag /> · lecture seule</p>
   </PageHead>
   <p v-if="data && !data.activity">Activité introuvable.</p>
   <template v-else-if="data">

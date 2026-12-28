@@ -35,10 +35,41 @@ Communs à toutes les fonctions de l'application :
 
 | Onglet | Contenu |
 |---|---|
-| Accueil | « Préparer la saison » quand une saison est en préparation ; « Mes feuilles de présence » (activités que j'anime ou dont je suis référent) puis « Activités suivies » (celles que je suis seulement comme correspondant, en consultation) ; feuilles à remplir |
-| Activités | catalogue, fiches et inscrits |
-| Calendrier | séances à venir et passées. Un bouton à côté du titre, dont l'icône indique l'affichage en cours, fait tourner les trois : **1 ligne** (une semaine du calendrier, séances listées dessous), **Mois** (le mois entier, même liste) et **Semaine** (le détail est dans le calendrier : horaire, groupe, état, présences ou motif d'annulation ; un jour par ligne sur téléphone, sept colonnes sur grand écran). Sous la grille, un chevron déplie le mois ou le replie sur une ligne. Les activités que j'anime ou dont je suis référent ont un liseré plein à gauche ; les activités suivies ont un contour en pointillés, un œil et la mention « Suivie », des icônes pâles dans la grille, et passent après les miennes. Un bouton en entonnoir filtre les activités : une à une, ou par rôle pour qui a les deux : « Mes feuilles de présence » puis « Mes activités suivies », chacun suivi de ses activités en retrait, les groupes étant séparés. Chaque choix, intertitres compris, porte un bouton radio. Avec une seule activité, pas de filtre. Aujourd'hui est marqué d'une pastille pleine, les semaines sont numérotées (ISO 8601). Une case montre trois icônes au plus ; au-delà, la plus urgente (feuille à remplir, puis en cours) et le nombre des autres, par exemple « +4 ». Légende encadrée, affichée par défaut, masquable par sa croix en haut à droite ; masquée, un bouton d'information à côté du titre la rouvre. L'affichage choisi et la légende sont mémorisés sur l'appareil. Quand le haut de l'écran a défilé, l'en-tête garde la période affichée, avec la semaine et le filtre en cours. Samedis et dimanches ont leur propre couleur, sauf s'ils sont fériés ou en vacances. La couleur des vacances scolaires commence le lundi : le dimanche qui les ouvre reste un week-end ordinaire |
+| Accueil | « Mes feuilles de présence » (activités que j'anime ou dont je suis référent) puis « Activités suivies » (celles que je suis seulement comme correspondant, en consultation) ; feuilles à remplir |
+| Activités | « Préparer la saison » quand une saison est en préparation ; catalogue, fiches et inscrits |
+| Calendrier | séances à venir et passées. Un bouton à côté du titre, dont l'icône indique l'affichage en cours, fait tourner les trois : **1 ligne** (une semaine du calendrier, séances listées dessous), **Mois** (le mois entier, même liste) et **Semaine** (le détail est dans le calendrier : horaire, groupe, état, présences ou motif d'annulation ; un jour par ligne sur téléphone, sept colonnes sur grand écran). Sous la grille, un chevron déplie le mois ou le replie sur une ligne. Les activités suivies sont repérées (voir ci-dessous) ; dans la grille, leurs icônes sont pâles. Un bouton en entonnoir filtre les activités : une à une, ou par rôle pour qui a les deux : « Mes feuilles de présence » puis « Mes activités suivies », chacun suivi de ses activités en retrait, les groupes étant séparés. Chaque choix, intertitres compris, porte un bouton radio. Avec une seule activité, pas de filtre. Aujourd'hui est marqué d'une pastille pleine, les semaines sont numérotées (ISO 8601). Une case montre trois icônes au plus ; au-delà, la plus urgente (feuille à remplir, puis en cours) et le nombre des autres, par exemple « +4 ». Légende encadrée, affichée par défaut, masquable par sa croix en haut à droite ; masquée, un bouton d'information à côté du titre la rouvre. L'affichage choisi et la légende sont mémorisés sur l'appareil. Quand le haut de l'écran a défilé, l'en-tête garde la période affichée, avec la semaine et le filtre en cours. Samedis et dimanches ont leur propre couleur, sauf s'ils sont fériés ou en vacances. La couleur des vacances scolaires commence le lundi : le dimanche qui les ouvre reste un week-end ordinaire |
 | Compte | mes appareils, déconnexion ; « Saison » pour les administrateurs |
+
+## Activités suivies
+
+Une activité est **suivie** quand on en est seulement correspondant : on la consulte, sans remplir ses feuilles de présence.
+
+**Quand la repérer.** Seulement si la personne a les deux sortes d'activités : au moins une qu'elle anime ou dont elle est référente, et au moins une suivie. Avec une seule activité, ou uniquement des activités suivies, il n'y a rien à distinguer : ni repère, ni filtre par rôle.
+
+**Comment.** Les miennes ont un liseré plein à gauche ; les suivies un contour en pointillés, un œil et le mot « Suivie ». La forme et le texte doublent la couleur. Les suivies passent après les miennes.
+
+| Écran | Repère |
+|---|---|
+| Accueil | deux groupes, « Mes feuilles de présence » puis « Activités suivies » ; cartes habillées ; une feuille en retard d'une activité suivie est dite « manquante », pas « à remplir » |
+| Activités | cartes habillées dans « Mes activités » |
+| Fiche d'activité | étiquette « Suivie » à côté du nom |
+| Séances et feuille de présence | « Suivie · lecture seule » sous le nom, et dans l'en-tête au défilement |
+| Calendrier | cartes habillées, icônes pâles dans la grille, ligne de légende, filtres par rôle |
+
+La lecture seule reste indiquée sur la feuille de présence d'une personne qui n'a que des activités suivies. Code : `isFollowed` (`app/src/stores/session.ts`), `followed.ts`, `FollowedTag.vue`.
+
+## Une seule activité
+
+Qui n'a qu'une activité (quel que soit son rôle, même plusieurs créneaux) n'a rien à choisir. Les administrateurs ne sont pas concernés : ils consultent toutes les activités.
+
+| Écran | Simplification |
+|---|---|
+| Accueil | après la salutation, le nom de l'activité et ses séances, avec la déclaration d'annulation ; pas de carte à toucher |
+| Menu | « Mon activité » au lieu d'« Activités » : ouvre directement la fiche, sans lien de retour ; « Préparer la saison » y figure |
+| Feuille de présence | le retour ramène à « Accueil » |
+| Calendrier | inchangé : il sert à suivre l'activité (il n'a déjà pas de filtre) |
+
+Code : `soleActivity` (`app/src/stores/session.ts`), redirections dans `router.ts`.
 
 ## Gabarit d'une spécification
 

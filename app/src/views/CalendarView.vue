@@ -6,6 +6,7 @@ import { slotTime } from '../activity'
 import { addDays } from '../calendar'
 import { localDate, monday } from '../call/call'
 import { db, isWeekly } from '../db/schema'
+import { cardClass } from '../followed'
 import PageHead from '../PageHead.vue'
 import { useSession } from '../stores/session'
 import { useLive } from '../useLive'
@@ -74,8 +75,8 @@ const activityFilters = computed(() => [...new Set([...mine.value, ...shown.valu
 const filterable = computed(() => activityFilters.value.length > 1)
 const activeFilter = computed(() => [...roleFilters.value, ...activityFilters.value].find((f) => f.value === filter.value))
 
-const hasFollowed = computed(() => shown.value.some((a) => followed(a.id)))
-const marks = (events: AgendaEvent[]) => dayMarks(events, (e) => followed(e.activity.id))
+const hasFollowed = computed(() => shown.value.some((a) => session.isFollowed(a.id)))
+const marks = (events: AgendaEvent[]) => dayMarks(events, (e) => session.isFollowed(e.activity.id))
 
 const menuItem = (f: { value: string; label: string }, style = '') => ({
   label: f.label, type: 'checkbox' as const, checked: filter.value === f.value, class: style,
@@ -176,7 +177,7 @@ const background = (d: { date: string; publicHoliday?: string; schoolShade: bool
 }
 const dayLabel = (d: (typeof days.value)[number]) => [
   longDate(d.date), d.publicHoliday, d.schoolHoliday,
-  ...d.events.map((e) => `${e.activity.name}${followed(e.activity.id) ? ' (suivie)' : ''} : ${badge(e).label}`),
+  ...d.events.map((e) => `${e.activity.name}${session.isFollowed(e.activity.id) ? ' (suivie)' : ''} : ${badge(e).label}`),
 ].filter(Boolean).join(', ')
 // Grille du mois découpée en semaines, chacune avec son numéro.
 const rows = computed(() => {
@@ -190,7 +191,7 @@ const rows = computed(() => {
 const TODAY = 'bg-primary text-inverted font-bold'
 const dayName = (date: string) => format(date, { weekday: 'short' }).replace('.', '')
 // Les miennes : liseré plein à gauche. Les suivies : contour en pointillés.
-const card = (e: AgendaEvent) => (followed(e.activity.id) ? 'border-dashed border-accented' : 'border-default border-l-4 border-l-primary')
+const card = (e: AgendaEvent) => cardClass(session.isFollowed(e.activity.id), session.canWrite(e.activity.id))
 // Une séance à venir n'a pas encore d'appel : la ligne ouvre alors la fiche (sauf annulation).
 const target = (e: AgendaEvent) => (e.state === 'upcoming'
   ? { name: 'activity', params: { activityId: e.activity.id } }
@@ -252,7 +253,7 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
                   </span>
                   <span class="flex h-3 items-center gap-px" aria-hidden="true">
                     <UIcon v-for="e in marks(d.events).marks" :key="e.slot.id" :name="STATES[e.state].icon" class="size-3"
-                      :class="[STATES[e.state].text, followed(e.activity.id) ? 'opacity-35' : '']" />
+                      :class="[STATES[e.state].text, session.isFollowed(e.activity.id) ? 'opacity-35' : '']" />
                     <span v-if="marks(d.events).more" class="text-[10px] leading-none font-semibold text-muted">+{{ marks(d.events).more }}</span>
                   </span>
                 </button>
@@ -284,7 +285,7 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
                 class="block min-h-11 rounded-lg border px-2 py-1 text-sm active:scale-[.99] focus-visible:outline-2 focus-visible:outline-primary">
                 <span class="block text-xs text-muted">{{ slotTime(e.slot) }}<template v-if="e.slot.label"> · {{ e.slot.label }}</template></span>
                 <strong class="block font-semibold break-words">{{ e.activity.name }}</strong>
-                <span v-if="followed(e.activity.id)" class="flex items-center gap-1 text-xs text-muted">
+                <span v-if="session.isFollowed(e.activity.id)" class="flex items-center gap-1 text-xs text-muted">
                   <UIcon name="i-lucide-eye" class="size-3 shrink-0" />Suivie
                 </span>
                 <span class="flex items-start gap-1 text-xs" :class="badge(e).text">
@@ -339,7 +340,7 @@ const target = (e: AgendaEvent) => (e.state === 'upcoming'
                 <span class="min-w-0 flex-1">
                   <strong class="block truncate font-semibold">{{ e.activity.name }}</strong>
                   <span class="block truncate text-sm text-muted">
-                    <template v-if="followed(e.activity.id)">
+                    <template v-if="session.isFollowed(e.activity.id)">
                       <UIcon name="i-lucide-eye" class="size-3.5 align-[-2px]" /> Suivie ·
                     </template>
                     {{ slotTime(e.slot) }}<template v-if="e.slot.label"> · {{ e.slot.label }}</template>
